@@ -51,23 +51,34 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Com
 [UninstallDelete]
 ; File do app tự tạo lúc chạy (Inno chỉ tự xóa file nó cài): model GGUF + engine llama.cpp + log. Bản dự phòng ở %APPDATA% cũng xóa.
 Type: filesandordirs; Name: "{app}\local_ai"
-Type: filesandordirs; Name: "{userappdata}\CHOTTO\local_ai"
+; Dữ liệu người dùng (cấu hình, nhật ký, danh sách đen, Guardian...) nằm trong {app}\data; bản cũ ở %APPDATA%\CHOTTO.
+; Gỡ cài đặt = xóa sạch, cài lại không còn gì.
+Type: filesandordirs; Name: "{app}\data"
+Type: filesandordirs; Name: "{userappdata}\CHOTTO"
+Type: dirifempty; Name: "{app}"
 
 [Code]
 // Cài đè lên bản cũ: tắt agent đang chạy nền để file không bị khóa.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
-  OldExe: String;
+  OldExe, LegacyData: String;
 begin
   if CurStep = ssInstall then
   begin
+    LegacyData := ExpandConstant('{userappdata}\CHOTTO');
     OldExe := ExpandConstant('{app}\CHOTTO.exe');
     if FileExists(OldExe) then
     begin
       Exec(OldExe, 'agent-stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Sleep(1500);
-    end;
+      // Cập nhật từ bản cũ (dữ liệu ở %APPDATA%\CHOTTO): dời vào {app}\data để giữ cài đặt của người dùng.
+      if DirExists(LegacyData) and not DirExists(ExpandConstant('{app}\data')) then
+        RenameFile(LegacyData, ExpandConstant('{app}\data'));
+    end
+    else if DirExists(LegacyData) then
+      // Cài mới (thư mục app đã bị xóa hoặc chưa từng có): dữ liệu sót lại của lần cài trước bỏ hết.
+      DelTree(LegacyData, True, True, True);
   end;
 end;
 

@@ -202,9 +202,14 @@ CHOTTO lưu dữ liệu tại:
 
 | Hệ điều hành | Thư mục |
 |---|---|
-| Windows | `%APPDATA%\CHOTTO` |
+| Windows (bản cài) | `<thư mục cài>\data` (thư mục cài không ghi được thì `%APPDATA%\CHOTTO`) |
+| Windows (chạy mã nguồn) | `%APPDATA%\CHOTTO` |
 | macOS | `~/Library/Application Support/CHOTTO` |
 | Linux | `~/.config/CHOTTO` |
+
+Xóa app là mất sạch dữ liệu, cài lại bắt đầu từ đầu: Windows xóa thư mục cài hoặc gỡ cài đặt là xong (bộ cài mới cũng dọn `%APPDATA%\CHOTTO` sót lại từ bản cũ).
+macOS: agent thấy `CHOTTO.app` bị xóa thì trả trình mở link về trình duyệt cũ, xóa dữ liệu, khóa trong Keychain rồi thoát; app bị xóa lúc không chạy thì lần cài lại (cùng phiên bản) tự xóa dữ liệu cũ.
+Android không sao lưu/chép dữ liệu sang máy khác; tiện ích trình duyệt dùng `chrome.storage.local` (trình duyệt tự xóa khi gỡ).
 
 Đặt biến môi trường `CHOTTO_DATA_DIR` để dùng thư mục khác (các test dùng cách này để không đụng dữ liệu thật).
 

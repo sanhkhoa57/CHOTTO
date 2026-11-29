@@ -548,6 +548,9 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
             window.destroy()
             return 1
 
+    from ..platforms import selfclean
+
+    selfclean.start_watchdog()                     # macOS: CHOTTO.app bị xóa thì dọn sạch dữ liệu rồi thoát
     web = make_webui()
     if web is not None:
         web.start()                    # giữ sẵn: màn hình đệm sau hiện trong khoảng 0,2 giây

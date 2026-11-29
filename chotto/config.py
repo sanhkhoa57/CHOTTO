@@ -190,6 +190,30 @@ def resource_path(*parts: str) -> Path:
     return root.joinpath(*parts)
 
 
+_BESIDE: list[Path | None] = []
+
+
+def _beside_app_dir() -> Path | None:
+    """Bản cài Windows (PyInstaller): ``<thư mục CHOTTO>\\data`` cạnh ``CHOTTO.exe``, để xóa thư mục app (hay gỡ cài
+    đặt) là mất sạch dữ liệu, cài lại không còn gì. Thư mục cài không ghi được (vd. Program Files) thì ``None``
+    (dùng ``%APPDATA%\\CHOTTO`` như cũ). macOS không dùng cách này: ghi vào trong ``CHOTTO.app`` làm hỏng chữ ký
+    (dọn dữ liệu Mac ở ``chotto.platforms.selfclean``)."""
+    if not _BESIDE:
+        found: Path | None = None
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
+            candidate = Path(sys.executable).resolve().parent / "data"
+            try:
+                candidate.mkdir(parents=True, exist_ok=True)
+                probe = candidate / ".write-test"
+                probe.write_bytes(b"")
+                probe.unlink()
+                found = candidate
+            except OSError:
+                found = None
+        _BESIDE.append(found)
+    return _BESIDE[0]
+
+
 def data_dir() -> Path:
     """Thư mục dữ liệu của người dùng (tạo nếu chưa có).
 
@@ -197,8 +221,11 @@ def data_dir() -> Path:
     dữ liệu thật của người dùng trên Windows/macOS).
     """
     override = os.environ.get("CHOTTO_DATA_DIR")
+    beside = _beside_app_dir()
     if override:
         directory = Path(override)
+    elif beside is not None:
+        directory = beside
     elif sys.platform == "win32":
         directory = Path(os.environ.get("APPDATA") or Path.home()) / "CHOTTO"
     elif sys.platform == "darwin":

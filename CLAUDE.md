@@ -166,3 +166,8 @@ Giao tiếp với người dùng bằng **tiếng Việt**. Đọc `README.md` �
    `security unlock-keychain -p chotto ~/.chotto-signing/sign.keychain-db && codesign --force --deep --keychain ~/.chotto-signing/sign.keychain-db --sign 7F73F65882B8930D604AD1E13017633ED2CC5AAC dist/CHOTTO.app`
    Kiểm: `codesign -dr - dist/CHOTTO.app` phải ra `identifier "vn.chotto.app" and certificate leaf = H"7f73…"` (không phải cdhash). Cấp quyền Ghi màn hình MỘT lần theo bước 7 là giữ mãi. Mất thư mục `~/.chotto-signing` thì tạo chứng chỉ mới (openssl, EKU codeSigning) và cấp quyền lại. Bản phát hành cho người khác vẫn ký ad-hoc (`--sign -`).
 9. Thử đủ vòng: link trong Zalo → cảnh báo; nhấn đúp nhân vật → Quét QR (kéo chọn, Esc/chuột phải hủy) / Hỏi Chotto; AI Local tải model + chat; gỡ handler → trạng thái đổi trong vài giây.
+
+## Xóa app = mất sạch dữ liệu (2026-11-29)
+- Windows bản cài: `config.data_dir()` = `<thư mục cài>\data` (`_beside_app_dir`, không ghi được thì `%APPDATA%\CHOTTO`). Bộ cài: cập nhật (có `CHOTTO.exe` cũ) thì dời `%APPDATA%\CHOTTO` vào `{app}\data`; cài mới thì XÓA nó. Gỡ cài xóa `{app}\data` + `%APPDATA%\CHOTTO`.
+- macOS: `chotto/platforms/selfclean.py`. Agent canh `CHOTTO.app` (mất liên tục 20 giây = bị xóa → trả handler, tắt LaunchAgent, xóa dữ liệu + Keychain, thoát). `check_reinstall` đầu `main()`: `install.json` lưu ngày tạo `.app` + phiên bản; `.app` khác mà CÙNG phiên bản = cài lại → xóa. Hệ quả khi phát triển: build lại cùng số phiên bản rồi chép đè vào `~/Applications` là mất dữ liệu thử.
+- Android: `allowBackup=false` + `data_extraction_rules.xml`/`backup_rules.xml` loại trừ mọi domain (cả device-transfer). Extension: chỉ `storage.local/session`, Chrome tự xóa khi gỡ.

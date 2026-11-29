@@ -216,6 +216,9 @@ def _trust_os_certificates() -> None:
 def main(argv: list[str]) -> int:
     """Điểm vào; trả về mã thoát."""
     _configure_streams()
+    from chotto.platforms import selfclean
+
+    selfclean.check_reinstall()          # macOS: tải lại CHOTTO.app (cùng phiên bản) thì xóa dữ liệu cũ, TRƯỚC khi mở log
     setup_logging()
     _trust_os_certificates()
     args, unknown = _build_parser().parse_known_args(argv[1:])
