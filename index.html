@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="stylesheet" href="chotto/web/fonts/fonts.css">
-<script>try{var t=localStorage.getItem('chotto-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem('chotto-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(localStorage.getItem('chotto-sakura')==='1'){document.documentElement.setAttribute('data-sakura','')}document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 /* Bảng màu: mặc định = tối (vàng đồng); data-theme="light" = sáng như app Windows (chotto/web/app.html). */
 :root{color-scheme:dark;--k0:#0c0a08;--k1:#c9a45a;--k2:rgba(201,164,90,.32);--k3:#fffaf2;--k4:rgba(244,239,231,.14);--k5:rgba(244,239,231,.26);--k6:#f4efe7;--k7:#17110a;--k8:#d8b874;--k9:rgba(201,164,90,.18);--k10:rgba(201,164,90,.55);--k11:#1f1b16;--k12:#332c24;--k13:#6b5d49;--k14:rgba(255,255,255,.16);--k15:rgba(255,255,255,.4);--k16:rgba(24,20,16,.66);--k17:rgba(255,255,255,.08);--k18:rgba(0,0,0,.85);--k19:rgba(201,164,90,.25);--k20:rgba(28,24,19,.8);--k21:#a89f92;--k22:rgba(255,255,255,.06);--k23:#e8e1d6;--k24:rgba(255,255,255,.11);--k25:rgba(22,19,16,.96);--k26:rgba(255,255,255,.09);--k27:rgba(0,0,0,.9);--k28:#c9bfb1;--k29:rgba(255,255,255,.07);--k30:#15120f;--k31:#2a241d;--k32:rgba(201,164,90,.13);--k33:rgba(216,184,116,.9);--k34:#241f19;--k35:#17130f;--k36:rgba(255,255,255,.12);--k37:rgba(0,0,0,.6);--k38:#3a332a;--k39:#080605;--k40:rgba(255,255,255,.65);--k41:#6b5530;--k42:rgba(201,164,90,.6);--k43:#221d17;--k44:#15110d;--k45:#d6cdbf;--k46:#272119;--k47:#8f8578;--k48:rgba(120,84,32,.85);--k49:#fff1d6;--k50:rgba(140,100,40,.85);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(0,0,0,.25);--k54:#cdc4b6;--k55:#998f82;--k56:rgba(201,164,90,.4);--k57:rgba(22,19,16,.94);--k58:rgba(0,0,0,.95);--k59:#261d10;--k60:#140b09;--k61:rgba(229,72,77,.28);--k62:#2a0f0d;--k63:#1a0b09;--k64:#ff9c8f;--k65:#e5484d;--k66:#cdb4ab;--k67:#857b6e;--k68:#1e1810;--k69:rgba(224,168,74,.16);--k70:#f0c47a;--k71:rgba(201,164,90,.14);--k72:#7fc8a0;--k73:rgba(229,72,77,.12);--k74:rgba(127,200,160,.1);--k75:rgba(229,72,77,.3);--k76:rgba(127,200,160,.28);}
@@ -206,18 +206,21 @@ html:has(.guide-dialog[open]){overflow:hidden}
 @media (max-width:680px){.guide-grid{grid-template-columns:1fr}}
 
 /* thanh kính trong hero */
-.beam{position:absolute;left:-5%;right:-5%;height:72px;border-radius:2px;transition:transform 1.2s cubic-bezier(.16,1,.3,1)}
-.beam i{position:absolute;inset:0;background:linear-gradient(90deg,transparent 2%,var(--k48) 24%,var(--k8) 47%,var(--k49) 50%,var(--k8) 53%,var(--k50) 76%,transparent 98%);background-size:220% 100%;animation:sweep 8s cubic-bezier(.45,0,.55,1) infinite alternate}
+.beam{position:absolute;left:-5%;right:-5%;height:72px;border-radius:2px;overflow:hidden;transition:transform 1.2s cubic-bezier(.16,1,.3,1)}
+.beam i{position:absolute;top:0;bottom:0;left:0;width:220%;will-change:transform;background:linear-gradient(90deg,transparent 2%,var(--k48) 24%,var(--k8) 47%,var(--k49) 50%,var(--k8) 53%,var(--k50) 76%,transparent 98%);animation:sweep 8s cubic-bezier(.45,0,.55,1) infinite alternate}
 .beam b{position:absolute;inset:0;background:linear-gradient(180deg,var(--k51),var(--k52) 35%,var(--k53));mix-blend-mode:overlay}
 .beam s{position:absolute;inset:-30px 0;background:inherit;filter:blur(30px);opacity:.8}
 
-@keyframes sweep{from{background-position:0% 0}to{background-position:100% 0}}
+/* Tia sáng chạy bằng transform (dải rộng 220% trượt sang trái), KHÔNG animate background-position: cách cũ vẽ lại cả dải mỗi khung, đo được GPU ~63% lúc đứng yên. -54.545% = -120/220 = cùng quãng đường với background-position 0%→100%. */
+@keyframes sweep{from{transform:translateX(0)}to{transform:translateX(-54.545%)}}
 @keyframes wordIn{from{opacity:0;filter:blur(12px);transform:translateY(14px)}to{opacity:1;filter:blur(0);transform:none}}
 @keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes lift{from{opacity:0;transform:perspective(1600px) rotateX(18deg) translateY(80px) scale(.94)}to{opacity:1;transform:perspective(1600px) rotateX(0) translateY(0) scale(1)}}
 @keyframes caret{50%{opacity:0}}
 @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
-@keyframes travel{from{left:0%}to{left:100%}}
+@keyframes travel{from{transform:translateX(0)}to{transform:translateX(100%)}}
+/* Chấm sáng chạy trên đường nối: animate transform của một dải rộng bằng đường (không animate left, đỡ tính layout mỗi khung). */
+.dot::before{content:"";position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;background:var(--k8);box-shadow:0 0 14px 2px var(--k1)}
 .winBox{transition:opacity .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1),filter .45s cubic-bezier(.4,0,.2,1)}
 .winBox.winHide{opacity:0;transform:scale(.94) translateY(10px);filter:blur(6px)}
 .word{display:inline-block;animation:wordIn .9s cubic-bezier(.16,1,.3,1) both}
@@ -269,6 +272,94 @@ html:has(.guide-dialog[open]){overflow:hidden}
 .mx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:600px){.mx{right:10px;bottom:10px;width:calc(100vw - 20px)}.mx-who img{height:96px}.mx-bub{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.mx-bub.pop{animation:none}}
+/* ===== Giao diện Sakura (hoa anh đào): data-sakura trên <html>, chạy cùng data-theme="light" (ban ngày) hoặc "dark" (đêm hoa anh đào).
+   Hiệu ứng ở sakura/sakura.js. Font M PLUS Rounded 1c (OFL, sakura/fonts) chỉ tải khi bật Sakura. ===== */
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:500;font-display:swap;src:url(sakura/fonts/mplus-500-vi.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:500;font-display:swap;src:url(sakura/fonts/mplus-500-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:500;font-display:swap;src:url(sakura/fonts/mplus-500-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:800;font-display:swap;src:url(sakura/fonts/mplus-800-vi.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:800;font-display:swap;src:url(sakura/fonts/mplus-800-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Chotto Rounded";font-style:normal;font-weight:800;font-display:swap;src:url(sakura/fonts/mplus-800-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Font: bo tròn kiểu chữ anime. Ghi đè cả font-family viết thẳng trong style="" của tiêu đề (nên cần !important); chữ .mono (URL) giữ nguyên. */
+:root[data-sakura] .dl,:root[data-sakura] .dl :is(h1,h2,h3,h4,p,a,button,span,strong,b,em,li,summary,div,figcaption,label,input,small):not(.mono):not(.mono *){font-family:"Chotto Rounded","Onest","Segoe UI",system-ui,sans-serif!important}
+:root[data-sakura] .dl :is(h1,h2){font-weight:800!important;letter-spacing:-.02em!important}
+:root[data-sakura] .dl :is(h3,strong,.btn,.navl){font-weight:800!important}
+
+/* Nút hoa anh đào */
+.sakurabtn{position:relative;width:32px;height:32px;flex:0 0 auto;padding:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:var(--k22);
+  box-shadow:inset 0 0 0 1.5px var(--edge);transition:background .5s ease,box-shadow .5s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sakurabtn svg{width:22px;height:22px;overflow:visible;transform:rotate(var(--r,0deg));pointer-events:none}
+.sk-petal{fill:transparent;stroke:var(--k21);stroke-width:1.5;stroke-linejoin:round;transition:fill .45s ease,stroke .45s ease}
+.sk-hi{fill:#fff;opacity:0;transition:opacity .45s ease}
+.sk-core{fill:var(--k21);transition:fill .45s ease}
+.sakurabtn:hover{background:var(--k29)}
+.sakurabtn:hover .sk-petal{stroke:#e8578f}
+.sakurabtn:focus-visible{outline:2px solid var(--k1);outline-offset:3px}
+:root[data-sakura] .sakurabtn{background:var(--sk-surf);box-shadow:inset 0 0 0 2px var(--sk-line),2px 2px 0 var(--sk-hard)}
+:root[data-sakura] .sk-petal{fill:#ffb8cf;stroke:#9c2f5e}
+:root[data-sakura] .sk-hi{opacity:1}
+:root[data-sakura] .sk-core{fill:#ff5c97}
+canvas.sakuga-fx{view-transition-name:sakuga-fx}
+::view-transition-old(sakuga-fx){display:none}
+::view-transition-new(sakuga-fx){animation:none}
+.sakura-sky{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:45}
+
+/* Bảng màu ban ngày: trắng + hồng phấn, mực hồng mận */
+:root[data-theme="light"][data-sakura]{--k0:#fff7fa;--k1:#ff5c97;--k2:rgba(255,92,151,.28);--k3:#3f1430;--k4:rgba(122,31,72,.18);--k5:rgba(122,31,72,.28);--k6:#4a1a3b;--k7:#ffffff;--k8:#f0447f;--k9:rgba(255,92,151,.18);--k10:rgba(255,92,151,.5);
+  --k11:#fff0f5;--k12:#f7d4e1;--k13:#ff5c97;--k14:rgba(122,31,72,.22);--k15:rgba(122,31,72,.45);--k16:rgba(255,250,252,.74);--k17:rgba(122,31,72,.08);--k18:rgba(176,58,106,.18);--k19:rgba(255,92,151,.22);
+  --k20:rgba(255,255,255,.9);--k21:#7d5269;--k22:rgba(122,31,72,.05);--k23:#5c2f4c;--k24:rgba(122,31,72,.08);--k26:rgba(122,31,72,.09);--k27:rgba(176,58,106,.2);--k28:#6b4160;--k29:rgba(255,92,151,.08);
+  --k31:#f9e1ea;--k32:rgba(255,184,207,.45);--k33:rgba(255,92,151,.85);--k35:#fff0f5;--k37:rgba(176,58,106,.14);--k38:#f4d6e1;--k39:#f4d6e1;--k40:rgba(255,92,151,.45);--k41:#ffadc8;--k42:rgba(255,92,151,.55);
+  --k44:#fff0f5;--k45:#6b4160;--k46:#f8e0ea;--k47:#8c6a7e;--k48:rgba(255,198,217,.95);--k50:rgba(255,173,200,.95);--k54:#6b4160;--k55:#7d5269;--k56:rgba(255,184,207,.75);--k58:rgba(176,58,106,.22);
+  --k59:#ffe1ec;--k67:#8c6a7e;--k68:#fff0f5;--k71:#ffe1ec;--edge:rgba(122,31,72,.5);--hot:#7a1f48;
+  --sk-line:#7a1f48;--sk-hard:#ffb8cf;--sk-hard2:#ffd3e2;--sk-btn:#ff6fa3;--sk-btn-hover:#ff5c97;--sk-btn-ink:#fff;--sk-surf:#fff;--sk-surf-hover:#fff5f9;--sk-surf-ink:#5c2050}
+/* Bảng màu ban đêm: tím mận thẫm, hoa hồng sáng như dưới đèn lồng */
+:root[data-theme="dark"][data-sakura]{--k0:#110a14;--k1:#ff8fb8;--k2:rgba(255,143,184,.32);--k3:#fff5f9;--k4:rgba(251,234,242,.14);--k5:rgba(251,234,242,.26);--k6:#fbeaf2;--k7:#2a0b1c;--k8:#ffa9c8;--k9:rgba(255,143,184,.18);--k10:rgba(255,143,184,.55);--k11:#21152a;--k12:#3a2540;--k13:#8a5a78;--k14:rgba(255,255,255,.16);--k15:rgba(255,255,255,.4);--k16:rgba(26,16,30,.66);--k17:rgba(255,255,255,.08);--k18:rgba(0,0,0,.85);--k19:rgba(255,143,184,.25);--k20:rgba(30,18,34,.8);--k21:#c4a6b8;--k22:rgba(255,255,255,.06);--k23:#f1dde8;--k24:rgba(255,255,255,.11);--k25:rgba(24,14,28,.96);--k26:rgba(255,255,255,.09);--k27:rgba(0,0,0,.9);--k28:#d9bccc;--k29:rgba(255,255,255,.07);--k30:#160d19;--k31:#2e1c33;--k32:rgba(255,143,184,.13);--k33:rgba(255,169,200,.9);--k34:#261729;--k35:#180e1b;--k36:rgba(255,255,255,.12);--k37:rgba(0,0,0,.6);--k38:#41293f;--k39:#09050b;--k40:rgba(255,255,255,.65);--k41:#7a3558;--k42:rgba(255,143,184,.6);--k43:#24162a;--k44:#150c18;--k45:#e6ccd9;--k46:#2b1a2f;--k47:#a5859a;--k48:rgba(140,50,95,.85);--k49:#ffe6f0;--k50:rgba(160,60,110,.85);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(0,0,0,.25);--k54:#ddc3d1;--k55:#b393a7;--k56:rgba(255,143,184,.4);--k57:rgba(24,14,28,.94);--k58:rgba(0,0,0,.95);--k59:#2c1220;--k60:#140b09;--k61:rgba(229,72,77,.28);--k62:#2a0f0d;--k63:#1a0b09;--k64:#ff9c8f;--k65:#e5484d;--k66:#dcb6c6;--k67:#9c7d90;--k68:#22101b;--k69:rgba(255,143,184,.16);--k70:#ffb3cf;--k71:rgba(255,143,184,.14);--k72:#7fc8a0;--k73:rgba(229,72,77,.12);--k74:rgba(127,200,160,.1);--k75:rgba(229,72,77,.3);--k76:rgba(127,200,160,.28);;--edge:rgba(255,200,222,.24);--hot:#fff;
+  --sk-line:#ffc2d8;--sk-hard:#6b1f45;--sk-hard2:#4a1a35;--sk-btn:#ff7fae;--sk-btn-hover:#ff94bd;--sk-btn-ink:#2a0b1c;--sk-surf:#22142a;--sk-surf-hover:#2c1a35;--sk-surf-ink:#fbeaf2}
+:root[data-theme="light"][data-sakura] .dl{background:
+  radial-gradient(60% 700px at 100% 0%,#ffd9e6,transparent 62%),
+  radial-gradient(55% 640px at 0% 4%,#fff0f6,transparent 60%),
+  radial-gradient(40% 520px at 85% 48%,rgba(255,206,224,.55),transparent 70%),#fff7fa!important}
+:root[data-theme="dark"][data-sakura] .dl{background:
+  radial-gradient(55% 640px at 100% 0%,rgba(255,111,163,.2),transparent 62%),
+  radial-gradient(50% 600px at 0% 6%,rgba(122,70,190,.18),transparent 60%),
+  radial-gradient(40% 520px at 85% 48%,rgba(255,143,184,.08),transparent 70%),#110a14!important}
+:root[data-sakura] .card{box-shadow:inset 0 0 0 1px var(--k17),0 16px 36px -20px rgba(214,70,128,.38)}
+:root[data-sakura] ::selection{background:#ffc2d6;color:#3f1430}
+
+/* Nút kiểu anime cel: màu phẳng, viền mực, bóng đổ cứng lệch góc (không nhòe). Bấm thì bóng thu lại như nút bị ấn xuống. */
+:root[data-sakura] .btn{outline:2px solid var(--sk-line);outline-offset:-2px;transition:transform .2s cubic-bezier(.3,1.4,.5,1),box-shadow .2s cubic-bezier(.3,1.4,.5,1),background .2s}
+:root[data-sakura] .btn-w{background:var(--sk-btn);color:var(--sk-btn-ink);box-shadow:3px 4px 0 var(--sk-hard)}
+:root[data-theme="light"][data-sakura] .btn-w{text-shadow:0 1px 0 rgba(122,31,72,.35)}
+:root[data-sakura] .btn-w:hover{background:var(--sk-btn-hover);color:var(--sk-btn-ink);transform:translate(-1px,-2px);box-shadow:5px 6px 0 var(--sk-hard)}
+:root[data-sakura] .btn-g,:root[data-sakura] .btn-o{background:var(--sk-surf);color:var(--sk-surf-ink);box-shadow:3px 4px 0 var(--sk-hard2)}
+:root[data-sakura] .btn-g:hover,:root[data-sakura] .btn-o:hover{background:var(--sk-surf-hover);color:var(--sk-surf-ink);transform:translate(-1px,-2px);box-shadow:5px 6px 0 var(--sk-hard)}
+:root[data-sakura] .btn:active{box-shadow:1px 1px 0 var(--sk-hard)}
+:root[data-sakura] .btn:focus-visible{outline:2.5px solid #ff5c97;outline-offset:3px}
+
+/* Công tắc ngôn ngữ kiểu cel: viên trượt hồng viền mực, chạy thì kéo dãn rồi dội lại (hiệu ứng vẽ ở sakura.js). */
+:root[data-sakura] .langtog{background:var(--sk-surf);box-shadow:inset 0 0 0 2px var(--sk-line),2px 2px 0 var(--sk-hard);outline:0}
+:root[data-sakura] .langtog .lt-thumb{background:var(--sk-btn);box-shadow:inset 0 0 0 2px var(--sk-line)}
+:root[data-sakura] .langtog span{color:var(--sk-surf-ink);font-weight:800}
+:root[data-sakura] .langtog[data-lang="en"] span[lang="en"],:root[data-sakura] .langtog[data-lang="vi"] span[lang="vi"]{color:var(--sk-btn-ink)}
+:root[data-sakura] .langtog.moving .lt-thumb{animation:sk-thumb .7s cubic-bezier(.3,1.3,.5,1)}
+@keyframes sk-thumb{0%{scale:.82 1.18}28%{scale:1.5 .72}58%{scale:.9 1.1}80%{scale:1.04 .97}100%{scale:1}}
+
+/* Công tắc ngày/đêm kiểu cel: trời hồng có mây + mặt trời hồng (ngày), trời tím mận có sao hồng + trăng (đêm). */
+:root[data-sakura] .themebtn::after{box-shadow:inset 0 0 0 2px var(--sk-line)}
+:root[data-sakura] .themebtn{box-shadow:2px 2px 0 var(--sk-hard)}
+:root[data-theme="dark"][data-sakura] .themebtn{background:#2a1838}
+:root[data-sakura] .tt-star{background:#ffc2d8;box-shadow:none;border-radius:1px}
+:root[data-theme="dark"][data-sakura] .tt-knob{background:#fff0f6;box-shadow:inset 0 0 0 1.5px var(--sk-line),2px 2px 0 rgba(0,0,0,.35)}
+:root[data-theme="dark"][data-sakura] .tt-knob i{background:#f4c4d6}
+:root[data-theme="light"][data-sakura] .themebtn{background:#ffe1ec}
+:root[data-theme="light"][data-sakura] .tt-sky::before{background:linear-gradient(160deg,#ffc9dc,#fff3f7)}
+:root[data-theme="light"][data-sakura] .tt-cloud{background:#fff}
+:root[data-theme="light"][data-sakura] .tt-knob{background:#ff8fb5;box-shadow:inset 0 0 0 1.5px var(--sk-line),0 0 0 3px rgba(255,255,255,.75)}
+/* Nút tròn chạy sang bên kia: co lại lấy đà, kéo dãn theo đường chạy, dội nhẹ khi đến nơi (giữ thể tích). */
+/* Bản dịu: dãn tối đa 1,16 lần, mỗi đoạn ease-in-out (đường cong nảy áp cho từng đoạn làm nút giật nhiều lần). */
+:root[data-sakura] .themebtn.sk-move .tt-knob{animation:sk-knob .9s ease-in-out}
+@keyframes sk-knob{0%{transform:scale(.96,1.04)}28%{transform:scale(1.16,.88)}58%{transform:scale(.97,1.03)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.sakurabtn,.sakurabtn *{transition:none!important}:root[data-sakura] .themebtn.sk-move .tt-knob,:root[data-sakura] .langtog.moving .lt-thumb{animation:none!important}}
 </style>
 </head>
 <body>
@@ -290,6 +381,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
       </nav>
       <div style="flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px">
         <button class="themebtn" id="themeBtn" type="button" role="switch" aria-checked="false" data-ta="aria-label:themeLabel"><span class="tt-sky" aria-hidden="true"><i class="tt-star" style="left:10px;top:7px"></i><i class="tt-star" style="left:19px;top:20px;transform:scale(.7)"></i><i class="tt-star" style="left:26px;top:9px;transform:scale(.55)"></i><i class="tt-cloud" style="right:6px;bottom:4px"></i><i class="tt-cloud" style="right:15px;bottom:-3px;transform:scale(.8)"></i></span><span class="tt-knob" aria-hidden="true"><i></i><i></i><i></i></span></button>
+        <button class="sakurabtn" id="sakuraBtn" type="button" aria-pressed="false" data-ta="aria-label:sakuraLabel"><svg viewBox="-12 -12 24 24" aria-hidden="true"><defs><path id="skPetal" d="M0 -1.4C-3.4 -3.4 -4.8 -7.6 -2.5 -10.6L0 -8.8L2.5 -10.6C4.8 -7.6 3.4 -3.4 0 -1.4Z"/></defs><g transform="rotate(0)"><use href="#skPetal" class="sk-petal"/><ellipse class="sk-hi" cx="-1.3" cy="-6.6" rx=".9" ry="2" transform="rotate(-14 -1.3 -6.6)"/></g><g transform="rotate(72)"><use href="#skPetal" class="sk-petal"/><ellipse class="sk-hi" cx="-1.3" cy="-6.6" rx=".9" ry="2" transform="rotate(-14 -1.3 -6.6)"/></g><g transform="rotate(144)"><use href="#skPetal" class="sk-petal"/><ellipse class="sk-hi" cx="-1.3" cy="-6.6" rx=".9" ry="2" transform="rotate(-14 -1.3 -6.6)"/></g><g transform="rotate(216)"><use href="#skPetal" class="sk-petal"/><ellipse class="sk-hi" cx="-1.3" cy="-6.6" rx=".9" ry="2" transform="rotate(-14 -1.3 -6.6)"/></g><g transform="rotate(288)"><use href="#skPetal" class="sk-petal"/><ellipse class="sk-hi" cx="-1.3" cy="-6.6" rx=".9" ry="2" transform="rotate(-14 -1.3 -6.6)"/></g><circle class="sk-core" r="1.9"/></svg></button>
         <button class="langtog" id="langBtn" type="button" data-ta="aria-label:langLabel" data-lang="en"><i class="lt-thumb" aria-hidden="true"></i><span lang="en">EN</span><span lang="vi">VI</span></button>
         <a class="btn btn-w" href="#tai-xuong" data-t="navDl" style="height: 38px; padding: 0 18px; font-size: 14px; border-radius: 10px"></a>
       </div>
@@ -366,7 +458,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
 
       <div style="margin-top: 56px; position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
         <div aria-hidden="true" class="hidem" style="position: absolute; left: 16%; right: 16%; top: 51px; height: 1px; background: linear-gradient(90deg, var(--k31), var(--k41), var(--k31)); z-index: 1">
-          <i class="dot" style="position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--k8); box-shadow: 0 0 14px 2px var(--k1); animation: travel 3.2s cubic-bezier(.6,0,.4,1) infinite"></i>
+          <i class="dot" style="position: absolute; left: 0; top: -3px; width: 100%; height: 7px; pointer-events: none; animation: travel 3.2s cubic-bezier(.6,0,.4,1) infinite"></i>
         </div>
         <div class="card rv" style="padding: 28px 24px">
           <div style="width: 48px; height: 48px; border-radius: 10px; background: var(--k11); box-shadow: inset 0 0 0 1px var(--k12); display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke:var(--k45)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></div>
@@ -483,7 +575,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
   function dict(lang) {
     if (lang === 'en') {
       return {
-        navLabel: 'Main', navHow: 'How it works', navDl: 'Download', navInstall: 'Download guide', navFaq: 'FAQ', navCommunity: 'Community', langLabel: 'Language', themeLabel: 'Switch light or dark theme',
+        navLabel: 'Main', navHow: 'How it works', navDl: 'Download', navInstall: 'Download guide', navFaq: 'FAQ', navCommunity: 'Community', langLabel: 'Language', themeLabel: 'Switch light or dark theme', sakuraLabel: 'Sakura theme',
         hero: 'Think before you click',
         heroSub: 'Chotto checks every link you tap in Zalo before it opens',
         otherVer: 'Other versions', heroMeta: 'Official release · Version 1.5.0 · Free · No account needed',
@@ -569,7 +661,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
       };
     }
     return {
-      navLabel: 'Mục chính', navHow: 'Cách hoạt động', navDl: 'Tải xuống', navInstall: 'Hướng dẫn', navFaq: 'Hỏi đáp', navCommunity: 'Cộng đồng', langLabel: 'Ngôn ngữ', themeLabel: 'Đổi giao diện sáng hoặc tối',
+      navLabel: 'Mục chính', navHow: 'Cách hoạt động', navDl: 'Tải xuống', navInstall: 'Hướng dẫn', navFaq: 'Hỏi đáp', navCommunity: 'Cộng đồng', langLabel: 'Ngôn ngữ', themeLabel: 'Đổi giao diện sáng hoặc tối', sakuraLabel: 'Giao diện hoa anh đào',
       hero: 'Chậm một nhịp, rồi hãy bấm',
       heroSub: 'Chotto kiểm tra mọi link bạn bấm trong Zalo trước khi mở',
       otherVer: 'Các phiên bản khác', heroMeta: 'Bản chính thức · Phiên bản 1.5.0 · Miễn phí · Không cần tài khoản',
@@ -841,7 +933,9 @@ html:has(.guide-dialog[open]){overflow:hidden}
   // Không có ảnh động dựng sẵn hay nhiễu: toàn bộ chỉ là radial-gradient tính lại mỗi khung hình nên rất nhẹ.
   var COMIC = {
     light: { line: '#2b1938', a: '#f28a3a', b: '#cdbff0', dot: 'rgba(242,138,58,.55)' },
-    dark: { line: '#f4efe7', a: '#c9a45a', b: '#6b5530', dot: 'rgba(201,164,90,.5)' }
+    dark: { line: '#f4efe7', a: '#c9a45a', b: '#6b5530', dot: 'rgba(201,164,90,.5)' },
+    sakura: { line: '#7a1f48', a: '#ff8fb5', b: '#ffe1ec', dot: 'rgba(255,92,151,.45)' },
+    sakuraNight: { line: '#ffc2d8', a: '#ff7fae', b: '#3a1a3a', dot: 'rgba(255,143,184,.45)' }
   };
   // apply(): hàm đổi giao diện thật (chạy trong View Transition). palette: 'light' | 'dark'.
   function inkReveal(x, y, palette, apply, ms) {
@@ -890,13 +984,64 @@ html:has(.guide-dialog[open]){overflow:hidden}
     }).catch(function (err) { if (window.console) console.error('ink:', err); finish(); });
   }
 
+  // Loang riêng cho Sakura: một bông hoa anh đào khổng lồ nở từ nút hoa, vừa lớn vừa xoay nhẹ.
+  // Trong hoa là giao diện mới; mép ngoài là dải hồng viền mực (SVG, lỗ ở giữa bằng evenodd). Cùng cơ chế View Transition với inkReveal.
+  function flowerPath(x, y, R, rot) {
+    var d = '', N = 160;
+    for (var i = 0; i <= N; i++) {
+      var th = i / N * Math.PI * 2, u = (th * 5 / (Math.PI * 2)) % 1;               // u: vị trí trong một cánh (0..1)
+      var body = Math.pow(Math.sin(Math.PI * u), 0.55);                             // cánh tròn đầy
+      var notch = 0.13 * Math.exp(-Math.pow((u - 0.5) / 0.05, 2));                  // khía chữ V ở đầu cánh
+      var r = R * (0.5 + 0.5 * (body - notch)), a = th + rot - Math.PI / 2;
+      d += (i ? 'L' : 'M') + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1);
+    }
+    return d + 'Z';
+  }
+  function bloomReveal(x, y, palette, apply, ms) {
+    var cl = COMIC[palette], reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var maxR = (reach + 80) / 0.5;                                  // chỗ hẹp nhất (giữa hai cánh) = 0,5R cũng phải phủ hết màn hình
+    var clipStyle = document.createElement('style'), ov = null, running = true;
+    var keep = '::view-transition-group(root){animation-duration:' + (ms + 80) + 'ms;animation-timing-function:linear}'
+      + '::view-transition-old(bloom),::view-transition-new(bloom){animation:none}::view-transition-group(bloom){animation:none}';
+    var clipCss = function (d) { return keep + '::view-transition-new(root){clip-path:path(\'' + d + '\')}'; };
+    var finish = function () { running = false; clipStyle.remove(); if (ov) ov.remove(); };
+    function begin() {
+      apply();
+      clipStyle.textContent = clipCss('M0 0Z');                     // che kín ngay, không nháy giao diện mới
+      document.head.appendChild(clipStyle);
+      ov = document.createElement('div');
+      ov.setAttribute('aria-hidden', 'true');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;view-transition-name:bloom';
+      ov.innerHTML = '<svg width="100%" height="100%" style="display:block;overflow:visible"><path fill-rule="evenodd" fill="' + cl.a + '" stroke="' + cl.line + '" stroke-width="4" stroke-linejoin="round"/><path fill="none" stroke="' + cl.b + '" stroke-width="6"/></svg>';
+      document.body.insertBefore(ov, document.body.firstChild);
+    }
+    var vt = document.startViewTransition(begin);
+    vt.finished.then(finish, finish);
+    vt.ready.then(function () {
+      var band = ov.querySelector('path'), inner = band.nextSibling, t0 = performance.now();
+      (function frame(now) {
+        if (!running) return;
+        var p = Math.min(1, (now - t0) / ms);
+        var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        var R = maxR * (0.2 * p + 0.8 * e), rot = 0.85 * e;          // xoay ~50 độ trong lúc nở
+        var hole = flowerPath(x, y, Math.max(0, R), rot), rim = flowerPath(x, y, R + 46, rot - 0.05);
+        band.setAttribute('d', rim + hole);                          // dải hồng giữa hai bông hoa lồng nhau
+        inner.setAttribute('d', flowerPath(x, y, R + 16, rot - 0.02)); // một nét màu phụ bên trong dải
+        clipStyle.textContent = clipCss(hole);
+        if (p < 1) requestAnimationFrame(frame);
+      })(t0);
+    }).catch(function (err) { if (window.console) console.error('bloom:', err); finish(); });
+  }
+
   // ---------- sáng / tối ----------
   var themeBtn = $('#themeBtn'), root = document.documentElement;
   function syncTheme() { themeBtn.setAttribute('aria-checked', root.getAttribute('data-theme') === 'dark' ? 'true' : 'false'); }
   syncTheme();
   themeBtn.addEventListener('click', function () {
     var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    function apply() { root.setAttribute('data-theme', next); syncTheme(); }
+    function apply() {
+      root.setAttribute('data-theme', next); syncTheme();
+    }
     try { localStorage.setItem('chotto-theme', next); } catch (e) {}
     var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!document.startViewTransition || calm) { apply(); return; }
@@ -908,6 +1053,24 @@ html:has(.guide-dialog[open]){overflow:hidden}
       root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + end + 'px at ' + x + 'px ' + y + 'px)'] },
         { duration: 1600, easing: 'cubic-bezier(.45,0,.25,1)', pseudoElement: '::view-transition-new(root)' });
     }).catch(function () {});
+  });
+
+  function inkPalette() { var light = root.getAttribute('data-theme') === 'light'; return root.hasAttribute('data-sakura') ? (light ? 'sakura' : 'sakuraNight') : light ? 'light' : 'dark'; }
+
+  // ---------- hoa anh đào (sakura/sakura.js lo phần hiệu ứng) ----------
+  // Sakura là một chế độ riêng, chạy cùng nền sáng (ngày) hoặc tối (đêm hoa anh đào): bật/tắt không đổi sáng/tối.
+  $('#sakuraBtn').addEventListener('click', function () {
+    var btn = $('#sakuraBtn'), on = !root.hasAttribute('data-sakura');
+    try { localStorage.setItem('chotto-sakura', on ? '1' : '0'); } catch (e) {}
+    function apply() {
+      if (on) root.setAttribute('data-sakura', ''); else root.removeAttribute('data-sakura');
+      if (window.ChottoSakura) ChottoSakura.sync(on);
+    }
+    if (window.ChottoSakura) ChottoSakura.celebrate(on);
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || calm) { apply(); return; }
+    var r = btn.getBoundingClientRect(), light = root.getAttribute('data-theme') === 'light';
+    bloomReveal(r.left + r.width / 2, r.top + r.height / 2, on ? (light ? 'sakura' : 'sakuraNight') : (light ? 'light' : 'dark'), apply, 1500);
   });
 
   // ---------- chuyển ngôn ngữ ----------
@@ -925,7 +1088,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
     st.quiet = true;                                   // tiêu đề không chạy lại hiệu ứng từng chữ bay lên
     var r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     setTimeout(function () { st.quiet = false; }, 2400);
-    inkReveal(x, y, root.getAttribute('data-theme') === 'light' ? 'light' : 'dark', renderText, 1600);
+    inkReveal(x, y, inkPalette(), renderText, 1600);
   });
 
   // ---------- hero: tia sáng theo chuột ----------
@@ -947,26 +1110,33 @@ html:has(.guide-dialog[open]){overflow:hidden}
     $('#rows').appendChild(row);
     rowEls.push(row);
   }
+  // Chỉ ghi DOM khi giá trị thật sự đổi (trước đây ghi lại toàn bộ style + chữ 25 lần/giây dù không có gì đổi).
+  function setA(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
+  function setT(el, v) { if (el.textContent !== v) el.textContent = v; }
   function renderDemo() {
     var smp = T.samples[st.s];
     var url = URLS[st.s];
     var typingDone = st.ch >= url.length;
     var shownRows = typingDone ? Math.min(3, Math.floor(st.t / 7)) : 0;
     var showVerdict = typingDone && st.t >= 28;
-    $('#typed').textContent = url.slice(0, st.ch);
+    setT($('#typed'), url.slice(0, st.ch));
     smp.rows.forEach(function (rw, i) {
       var el = rowEls[i];
-      el.setAttribute('style', 'display:flex; align-items:center; gap:12px; height:44px; padding:0 12px; border-radius:8px; transition: opacity .35s, transform .35s, filter .35s;' + (i < shownRows ? 'opacity:1; transform:none; filter:none' : 'opacity:0; transform: translateY(6px); filter: blur(4px)'));
-      el.children[0].setAttribute('style', 'width:8px; height:8px; border-radius:50%; flex:none; background:' + col[rw[2]] + '; box-shadow: 0 0 10px ' + col[rw[2]]);
-      el.children[1].textContent = rw[0];
-      el.children[2].textContent = rw[1];
+      setA(el, 'style', 'display:flex; align-items:center; gap:12px; height:44px; padding:0 12px; border-radius:8px; transition: opacity .35s, transform .35s, filter .35s;' + (i < shownRows ? 'opacity:1; transform:none; filter:none' : 'opacity:0; transform: translateY(6px); filter: blur(4px)'));
+      setA(el.children[0], 'style', 'width:8px; height:8px; border-radius:50%; flex:none; background:' + col[rw[2]] + '; box-shadow: 0 0 10px ' + col[rw[2]]);
+      setT(el.children[1], rw[0]);
+      setT(el.children[2], rw[1]);
     });
-    $('#verdict').textContent = smp.verdict;
-    $('#score').textContent = smp.score;
-    $('#verdictBox').setAttribute('style', 'display:flex; align-items:center; gap:12px; height:48px; margin-top:4px; padding:0 12px; border-radius:8px; transition: opacity .4s, transform .4s; background:' + (smp.bad ? 'var(--k73)' : 'var(--k74)') + '; box-shadow: inset 0 0 0 1px ' + (smp.bad ? 'var(--k75)' : 'var(--k76)') + ';' + (showVerdict ? 'opacity:1; transform:none' : 'opacity:0; transform: translateY(6px)'));
-    $('#verdictDot').setAttribute('style', 'width:10px; height:10px; border-radius:50%; flex:none; background:' + (smp.bad ? 'var(--k65)' : 'var(--k72)'));
+    setT($('#verdict'), smp.verdict);
+    setT($('#score'), smp.score);
+    setA($('#verdictBox'), 'style', 'display:flex; align-items:center; gap:12px; height:48px; margin-top:4px; padding:0 12px; border-radius:8px; transition: opacity .4s, transform .4s; background:' + (smp.bad ? 'var(--k73)' : 'var(--k74)') + '; box-shadow: inset 0 0 0 1px ' + (smp.bad ? 'var(--k75)' : 'var(--k76)') + ';' + (showVerdict ? 'opacity:1; transform:none' : 'opacity:0; transform: translateY(6px)'));
+    setA($('#verdictDot'), 'style', 'width:10px; height:10px; border-radius:50%; flex:none; background:' + (smp.bad ? 'var(--k65)' : 'var(--k72)'));
   }
+  // Demo dừng khi khuất màn hình hoặc tab bị ẩn (trước đây chạy mãi, tốn CPU dù không ai xem).
+  var demoSeen = true, demoBox = $('#rows').closest('figure');
+  if ('IntersectionObserver' in window && demoBox) new IntersectionObserver(function (es) { demoSeen = es[0].isIntersecting; }).observe(demoBox);
   setInterval(function () {
+    if (!demoSeen || document.hidden) return;
     var url = URLS[st.s];
     if (st.ch < url.length) st.ch = Math.min(url.length, st.ch + 2);
     else if (st.t < 110) st.t += 1;
@@ -1296,5 +1466,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
   });
 })();
 </script>
+<script src="sakura/sakuga-core.js" defer></script>
+<script src="sakura/sakura.js" defer></script>
 </body>
 </html>
