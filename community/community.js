@@ -999,6 +999,30 @@ canvas.addEventListener("pointerup", (event) => {
     refresh();
   }
 });
+// Nguồn của lá: liệt kê từ community-leaves.js (tên, trang, nguồn gốc dữ liệu), kèm cảnh báo nguồn đứng yên.
+// Dựng bằng DOM (không innerHTML) vì tên/trang lấy từ file dữ liệu.
+function showSources() {
+  const list = leafSource.sources;
+  if (!Array.isArray(list) || !list.length) return;
+  const day = (t) => new Date(t*1000).toLocaleDateString("vi-VN",{ day:"2-digit",month:"2-digit",year:"numeric" });
+  const src = byId("src");
+  src.replaceChildren("Mỗi lá là một tên miền lừa đảo thật, gộp từ ");
+  list.forEach((s,i) => {
+    if (i) src.append(i === list.length-1 ? " và " : ", ");
+    const a = document.createElement("a");
+    a.href = s.page; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.name;
+    src.append(a);
+    if (s.credit) src.append(" (" + s.credit + ")");
+  });
+  src.append(", cập nhật mỗi ngày. Tên miền ngừng hoạt động ở mọi nguồn thì lá rụng xuống đất và nằm đó 7 ngày.");
+  const stale = list.filter((s) => s.stale);
+  const note = byId("stale");
+  note.hidden = !stale.length;
+  note.textContent = stale.map((s) => s.name + " chưa cập nhật từ " + day(s.updated)).join(" · ")
+    + (stale.length === list.length ? ". Cây đang tạm đứng yên." : ". Lá vẫn đổi theo các nguồn còn lại.");
+}
+showSources();
+
 new ResizeObserver(resize).observe(canvas);
 resize();
 updateZoomControls();

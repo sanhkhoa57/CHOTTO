@@ -1,5 +1,6 @@
-# Cập nhật lá của community/index.html mỗi ngày theo Phishing.Database:
-# tên miền mới -> lá mới; tên miền rời danh sách ACTIVE -> lá rụng (nằm đất 7 ngày rồi xóa).
+# Cập nhật lá của community/index.html mỗi ngày, gộp nhiều nguồn (Phishing.Database + malware-filter):
+# tên miền mới ở bất kỳ nguồn nào -> lá mới; tên miền rời MỌI nguồn -> lá rụng (nằm đất 7 ngày rồi xóa).
+# Nguồn không đổi quá 3 ngày -> cảnh báo vàng trong Actions; MỌI nguồn đứng yên -> job đỏ (GitHub gửi email).
 # Đẩy commit lên main; nếu Vercel nối với repo thì trang tự triển khai lại.
 name: community-leaves
 
@@ -27,12 +28,14 @@ jobs:
         run: python community/tools/build_community_leaves.py --download
       - name: Commit nếu có thay đổi
         run: |
-          git add community/community-leaves.js community/leaves community/registry.tsv.gz
+          git add community/community-leaves.js community/leaves community/registry.tsv.gz community/source-state.json
           if git diff --cached --quiet; then
             echo "Không có thay đổi."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Cộng đồng: cập nhật lá theo Phishing.Database ($(date -u +%F))"
+          git commit -m "Cộng đồng: cập nhật lá ($(date -u +%F))"
           git push
+      - name: Báo nguồn đứng yên
+        run: python community/tools/build_community_leaves.py --check

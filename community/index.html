@@ -109,6 +109,7 @@
     .info code { display:block; margin-top:7px; font-size:13px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; pointer-events:none }
     .info code,.info strong { overflow-wrap:anywhere }
     .info .src { margin:8px 0 0; font-size:12px; line-height:1.42; color:var(--muted) }
+    .info .stale { margin-top:6px; padding:6px 8px; border-radius:8px; background:#fff3d6; color:#7a4a00 }
     .info a { color:#285a3f }
     .info [hidden],.chat [hidden] { display:none }
 
@@ -245,7 +246,8 @@
           <div class="record" id="record">Danh sách chặn · Phishing.Database</div>
           <code id="domain" hidden></code>
         </div>
-        <p class="src">Mỗi lá là một tên miền lừa đảo thật trong <a href="https://github.com/mitchellkrogza/Phishing.Database" target="_blank" rel="noopener">Phishing.Database</a>, cập nhật mỗi ngày. Tên miền ngừng hoạt động thì lá rụng xuống đất và nằm đó 7 ngày.</p>
+        <p class="src" id="src">Mỗi lá là một tên miền lừa đảo thật, gộp từ <a href="https://github.com/Phishing-Database/Phishing.Database" target="_blank" rel="noopener">Phishing.Database</a> và <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener">malware-filter</a> (OpenPhish · PhishTank · IPThreat), cập nhật mỗi ngày. Tên miền ngừng hoạt động ở mọi nguồn thì lá rụng xuống đất và nằm đó 7 ngày.</p>
+        <p class="src stale" id="stale" hidden></p>
       </aside>
       <section id="community-chat" class="chat" aria-labelledby="chat-title" inert>
         <div class="chat-heading">
