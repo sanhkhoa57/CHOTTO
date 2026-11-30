@@ -210,12 +210,14 @@
     sg.setTransform(cs, sn, -sn * sy, cs * sy, x * dpr, f.y * dpr);     // = dịch → xoay → dẹt, ảnh đã ở độ phân giải dpr
     sg.drawImage(img, -img.half * dpr, -img.half * dpr);
   }
+  var skyT = 0;                                                    // đồng hồ riêng: dừng rồi chạy lại thì cánh hoa không nhảy ngang
   function loop(ms) {
-    if (!isOn() || document.hidden) { raf = 0; return; }
+    if (!isOn() || document.hidden || root.classList.contains('idle')) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
     if (ms - slast < 1000 / FPS - 2) return;                        // giới hạn khung hình (màn 120/144 Hz không vẽ gấp đôi)
     var dt = Math.min(0.05, (ms - slast) / 1000); slast = ms;
-    var t = ms / 1000, n = night();
+    skyT += dt;
+    var t = skyT, n = night();
     sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, sky.width, sky.height);
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i];
@@ -236,6 +238,7 @@
     if (sky) { sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, sky.width, sky.height); sky.hidden = true; }
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && isOn()) startSky(false); });
+  window.addEventListener('chotto:wake', function () { if (isOn()) startSky(false); });   // có thao tác lại: chạy tiếp ngay
 
   function sync(rainIn) {
     if (btn) btn.setAttribute('aria-pressed', isOn() ? 'true' : 'false');

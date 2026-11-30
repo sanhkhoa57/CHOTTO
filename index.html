@@ -360,6 +360,10 @@ canvas.sakuga-fx{view-transition-name:sakuga-fx}
 :root[data-sakura] .themebtn.sk-move .tt-knob{animation:sk-knob .9s ease-in-out}
 @keyframes sk-knob{0%{transform:scale(.96,1.04)}28%{transform:scale(1.16,.88)}58%{transform:scale(.97,1.03)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.sakurabtn,.sakurabtn *{transition:none!important}:root[data-sakura] .themebtn.sk-move .tt-knob,:root[data-sakura] .langtog.moving .lt-thumb{animation:none!important}}
+/* Nghỉ để tiết kiệm GPU: vùng hiệu ứng chạy mãi (.amb, gắn bằng JS) tạm dừng khi ở xa màn hình (data-far) hoặc khi không ai thao tác (html.idle).
+   Dừng bằng animation-play-state nên chạy tiếp đúng chỗ cũ, không giật. */
+.amb[data-far],.amb[data-far] *,.amb[data-far] *::before,.amb[data-far] *::after,
+html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after{animation-play-state:paused!important}
 </style>
 </head>
 <body>
@@ -1033,6 +1037,31 @@ canvas.sakuga-fx{view-transition-name:sakuga-fx}
     }).catch(function (err) { if (window.console) console.error('bloom:', err); finish(); });
   }
 
+  // ---------- nghỉ khi không dùng (tiết kiệm GPU) ----------
+  // 1) Theo vị trí: vùng hiệu ứng chạy khi còn cách màn hình MỘT chiều cao màn hình (cuộn tới là đã chạy sẵn), xa hơn thì dừng.
+  // 2) Theo thao tác: 8 giây không chuột/phím/cuộn/chạm thì dừng; có thao tác là chạy lại ngay trong cùng khung hình.
+  (function () {
+    var html = document.documentElement, IDLE_MS = 8000, lastAct = performance.now();
+    var zones = [];
+    $$('.beam').forEach(function (b) { if (zones.indexOf(b.parentElement) < 0) zones.push(b.parentElement); });
+    [$('.dot') && $('.dot').parentElement, $('.mastage'), $('#rows') && $('#rows').closest('figure'), $('#themeBtn')].forEach(function (el) { if (el && zones.indexOf(el) < 0) zones.push(el); });
+    zones.forEach(function (el) { el.classList.add('amb'); });
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.target.toggleAttribute('data-far', !e.isIntersecting); });
+      }, { rootMargin: '100% 0px 100% 0px' });
+      zones.forEach(function (el) { if (el.id !== 'themeBtn') io.observe(el); });    // công tắc ở thanh trên luôn trong màn hình
+    }
+    function act() {
+      lastAct = performance.now();
+      if (html.classList.contains('idle')) { html.classList.toggle('idle', false); window.dispatchEvent(new Event('chotto:wake')); }
+    }
+    ['pointermove', 'pointerdown', 'wheel', 'scroll', 'keydown', 'touchstart', 'focusin'].forEach(function (ev) { addEventListener(ev, act, { passive: true, capture: true }); });
+    setInterval(function () {
+      if (!html.classList.contains('idle') && performance.now() - lastAct > IDLE_MS) html.classList.add('idle');
+    }, 1000);
+  })();
+
   // ---------- sáng / tối ----------
   var themeBtn = $('#themeBtn'), root = document.documentElement;
   function syncTheme() { themeBtn.setAttribute('aria-checked', root.getAttribute('data-theme') === 'dark' ? 'true' : 'false'); }
@@ -1136,7 +1165,7 @@ canvas.sakuga-fx{view-transition-name:sakuga-fx}
   var demoSeen = true, demoBox = $('#rows').closest('figure');
   if ('IntersectionObserver' in window && demoBox) new IntersectionObserver(function (es) { demoSeen = es[0].isIntersecting; }).observe(demoBox);
   setInterval(function () {
-    if (!demoSeen || document.hidden) return;
+    if (!demoSeen || document.hidden || document.documentElement.classList.contains('idle')) return;
     var url = URLS[st.s];
     if (st.ch < url.length) st.ch = Math.min(url.length, st.ch + 2);
     else if (st.t < 110) st.t += 1;
