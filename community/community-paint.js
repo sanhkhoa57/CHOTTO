@@ -1,4 +1,45 @@
 // Registered to the same crown groups and record IDs as the orbitable model.
+// Unit icosphere (subdivided once: 42 vertices, 80 triangles) shared as the base for every
+// 3D foliage mass so each crown cluster has real volume from every orbit angle.
+const canopyBaseSphere = (() => {
+  const norm = (v) => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const raw = [
+    [-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],
+    [0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],
+    [phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]
+  ].map(norm);
+  let tris = [
+    [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+    [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+    [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+    [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+  ];
+  const verts = raw.slice();
+  const midCache = new Map();
+  const mid = (a, b) => {
+    const key = a < b ? a + "," + b : b + "," + a;
+    if (midCache.has(key)) return midCache.get(key);
+    const idx = verts.length;
+    verts.push(norm([
+      (verts[a][0] + verts[b][0]) * .5,
+      (verts[a][1] + verts[b][1]) * .5,
+      (verts[a][2] + verts[b][2]) * .5
+    ]));
+    midCache.set(key, idx);
+    return idx;
+  };
+  const next = [];
+  for (const [a, b, c] of tris) {
+    const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+    next.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+  }
+  return { verts, tris: next };
+})();
+
 class PaintedTree {
   // count leaves are split evenly over the leaf masses, in number order.
   constructor(wood, foliage, groups, count, woodFaces, ground) {
@@ -13,13 +54,131 @@ class PaintedTree {
     this.foliage = foliage;
     this.perLayer = Math.ceil(count/groups.length);
     this.layers = groups.map(([x,y,z,r],i) => ({
-      x, y, z, index:i, width:r*3.05, height:r*1.85, flip:i%3 === 0 ? -1 : 1,
+      x, y, z, r, index:i, width:r*3.05, height:r*1.85, flip:i%3 === 0 ? -1 : 1,
       rotation:.10*Math.sin(i*1.7), start:i*this.perLayer+1,
       count:Math.max(0,Math.min(this.perLayer,count-i*this.perLayer))
     }));
+    this.buildCanopy3D();
   }
 
-  // Each leaf sits on one of the 300 painted hit points of its mass. Thousands of leaves
+  // Organic 3D lobe displacement for a point on a crown cluster.
+  lobeScale(wx, wy, wz, phase, dy) {
+    const broad = .15*Math.sin(wx*.022 + wz*.019 + phase)*Math.cos(wy*.027 - phase*.7);
+    const detail = .085*Math.sin(wx*.049 - wy*.043 + wz*.038 + phase*1.3);
+    const flatBase = dy < 0 ? 1 + dy*.18 : 1;
+    return (1 + broad + detail)*flatBase;
+  }
+
+  // Build true 3D cel-shaded foliage volumes + fixed 3D rim leaf fronds + 300 3D leaf
+  // attachment points per cluster. Nothing billboards toward the camera.
+  buildCanopy3D() {
+    const n = this.layers.length || 1;
+    let cx = 0, cy = 0, cz = 0;
+    for (const l of this.layers) { cx += l.x; cy += l.y; cz += l.z; }
+    cx /= n; cy /= n; cz /= n;
+    let minY = Infinity, maxY = -Infinity, maxDist = 1;
+    for (const l of this.layers) {
+      if (l.y - l.r < minY) minY = l.y - l.r;
+      if (l.y + l.r > maxY) maxY = l.y + l.r;
+      const d = Math.hypot(l.x - cx, l.y - cy, l.z - cz) + l.r;
+      if (d > maxDist) maxDist = d;
+    }
+    this.canopyTris = [];
+    this.canopyFronds = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+    const makeCard = (anchor, uAxis, vAxis, w, h, shadeNormal, meta, flip) => {
+      const right = uAxis.map(v => v * w * .5);
+      const up = vAxis.map(v => v * h * .5);
+      const corners = [
+        [anchor[0] - right[0] - up[0], anchor[1] - right[1] - up[1], anchor[2] - right[2] - up[2]],
+        [anchor[0] + right[0] - up[0], anchor[1] + right[1] - up[1], anchor[2] + right[2] - up[2]],
+        [anchor[0] + right[0] + up[0], anchor[1] + right[1] + up[1], anchor[2] + right[2] + up[2]],
+        [anchor[0] - right[0] + up[0], anchor[1] - right[1] + up[1], anchor[2] - right[2] + up[2]]
+      ];
+      const planeNormal = unit(cross(uAxis, vAxis));
+      this.canopyFronds.push({ points: corners, normal: shadeNormal, planeNormal, meta, flip });
+    };
+
+    for (const layer of this.layers) {
+      const { x, y, z, r, index } = layer;
+      const phase = index * 2.39996;
+      const rx = r * (1.22 + .10 * Math.sin(phase * 1.7));
+      const ry = r * (.68 + .07 * Math.cos(phase * 1.3));
+      const rz = r * (1.22 + .10 * Math.cos(phase * 2.1));
+      const variation = .5 + .5 * Math.sin(index * 4.17);
+
+      // Pure 3D layered leaf clusters (no solid polygonal core):
+      // inner darker clusters give lush volume, middle & outer clusters create airy anime fluff.
+      const tiers = [
+        { count: 10, scale: .56, aoBase: .22, sizeMult: .96, dyMin: -.60, dyMax: .82 },
+        { count: 14, scale: .88, aoBase: .42, sizeMult: .88, dyMin: -.52, dyMax: .92 },
+        { count: 12, scale: 1.12, aoBase: .60, sizeMult: .76, dyMin: -.35, dyMax: .96 }
+      ];
+
+      tiers.forEach((tier, tIdx) => {
+        for (let f = 0; f < tier.count; f++) {
+          const u = (f + .5) / tier.count;
+          const dy = tier.dyMax - u * (tier.dyMax - tier.dyMin);
+          const ring = Math.sqrt(Math.max(0, 1 - dy * dy));
+          const theta = (f + tIdx * 7) * goldenAngle + phase * (1.7 + tIdx * .4);
+          const dx = Math.cos(theta) * ring, dz = Math.sin(theta) * ring;
+          const bx = x + dx * rx, by = y + dy * ry, bz = z + dz * rz;
+          const s = this.lobeScale(bx, by, bz, phase, dy) * tier.scale;
+          const anchor = [x + dx * rx * s, y + dy * ry * s, z + dz * rz * s];
+          const out = unit([dx / rx, dy / ry, dz / rz]);
+          const crownOut = unit([anchor[0] - cx, (anchor[1] - (cy - 140)) * 1.15 + 90, anchor[2] - cz]);
+          const shadeNormal = unit(lerp(out, crownOut, .62));
+          const distNorm = Math.min(1, Math.hypot(anchor[0] - cx, (anchor[1] - cy) * 1.1, anchor[2] - cz) / maxDist);
+          const crownH = Math.max(0, Math.min(1, (anchor[1] - minY) / Math.max(1, maxY - minY)));
+          const ao = Math.max(.18, Math.min(1, tier.aoBase + .25 * (dy * .5 + .5) + .22 * distNorm));
+          const meta = [ao, crownH, variation, 1];
+
+          const upRef = Math.abs(out[1]) > .88 ? [1, 0, 0] : [0, 1, 0];
+          const t1 = unit(cross(upRef, out));
+          const t2 = unit(cross(out, t1));
+          const spin = (f * 1.37 + phase + tIdx * 1.1) % (Math.PI * 2);
+          const cs = Math.cos(spin), sn = Math.sin(spin);
+          const uAxis = [t1[0]*cs + t2[0]*sn, t1[1]*cs + t2[1]*sn, t1[2]*cs + t2[2]*sn];
+          const vAxis = [-t1[0]*sn + t2[0]*cs, -t1[1]*sn + t2[1]*cs, -t1[2]*sn + t2[2]*cs];
+          const size = r * tier.sizeMult * (.92 + .18 * Math.sin(f * 3.1 + phase));
+
+          // Three fixed crossed world-space planes per cluster (tri-star 60°/90°) so every
+          // viewing angle always sees full, crisp 3D leaves without ever collapsing flat.
+          const vA = unit([vAxis[0]*.86 + out[0]*.51, vAxis[1]*.86 + out[1]*.51, vAxis[2]*.86 + out[2]*.51]);
+          makeCard(anchor, uAxis, vA, size * 1.15, size * 1.05, shadeNormal, meta, f % 2 ? 1 : -1);
+
+          const uB = unit([uAxis[0]*.5 + vAxis[0]*.866, uAxis[1]*.5 + vAxis[1]*.866, uAxis[2]*.5 + vAxis[2]*.866]);
+          const vB = unit([-uAxis[0]*.43 + vAxis[0]*.25 + out[0]*.866, -uAxis[1]*.43 + vAxis[1]*.25 + out[1]*.866, -uAxis[2]*.43 + vAxis[2]*.25 + out[2]*.866]);
+          makeCard(anchor, uB, vB, size * 1.05, size * .98, shadeNormal, meta, f % 2 ? -1 : 1);
+
+          if (tIdx < 2 || f % 2 === 0) {
+            const uC = unit([uAxis[0]*-.5 + vAxis[0]*.866, uAxis[1]*-.5 + vAxis[1]*.866, uAxis[2]*-.5 + vAxis[2]*.866]);
+            const vC = unit([uAxis[0]*.43 + vAxis[0]*.25 + out[0]*.866, uAxis[1]*.43 + vAxis[1]*.25 + out[1]*.866, uAxis[2]*.43 + vAxis[2]*.25 + out[2]*.866]);
+            makeCard(anchor, uC, vC, size, size * .95, shadeNormal, meta, 1);
+          }
+        }
+      });
+
+      // 300 fixed 3D surface hit points for community leaves on this cluster.
+      layer.samples3D = Array.from({ length: 300 }, (_, sIdx) => {
+        const t = (sIdx + .5) / 300;
+        const dy = 1 - 2 * t;
+        const ring = Math.sqrt(Math.max(0, 1 - dy * dy));
+        const theta = sIdx * goldenAngle + phase;
+        const dx = Math.cos(theta) * ring, dz = Math.sin(theta) * ring;
+        const bx = x + dx * rx, by = y + dy * ry, bz = z + dz * rz;
+        const sc = this.lobeScale(bx, by, bz, phase, dy) * 1.06;
+        const out = unit([dx / rx, dy / ry, dz / rz]);
+        return {
+          ox: dx * rx * sc, oy: dy * ry * sc, oz: dz * rz * sc,
+          nx: out[0], ny: out[1], nz: out[2]
+        };
+      });
+    }
+  }
+
+  // Each leaf sits on one of the 300 3D surface points of its mass. Thousands of leaves
   // share a mass, so about ten share each point; the first record stands for them.
   sampleOf(layer,j) {
     return (j*137+layer.index*19)%300;
@@ -28,7 +187,14 @@ class PaintedTree {
   place(leaf) {
     const layer = this.layers[Math.floor((leaf.id-1)/this.perLayer)];
     const sample = this.sampleOf(layer,leaf.id-layer.start);
-    leaf.paint = { layer,u:paintedLeafSamples[sample*2]/255,v:paintedLeafSamples[sample*2+1]/255 };
+    const pt = layer.samples3D[sample];
+    leaf.paint = {
+      layer, sample,
+      u: paintedLeafSamples[sample*2]/255,
+      v: paintedLeafSamples[sample*2+1]/255,
+      ox: pt.ox, oy: pt.oy, oz: pt.oz,
+      nx: pt.nx, ny: pt.ny, nz: pt.nz
+    };
   }
 
   // Leaf numbers on one hit point: j ≡ (s-19i)·137⁻¹ (mod 300), and 137⁻¹ = 173.
@@ -38,20 +204,16 @@ class PaintedTree {
   }
 
   get ready() {
-    return this.wood.complete && this.wood.naturalWidth && this.foliage.complete && this.foliage.naturalWidth;
+    return this.wood.complete && this.wood.naturalWidth;
   }
 
-  leafPoint(leaf,view,t=0,layerCenter=null) {
-    const { layer,u,v } = leaf.paint;
-    const dx=(u-.5)*layer.width*layer.flip, dy=(v-.5)*layer.height;
-    const c=Math.cos(layer.rotation), s=Math.sin(layer.rotation);
-    const center=layerCenter || project([layer.x+t*46,layer.y*(1-t*t),layer.z+t*30]);
-    const sway=t ? 16*(Math.sin(t*10+leaf.id)-Math.sin(leaf.id)) : 0;
-    return {
-      x:center.x+(c*dx-s*dy+sway)*center.factor,
-      y:center.y+(s*dx+c*dy)*(1-t*t)*center.factor,
-      factor:center.factor, depth:center.depth
-    };
+  leafPoint(leaf,view,t=0) {
+    const { layer, ox, oy, oz } = leaf.paint;
+    const sway = t ? 16*(Math.sin(t*10+leaf.id)-Math.sin(leaf.id)) : 0;
+    const wx = layer.x + ox + t*46 + sway;
+    const wy = (layer.y + oy) * (1 - t*t);
+    const wz = layer.z + oz + t*30;
+    return project([wx, wy, wz]);
   }
 
   prepareAccents(entries) {
@@ -176,16 +338,19 @@ class PaintedTree {
     visible.push({layer,point});
   }
 
-  // One live leaf per painted point (not every leaf in the mass); every 97th point only
-  // for the leaves that flutter in the wind.
+  // One live leaf per 3D surface point on the front side of each visible mass;
+  // every 97th point only for the leaves that flutter in the wind.
   targets(shown,view,fluttering=false) {
     const entries=[];
-    for (const {layer,point} of shown) {
+    const eye=[view.sinYaw*view.cosPitch,view.sinPitch,view.cosYaw*view.cosPitch];
+    for (const {layer} of shown) {
       for (let sample=0;sample<300;sample+=fluttering ? 97 : 1) {
+        const pt=layer.samples3D[sample];
+        if (pt.nx*eye[0]+pt.ny*eye[1]+pt.nz*eye[2]<-.1) continue;
         const id=this.firstLeafAtSample(layer,sample);
         if (!id) continue;
         const leaf=leafAt(id);
-        entries.push({leaf,point:this.leafPoint(leaf,view,0,point)});
+        entries.push({leaf,point:this.leafPoint(leaf,view,0)});
       }
     }
     return entries;
@@ -196,10 +361,36 @@ class PaintedTree {
     if (drawn) return drawn;
     if (!this.patterns.length) this.prepareBark(ctx);
     const eye=[view.sinYaw*view.cosPitch,view.sinPitch,view.cosYaw*view.cosPitch];
-    const {items,visible}=this.sorted(view,eye);
+    const items=[];
+    for (const piece of this.ground) {
+      const points=piece.vertices.map(project);
+      items.push({piece,points,depth:points.reduce((sum,p)=>sum+p.depth,0)/points.length});
+    }
+    for (const face of this.faces) {
+      if (dot(face.normal,eye)<-.08) continue;
+      const points=face.points.map(project);
+      items.push({face,points,depth:points.reduce((sum,p)=>sum+p.depth,0)/4});
+    }
+    const foliagePalette=["#233b32","#335340","#4f7245","#799648","#b8c159"];
+    for (const frondItem of this.canopyFronds) {
+      if (Math.abs(dot(frondItem.planeNormal,eye))<.2) continue;
+      const points=frondItem.points.map(project);
+      const tone=Math.max(0,Math.min(4,Math.floor((dot(frondItem.normal,light)*.5+.5)*frondItem.meta[0]*5)));
+      items.push({canopy:foliagePalette[tone],points,depth:points.reduce((sum,p)=>sum+p.depth,0)/4});
+    }
+    items.sort((a,b)=>a.depth-b.depth);
+    const visible=[];
+    for (const layer of this.layers) {
+      if (!layer.count) continue;
+      this.addVisible(layer,project([layer.x,layer.y,layer.z]),view,visible);
+    }
     ctx.lineWidth=.55;
     ctx.lineJoin="round";
     for (const item of items) {
+      if (item.canopy) {
+        polygon(item.points,item.canopy,ctx);
+        continue;
+      }
       if (item.piece) {
         const piece=item.piece;
         if(piece.sprite) {
@@ -240,15 +431,6 @@ class PaintedTree {
         if (clipped) ctx.restore();
         continue;
       }
-      const {layer,point}=item;
-      ctx.save();
-      const w=layer.width*point.factor,h=layer.height*point.factor;
-      ctx.translate(point.x,point.y);
-      ctx.rotate(layer.rotation);
-      ctx.scale(layer.flip,1);
-      ctx.drawImage(this.foliage,-w/2,-h/2,w,h);
-      this.addVisible(layer,point,view,visible);
-      ctx.restore();
     }
     return visible;
   }

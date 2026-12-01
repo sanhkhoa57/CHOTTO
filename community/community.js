@@ -545,7 +545,11 @@ function draw(now) {
   drawCompass(sky);
   const lamp = lantern.pose(seconds,animateWind);
   if (sky.lamp) lantern.drawPool(ctx,sky.lamp);
-  drawTree(Math.min(treeImage.height,Math.max(0,split)));
+  if (treeGL?.drawWind(ctx,view,seconds,animateWind,sky.wash)) {
+    sway = 0;
+  } else {
+    drawTree(Math.min(treeImage.height,Math.max(0,split)));
+  }
   lit(sky,(pen) => {
     painting.drawAccents(pen,seconds,animateWind);
     lantern.drawBody(pen,lamp);
