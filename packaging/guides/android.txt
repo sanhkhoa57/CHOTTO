@@ -31,7 +31,7 @@ Install (about 2 minutes)
 First-time setup
   1. Open CHOTTO. On the Overview tab, tap "Set as default browser" and choose CHOTTO.
      If no dialog appears: Settings > Apps > Default apps > Browser app > CHOTTO.
-  2. In Zalo, turn on "Open links in web browser" (Zalo > Me > Settings > Messages).
+  2. In Zalo, turn on "Open links in web browser" (Zalo > Me > Settings > Privacy > Utilities).
      Otherwise Zalo opens links in its own built-in browser and CHOTTO cannot check them.
   When it works, the Overview tab shows "PROTECTING YOU".
 
@@ -81,7 +81,7 @@ Cài đặt (khoảng 2 phút)
 Thiết lập lần đầu
   1. Mở CHOTTO. Ở tab Tổng quan, bấm "Đặt làm trình duyệt mặc định" rồi chọn CHOTTO.
      Nếu không thấy hộp thoại: Cài đặt > Ứng dụng > Ứng dụng mặc định > Ứng dụng trình duyệt > CHOTTO.
-  2. Trong Zalo, bật "Mở link bằng trình duyệt web" (Zalo > Cá nhân > Cài đặt > Tin nhắn).
+  2. Trong Zalo, bật "Mở link bằng trình duyệt web" (Zalo > Cá nhân > Cài đặt > Quyền riêng tư > Tiện ích).
      Nếu không, Zalo tự mở link trong trình duyệt riêng và CHOTTO không kiểm tra được.
   Khi đã xong, tab Tổng quan hiện "ĐANG BẢO VỆ".
 

@@ -73,4 +73,44 @@ class ParityTest {
         }
         assertEquals(problems.joinToString("\n"), 0, problems.size)
     }
+    /** Màn cảnh báo phải ra CÙNG CHỮ với Desktop/tiện ích (`tests/data/view_vectors.json`, sinh bằng tools/gen_view_vectors.py). */
+    @Test fun shieldViewMatchesDesktopVectors() {
+        val inspector = LinkInspector(rules)
+        val protectedDomains = BlacklistEntry.protectedDomains(rules)
+        val seed = File("src/main/assets/blacklist.seed.txt").readLines()
+            .mapNotNull { BlacklistEntry.acceptedKey(it, rules, protectedDomains) }
+        val blacklist = FingerprintSet.of(seed.map(FingerprintSet::fingerprint).toLongArray())
+        val tiers = Tiers(inspector) { host, path -> blacklist.lookup(host, path, rules.psl) }
+        val plain = ShieldView.Plain(File("src/main/assets/plain_vi.json").readText())
+        val vectors = JSONObject(File("../../../tests/data/view_vectors.json").readText()).getJSONArray("vectors")
+        val problems = mutableListOf<String>()
+        for (i in 0 until vectors.length()) {
+            val v = vectors.getJSONObject(i)
+            val url = v.getString("url")
+            val e = v.getJSONObject("view")
+            val r = tiers.fast(url, tier3Enabled = false).first
+            val got = ShieldView.build(r, plain, rules)
+            val d = e.getJSONObject("domain")
+            val expectedDetails = e.getJSONArray("details").let { a -> List(a.length()) { a.getJSONObject(it).let { x -> ShieldView.Detail(x.getString("icon"), x.getString("text")) } } }
+            val expectedDomain = ShieldView.Domain(
+                d.getString("userinfo"), d.getString("prefix"), d.getBoolean("decoyPrefix"), d.getString("registered"), d.getString("rest"),
+                d.getString("hit"), d.getString("punycode"), d.getBoolean("isIp"), d.getString("brand"), d.getString("official"),
+            )
+            val diffs = buildList {
+                if (got.level.name != e.getString("level")) add("level ${got.level} != ${e.getString("level")}")
+                if (got.levelLabel != e.getString("levelLabel")) add("levelLabel")
+                if (got.headline != e.getString("headline")) add("headline '${got.headline}' != '${e.getString("headline")}'")
+                if (got.reasonShort != e.getString("reasonShort")) add("reasonShort")
+                if (got.officialLine != e.getString("officialLine")) add("officialLine '${got.officialLine}'")
+                if (got.domain != expectedDomain) add("domain ${got.domain} != $expectedDomain")
+                if (got.details != expectedDetails) add("details ${got.details} != $expectedDetails")
+                val a = e.getJSONObject("actions")
+                if (got.copyText != a.getString("copyText")) add("copyText '${got.copyText}' != '${a.getString("copyText")}'")
+                if (got.reportText != a.getString("reportText")) add("reportText '${got.reportText}'")
+            }
+            if (diffs.isNotEmpty()) problems += url.take(150) + "\n    " + diffs.joinToString("\n    ")
+        }
+        File("build/view-parity-report.txt").writeText("${problems.size}/${vectors.length()} lệch\n\n" + problems.joinToString("\n"))
+        assertEquals("${problems.size} vector lệch, xem app/build/view-parity-report.txt\n" + problems.take(10).joinToString("\n"), 0, problems.size)
+    }
 }

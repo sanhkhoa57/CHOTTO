@@ -41,6 +41,12 @@ SOURCES: Final[tuple[str, ...]] = (
     "blacklist.seed.txt",
 )
 DEFAULT_OUT: Final[Path] = ROOT / "platforms" / "extension" / "data"
+ANDROID_ASSETS: Final[Path] = ROOT / "platforms" / "android" / "app" / "src" / "main" / "assets"
+
+
+def android_outputs() -> dict[str, str]:
+    """Bảng chữ màn hình cảnh báo cho Android (cả hai ngôn ngữ; ``ShieldView.kt`` đọc)."""
+    return {f"plain_{lang}.json": _dump(plain.plain_data(lang)) for lang in ("vi", "en")}
 
 
 def _sha256(path: Path) -> str:
@@ -175,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     ui_dir = out_dir.parent / "src" / "ui"
     targets = [(out_dir / name, content) for name, content in outputs.items()]
     targets += [(ui_dir / name, content) for name, content in ui.items()]
+    if out_dir == DEFAULT_OUT:
+        targets += [(ANDROID_ASSETS / name, content) for name, content in android_outputs().items()]
     if args.check:
         stale = []
         for path, content in targets:
@@ -186,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
             if current != content:
                 stale.append(name)
         if stale:
-            print("Dữ liệu tiện ích lệch với chotto/data: " + ", ".join(stale), file=sys.stderr)
+            print("Dữ liệu tiện ích/Android lệch với chotto/data: " + ", ".join(stale), file=sys.stderr)
             print("Chạy: python tools/sync_extension_data.py", file=sys.stderr)
             return 1
         print("Dữ liệu tiện ích khớp với chotto/data.")

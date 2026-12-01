@@ -40,6 +40,10 @@ Giao tiếp với người dùng bằng **tiếng Việt**. Đọc `README.md` �
 - Bẫy đã gặp: `readNBytes`/`toString(Charset)` cần API 33 (minSdk 26 → dùng `readUpTo`); R8 `packageScope` làm app sập lúc mở;
   WorkManager cần keep rules (`keepRules/rules.keep`); KHÔNG `finish()` màn cảnh báo trong `onStop` (onStop đến trễ sau Home
   và nuốt mất link mới); `LinkedBlockingQueue` không nhận null.
+- Giao diện (2026-12-01) chép theo Desktop: `Ui.kt` (thẻ, chip, công tắc, ô "i", thanh điều hướng nổi), `Screens.kt` (4 tab như `app.html`),
+  `WarningScreen.kt` (như `friction.html` bản sáng). Chữ màn cảnh báo do `ShieldView.kt` (bản Kotlin của `shield.py`/`view.js`) dựng từ
+  `assets/plain_{vi,en}.json`; `sync_extension_data.py` tự sinh hai file này. `ParityTest.shieldViewMatchesDesktopVectors` so `view_vectors.json`.
+  Font Onest biến thiên ở `res/font/onest.ttf` (OFL trong `assets/licenses`). Android chưa có chế độ tối và Guardian Mode.
 - Thử trên máy ảo `Medium_Phone_API_37.0` bằng adb (đặt mặc định: `cmd role add-role-holder android.app.role.BROWSER vn.chotto.app`).
   Bản release phải thử riêng (ký tạm bằng `~/.android/debug.keystore`), vì R8 làm bản release chạy khác bản debug.
 

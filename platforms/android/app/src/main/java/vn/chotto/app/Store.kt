@@ -94,6 +94,26 @@ class LogDb(context: Context) : SQLiteOpenHelper(context.applicationContext, "de
         }
     } catch (_: Exception) { Stats(0, 0, 0, 0) }
 
+    /** "Tuần này" như Desktop: 7 ngày gần nhất, chia an toàn / cảnh báo (kèm số lần đóng) / lừa đảo (danh sách đen). */
+    data class Week(val total: Int, val safe: Int, val warned: Int, val closed: Int, val blocked: Int)
+
+    fun week(now: Long = System.currentTimeMillis()): Week = try {
+        readableDatabase.rawQuery(
+            "SELECT level, decision FROM decisions WHERE ts >= ?", arrayOf((now - 7L * 86_400_000).toString()),
+        ).use { c ->
+            var total = 0; var safe = 0; var warned = 0; var closed = 0; var blocked = 0
+            while (c.moveToNext()) {
+                total++
+                when (c.getString(0)) {
+                    "SAFE" -> safe++
+                    "BLOCKED" -> blocked++
+                    else -> { warned++; if (c.getString(1) == "cancel") closed++ }
+                }
+            }
+            Week(total, safe, warned, closed, blocked)
+        }
+    } catch (_: Exception) { Week(0, 0, 0, 0, 0) }
+
     fun clear() {
         try { writableDatabase.delete("decisions", null, null) } catch (_: Exception) { }
     }
