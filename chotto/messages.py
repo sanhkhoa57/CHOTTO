@@ -22,6 +22,9 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
                       "(Windows: Default apps, set it for both HTTP and HTTPS). The status here turns green when it is set."),
         "uninstalled": ("CHOTTO no longer asks to handle web links. If links still open in CHOTTO, pick your usual "
                         "browser for web links in system settings."),
+        "uninstalled_win": ("Windows Settings just opened at Google Chrome (or another browser if Chrome is not "
+                            "installed): press \"Set default\" there. To remove CHOTTO completely: Settings > Apps > "
+                            "CHOTTO > Uninstall."),
         "updated": "Added {count} entries to the scam list.",
         "unchanged": ("The current scam list was kept (no new data, a source was unreachable, or a new list looked "
                       "incomplete). See chotto.log for details."),

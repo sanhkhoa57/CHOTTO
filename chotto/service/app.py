@@ -146,7 +146,9 @@ def uninstall_action(lang: str = "vi", stop_agent: bool = True, pin_verified: bo
         detail = platforms.uninstall(cfg)
     if stop_agent and finish_uninstall():
         agent_mod.stop_agent()
-    return detail if lang == "vi" else msg(lang, "uninstalled")
+    if lang == "vi":
+        return detail
+    return msg(lang, "uninstalled_win" if sys.platform == "win32" else "uninstalled")
 
 
 def update_action(lang: str = "vi") -> str:
