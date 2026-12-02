@@ -128,8 +128,13 @@ def stage(app: Path, args: argparse.Namespace, ver: str) -> None:
     shutil.rmtree(STAGE, ignore_errors=True)
     shutil.copytree(app, STAGE)
     # pywebview kèm WebView2Loader.dll cho mọi kiến trúc; gói x64 chỉ giữ bản x64 (WACK chặn file sai kiến trúc).
+    # Nhưng pywebview (edgechromium.py) lúc import đòi CẢ BA thư mục runtimes/win-*/native tồn tại (thiếu là FileNotFoundError,
+    # giao diện HTML chết, app lùi về Tk): giữ thư mục kèm một file chữ, vì MakeAppx bỏ thư mục rỗng.
     for other in ("win-arm64", "win-x86"):
-        shutil.rmtree(STAGE / "_internal" / "webview" / "lib" / "runtimes" / other, ignore_errors=True)
+        folder = STAGE / "_internal" / "webview" / "lib" / "runtimes" / other
+        shutil.rmtree(folder, ignore_errors=True)
+        (folder / "native").mkdir(parents=True)
+        (folder / "native" / "README.txt").write_text("Gói x64: không cần file của kiến trúc này.\n", "utf-8")
     shutil.rmtree(STAGE / "_internal" / "clr_loader" / "ffi" / "dlls" / "x86", ignore_errors=True)   # tiến trình x64 không nạp
     prune_llama_engine(STAGE / "_internal")
     shutil.copy2(STAGE / "CHOTTO.exe", STAGE / "CHOTTOAgent.exe")     # StartupTask không có tham số (xem main.py)
@@ -191,6 +196,10 @@ def main() -> int:
         sys.exit("Bản dựng thiếu engine AI Local (_internal/llama_engine)")
     stage(app, args, ver)
     check_architecture(STAGE)
+    runtimes = STAGE / "_internal" / "webview" / "lib" / "runtimes"
+    missing = [arch for arch in ("win-arm64", "win-x64", "win-x86") if not (runtimes / arch / "native").is_dir()]
+    if missing:                                    # thiếu là giao diện HTML chết trong gói, app lùi về Tk (đã gặp 2026-12-02)
+        sys.exit(f"Thiếu thư mục pywebview cần lúc import: {missing}")
     make_pri()
     package = ROOT / "dist" / f"CHOTTO-{ver.rsplit('.', 1)[0]}-x64.msix"
     package.parent.mkdir(exist_ok=True)

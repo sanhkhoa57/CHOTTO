@@ -88,12 +88,23 @@ def wide(logo: Image.Image, width: int, height: int, fill: float = 0.78) -> Imag
     return out
 
 
+def emblem(logo: Image.Image) -> Image.Image:
+    """Phần giữa của logo (vòng tròn + chữ), bỏ mây chìa ra hai bên: logo gốc nằm ngang nên nhét cả vào ô vuông thì ở cỡ
+    taskbar (24-32 px) chỉ còn một chấm nhỏ giữa ô trắng."""
+    side = min(logo.width, round(logo.height * 1.1))
+    left = (logo.width - side) // 2
+    return logo.crop((left, 0, left + side, logo.height))
+
+
 def msix_assets() -> list[Path]:
     """Ảnh tile của gói MSIX / Microsoft Store: ``platforms/PC/windows/msix/Assets`` (scale-100 và scale-200)."""
     logo = load_logo(SOURCE)
     out_dir = ROOT / "platforms" / "PC" / "windows" / "msix" / "Assets"
     out_dir.mkdir(parents=True, exist_ok=True)
-    square = tile(logo, margin=0.08)
+    # Ảnh "có nền" (Windows tự đặt vào ô màu BackgroundColor rồi tự bo góc): vuông trắng kín, KHÔNG bo, không lề trong suốt.
+    # Bo góc + lề trong suốt thì 4 góc lộ màu ô (màu nhấn xanh dương khi nền là transparent).
+    square = tile(logo, radius=0.0, fill=0.84)
+    small_square = tile(emblem(logo), radius=0.0, fill=0.94)        # biểu tượng nhỏ: phần giữa logo cho to, rõ
     targets: list[Path] = []
 
     def save(name: str, img: Image.Image) -> None:
@@ -104,14 +115,14 @@ def msix_assets() -> list[Path]:
     for name, size in (("Square44x44Logo", 44), ("Square71x71Logo", 71), ("Square150x150Logo", 150),
                        ("Square310x310Logo", 310), ("StoreLogo", 50)):
         for scale in (100, 200):
-            save(f"{name}.scale-{scale}.png", sized(square, size * scale // 100))
+            save(f"{name}.scale-{scale}.png", sized(small_square if size <= 71 else square, size * scale // 100))
     for scale in (100, 200):
         save(f"Wide310x150Logo.scale-{scale}.png", wide(logo, 310 * scale // 100, 150 * scale // 100))
         save(f"SplashScreen.scale-{scale}.png", wide(logo, 620 * scale // 100, 300 * scale // 100, fill=0.6))
-    for size in (16, 24, 32, 48, 256):              # biểu tượng taskbar/Start không nền (altform-unplated)
-        img = sized(tile(logo), size)
-        save(f"Square44x44Logo.targetsize-{size}.png", img)
-        save(f"Square44x44Logo.targetsize-{size}_altform-unplated.png", img)
+    for size in (16, 24, 32, 48, 256):
+        save(f"Square44x44Logo.targetsize-{size}.png", sized(small_square, size))                       # có nền
+        save(f"Square44x44Logo.targetsize-{size}_altform-unplated.png",                                   # taskbar
+             sized(tile(emblem(logo), fill=0.94), size))
     return targets
 
 

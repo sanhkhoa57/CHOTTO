@@ -77,7 +77,7 @@ sẽ báo lỗi nếu quên đồng bộ.
   nhưng trang đích có thể đã bắt đầu tải trước khi bị chuyển hướng.
 - **Chưa thử trên Firefox thật.** Gói Firefox được sinh tự động, nhưng mới chỉ được kiểm tra trên Chromium.
 - Kéo-thả liên kết sang thanh tab không đi qua Zalo nên không bị kiểm tra.
-- Thiếu WHOIS như đã nói ở trên. Các nguồn danh sách đen (ChongLuaDao, PhishTank) có thể đòi API key hoặc
+- Thiếu WHOIS như đã nói ở trên. Các nguồn danh sách đen (PhishTank) có thể đòi API key hoặc
   đổi định dạng. Khi đó trang cài đặt hiện lỗi của từng nguồn và CHOTTO giữ nguyên danh sách hiện có.
 - Lần đầu cài, danh sách đen chỉ có vài mục khởi tạo cho tới khi cập nhật xong (khoảng 1 phút sau khi
   cài, hoặc bấm “Cập nhật ngay”).

@@ -52,7 +52,8 @@ _DATE_RE: Final = re.compile(
     r"domain registration date|registered|domain create date)\s*:\s*(.+?)\s*$",
     re.I | re.M,
 )
-_REFER_RE: Final = re.compile(r"^(?:refer|whois):\s*(\S+)", re.I | re.M)
+# [ \t]* chứ không phải \s*: IANA để trống "whois:" (vd. .vn) thì \s* vượt xuống dòng và lấy chữ của dòng sau làm tên máy chủ.
+_REFER_RE: Final = re.compile(r"^(?:refer|whois):[ \t]*(\S+)", re.I | re.M)
 _DATE_FORMATS: Final[tuple[str, ...]] = (
     "%Y-%m-%d",
     "%Y-%m-%d %H:%M:%S",

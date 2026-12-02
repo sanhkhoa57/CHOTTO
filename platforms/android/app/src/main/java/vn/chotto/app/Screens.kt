@@ -691,7 +691,7 @@ private fun SettingsTab(
         Group(tr("Danh sách lừa đảo", "Scam list")) {
             OptRow(
                 tr("Tự cập nhật mỗi ngày", "Update daily"),
-                tr("Mỗi ngày một lần khi có mạng (ChongLuaDao, Phishing.Database, PhishTank).", "Once a day when online (ChongLuaDao, Phishing.Database, PhishTank)."),
+                tr("Mỗi ngày một lần khi có mạng (Phishing.Database, PhishTank).", "Once a day when online (Phishing.Database, PhishTank)."),
                 first = true,
             ) {
                 PillSwitch(auto) { auto = it; settings.autoUpdate = it; BlacklistUpdater.schedule(context, it) }

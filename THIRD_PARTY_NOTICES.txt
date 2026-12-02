@@ -41,7 +41,6 @@ Unicode confusables (subset) Unicode License v3                      https://www
 
 Blacklist sources (downloaded at runtime, not bundled except a small seed list)
 ------------------------------------------------------------------------------
-ChongLuaDao                 https://chongluadao.vn/
 Phishing.Database           MIT                                      https://github.com/Phishing-Database/Phishing.Database
 PhishTank                   Cisco Talos terms                        https://phishtank.org/
 

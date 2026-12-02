@@ -41,6 +41,14 @@ class Tier3Tests(IsolatedDataDir):
                 self.assertEqual(tier3.parse_registration_date(text), expected)
         self.assertIsNone(tier3.parse_registration_date("không phải ngày"))
 
+    def test_empty_whois_referral_is_not_a_server(self) -> None:
+        # IANA cho .vn: "whois:" để trống; trước đây regex vượt xuống dòng sau và lấy "status:" làm tên máy chủ.
+        self.assertIsNone(tier3._REFER_RE.search("domain:       VN\nwhois:        \nstatus:       ACTIVE\n"))
+        match = tier3._REFER_RE.search("domain:       COM\nwhois:        whois.verisign-grs.com\n")
+        self.assertIsNotNone(match)
+        assert match is not None
+        self.assertEqual(match.group(1), "whois.verisign-grs.com")
+
     def test_deadline_is_hard(self) -> None:
         def slow(domain: str, deadline: float) -> tuple[datetime | None, str]:
             time.sleep(3)

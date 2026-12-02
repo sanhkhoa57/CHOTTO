@@ -188,3 +188,6 @@
 /* macOS: viền kéo giãn HTML chỉ chạy trên Windows (Cocoa tự có mép kéo); ảnh bước 3 là trang Ứng dụng mặc định của Windows. */
 [data-os="mac"] .rz { display: none; }
 [data-os="mac"] .guide-step--wide img { display: none; }
+
+/* Hàng cài đặt luôn bật (Tầng 1, 2): nhãn thay cho công tắc */
+.opt .always { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }

@@ -310,12 +310,6 @@
   ],
   "blacklist_sources": [
     {
-      "name": "ChongLuaDao",
-      "url": "https://api.chongluadao.vn/v1/blacklist",
-      "format": "auto",
-      "min_entries": 100
-    },
-    {
       "name": "Phishing.Database",
       "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt",
       "format": "auto",
