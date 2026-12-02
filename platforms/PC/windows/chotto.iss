@@ -34,6 +34,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "pick_dir.ps1"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "..\..\..\dist\CHOTTO\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autodesktop}\CHOTTO"; Filename: "{app}\CHOTTO.exe"; IconFilename: "{app}\CHOTTO.exe"
@@ -45,8 +47,9 @@ Filename: "{app}\CHOTTO.exe"; Description: "Launch CHOTTO"; Flags: nowait postin
 [UninstallRun]
 Filename: "{app}\CHOTTO.exe"; Parameters: "agent-stop"; Flags: runhidden; RunOnceId: "StopAgent"
 Filename: "{app}\CHOTTO.exe"; Parameters: "uninstall"; Flags: runhidden; RunOnceId: "Unregister"
-; AI Local: tắt llama-server còn chạy (chỉ bản nằm trong thư mục CHOTTO, không đụng llama.cpp khác của người dùng) để xóa được file.
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process llama-server -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\local_ai\*' -or $_.Path -like '{userappdata}\CHOTTO\local_ai\*' } | Stop-Process -Force"""; Flags: runhidden waituntilterminated; RunOnceId: "StopLocalAI"
+; AI Local: tắt llama-server còn chạy (chỉ bản nằm trong thư mục CHOTTO: _internal\llama_engine đóng sẵn hoặc local_ai cũ,
+; không đụng llama.cpp khác của người dùng) để xóa được file.
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process llama-server -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\*' -or $_.Path -like '{userappdata}\CHOTTO\local_ai\*' } | Stop-Process -Force"""; Flags: runhidden waituntilterminated; RunOnceId: "StopLocalAI"
 
 [UninstallDelete]
 ; File do app tự tạo lúc chạy (Inno chỉ tự xóa file nó cài): model GGUF + engine llama.cpp + log. Bản dự phòng ở %APPDATA% cũng xóa.
@@ -71,6 +74,10 @@ begin
     if FileExists(OldExe) then
     begin
       Exec(OldExe, 'agent-stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      // llama-server (AI Local) đang chạy giữ file trong {app}\_internal\llama_engine: tắt để chép đè được.
+      Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process llama-server -ErrorAction SilentlyContinue | ' +
+           'Where-Object { $_.Path -like ''' + ExpandConstant('{app}') + '\*'' } | Stop-Process -Force"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Sleep(1500);
       // Cập nhật từ bản cũ (dữ liệu ở %APPDATA%\CHOTTO): dời vào {app}\data để giữ cài đặt của người dùng.
       if DirExists(LegacyData) and not DirExists(ExpandConstant('{app}\data')) then

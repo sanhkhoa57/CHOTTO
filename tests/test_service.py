@@ -139,6 +139,14 @@ class AgentCoreTests(unittest.TestCase):
         self.assertEqual((request.url, request.caller, request.force), ("https://a.vn/", Caller(True, "zalo.exe"), False))
         self.assertEqual(woken, [1])
 
+    def test_quit_keeps_acknowledged_links_and_refuses_new_ones(self) -> None:
+        core = agent.AgentCore()
+        self.assertEqual(core.handle(open_message()), {"ok": True})          # đã báo "ok": phải còn trong hàng đợi
+        self.assertEqual(core.handle({"v": 1, "type": "quit"}), {"ok": True})
+        self.assertEqual(core.handle(open_message())["error"], "stopping")
+        self.assertFalse(core.submit(agent.LinkRequest("https://qr.vn/", None, True)))   # link QR cũng bị từ chối
+        self.assertEqual(core.links.qsize(), 1)
+
     def test_rejects_bad_requests(self) -> None:
         core = agent.AgentCore()
         self.assertEqual(core.handle(open_message(v=99))["error"], "protocol")

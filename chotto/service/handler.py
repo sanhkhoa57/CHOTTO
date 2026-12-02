@@ -179,7 +179,9 @@ class LinkHandler:
             return "rejected"
         if not force and caller is not None:
             _LOG.info("CALLER from_zalo=%s (%s)", caller.from_zalo, caller.evidence)
-            unknown_forward = caller.from_zalo is None and self.cfg["unknown_caller_policy"] == "forward"
+            # Bảo vệ Gia đình bật thì link không rõ nguồn luôn được kiểm (bản MSIX hay không biết nguồn gọi).
+            unknown_forward = (caller.from_zalo is None and self.cfg["unknown_caller_policy"] == "forward"
+                               and not self.cfg.get("guardian_enabled"))
             if caller.from_zalo is False or unknown_forward:
                 _LOG.info("Không phải từ Zalo -> mở thẳng, KHÔNG kiểm tra")
                 self._open(safe_open_url(url))

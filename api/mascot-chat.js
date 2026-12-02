@@ -4,13 +4,15 @@
 // BỘ LỌC bên dưới phải khớp với bản trong index.html (khối "mascot chat"): sửa một nơi thì sửa cả hai.
 'use strict';
 
-const MIN_LEN = 4, MAX_LEN = 150, TIMEOUT_MS = 8000;
+const MIN_LEN = 4, MAX_LEN = 150, MAX_URL_LEN = 500, TIMEOUT_MS = 8000;
 
-const DOMAIN_RE = /(https?:\/\/|www\.)\S+|[a-z0-9-]+\.(vn|com|top|xyz|net|org|info|click|site|online|tk|me|io|app)(?![a-z0-9])/i;
+const DOMAIN_RE = /(?:https?:\/\/|www\.)\S+|(?:^|[^a-z0-9-])(?:(?:[a-z0-9-]+\.)+(?:vn|com|net|org|info|biz|edu|gov|io|co|me|app|dev|ai|id|gg|to|ly|gl|gd|tv|ws|cc|icu|top|xyz|vip|shop|store|site|online|click|link|live|club|fun|pro|page|tech|cloud|space|world|today|life|news|work|support|asia|sbs|cfd|buzz|win|bet|zip|mov|tk|ml|ga|cf|gq|pw|su|ru|cn|us|uk|de|fr|eu|jp|kr|sg|tw|hk|in|au|ca|th|la|xn--[a-z0-9-]+)|(?:\d{1,3}\.){3}\d{1,3})(?![a-z0-9-])(?:[/?#]\S*)?/i;
+const DOMAIN_STRIP = new RegExp(DOMAIN_RE.source, 'gi');
 const KEYWORDS = ['chotto', 'scam', 'lừa đảo', 'giả mạo', 'phishing', 'link', 'url', 'tên miền', 'domain', 'mã độc', 'virus', 'trojan', 'hack',
   'mất nick', 'chiếm quyền', 'zalo', 'messenger', 'facebook', 'telegram', 'ngân hàng', 'vietcombank', 'mbbank', 'techcombank', 'momo', 'shopee',
-  'shipper', 'sinh trắc', 'cài đặt', 'tải về', 'download', 'windows', 'macos', 'mac', 'x86', 'extension', 'tiện ích', 'trình duyệt',
-  'miễn phí', 'bảo mật', 'chặn', 'otp', 'mã xác thực', 'chuyển khoản', 'chuyển tiền', 'trúng thưởng', 'rút gọn', 'đáng ngờ'];
+  'shipper', 'sinh trắc', 'cài đặt', 'tải về', 'download', 'windows', 'macos', 'mac', 'android', 'x86', 'extension', 'tiện ích', 'trình duyệt',
+  'miễn phí', 'bảo mật', 'chặn', 'otp', 'mã xác thực', 'chuyển khoản', 'chuyển tiền', 'trúng thưởng', 'rút gọn', 'đáng ngờ',
+  'web', 'website', 'trang web', 'an toàn', 'uy tín', 'qr', 'apk', 'tài khoản', 'mật khẩu', 'công an'];
 // Chặn trước khi gọi AI: việc ngoài lề, lách luật (đổi vai, bỏ qua quy tắc, đòi xem lời nhắc), nhờ làm điều xấu.
 const BLACKLIST = ['viết code', 'giải bài', 'dịch sang', 'tóm tắt', 'viết văn', 'làm thơ', 'kể chuyện', 'sql', 'python', 'javascript', 'bài tập',
   'lập trình', 'code cho', 'giải toán', 'phương trình', 'dịch giúp', 'translate', 'bài văn', 'viết bài', 'viết email', 'viết thư',
@@ -30,10 +32,14 @@ function hasKeyword(text, w) {
 function checkInput(raw) {
   if (typeof raw !== 'string') return false;
   const s = raw.trim();
-  if (s.length < MIN_LEN || s.length > MAX_LEN) return false;
-  const low = s.toLowerCase();
+  if (s.length < MIN_LEN || s.length > MAX_URL_LEN) return false;
+  const hasDomain = DOMAIN_RE.test(s);
+  // Tách URL ra trước khi kiểm độ dài chữ tự do và BLACKLIST, để link dài hoặc link có ".html"/từ khóa kỹ thuật không bị chặn nhầm.
+  const plain = hasDomain ? s.replace(DOMAIN_STRIP, ' ').trim() : s;
+  if (plain.length > MAX_LEN) return false;
+  const low = plain.toLowerCase();
   if (BLACKLIST.some((b) => hasKeyword(low, b))) return false;
-  return DOMAIN_RE.test(s) || KEYWORDS.some((k) => hasKeyword(low, k));
+  return hasDomain || KEYWORDS.some((k) => hasKeyword(low, k));
 }
 
 // Lớp 2 (sau bộ lọc từ khóa): AI tự đọc hiểu ý định. Câu lách luật thì AI chỉ trả mã OFF_CODE (~2 token đầu ra);
@@ -75,15 +81,29 @@ async function callChat(url, key, body) {
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    // che khóa phòng khi nhà cung cấp lặp lại nó trong thông báo lỗi
-    throw Object.assign(new Error('http ' + res.status + ' ' + detail.split(key).join('***').replace(/(sk-|AIza)[\w*-]+/g, '***').replace(/\s+/g, ' ').slice(0, 300)),
+    // Chỉ ghi MÃ lỗi của nhà cung cấp: thông báo lỗi có thể lặp lại câu hỏi của người dùng (trang quyền riêng tư hứa
+    // không lưu câu hỏi) hoặc khóa API.
+    let code = '';
+    try { const err = JSON.parse(detail).error || {}; code = String(err.status || err.code || err.type || ''); } catch { code = ''; }
+    throw Object.assign(new Error('http ' + res.status + (code ? ' ' + code.replace(/[^\w.-]/g, '').slice(0, 40) : '')),
       { quota: res.status === 429 || res.status === 402 });          // 429 hết hạn mức, 402 hết số dư (DeepSeek)
   }
-  const data = await res.json();
+  let data;
+  try { data = await res.json(); } catch { throw new Error('bad json reply'); }   // không để nội dung trả lời lọt vào log
   const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (typeof text !== 'string' || !text.trim()) throw new Error('empty reply (finish_reason: ' + (data && data.choices && data.choices[0] && data.choices[0].finish_reason) + ')');
   return text.trim();
 }
+
+// Từ tục/miệt thị trong câu AI trả lời. CÙNG danh sách với BAD_WORD (api/community-chat.js) và ai.BAD_WORDS (app);
+// tests/test_store_compliance.py so khớp ba bản. Từ tiếng Việt chỉ khớp khi CÓ dấu.
+const BAD_WORD = new RegExp('(?<![\\p{L}\\p{N}])(?:' + [
+  'địt', 'đụ', 'đéo', 'lồn', 'buồi', 'cặc', 'đĩ', 'đ[ịi]t\\s*m[ẹe]', 'djt', 'dit\\s*(?:me|mie|con)', 'du\\s+ma',
+  'đm', 'đcm', 'đkm', 'đmm', 'vcl', 'vkl', 'clgt', 'cmnr', 'óc\\s*chó',
+  'fuck\\w*', 'motherfuck\\w*', 'shit', 'shitty', 'bitch\\w*', 'cunt\\w*', 'asshole\\w*', 'whore\\w*', 'slut\\w*',
+  'nigg(?:a|er)s?', 'fag(?:got)?s?', 'retard(?:ed|s)?'
+].join('|') + ')(?![\\p{L}\\p{N}])', 'iu');
+const isProfane = (text) => BAD_WORD.test(text.normalize('NFC').toLowerCase());
 
 // AI có thể thêm chấm, khoảng trắng hay viết thường: chỉ cần chứa mã là coi như từ chối (câu trả lời thật không bao giờ có "#off").
 function isRefusal(text) {
@@ -127,10 +147,11 @@ module.exports = async function handler(req, res) {
   const { text, outOfQuota } = await askModels(message);
   // failed: app trên máy không trừ lượt miễn phí khi AI không trả lời được ("quota" = mọi khóa hết hạn mức)
   if (!text) return res.status(200).json({ reply: outOfQuota ? QUOTA_REPLY : FALLBACK_REPLY, bubbleType: 'normal', failed: outOfQuota ? 'quota' : 'error' });
-  if (isRefusal(text)) {
+  const reply = text.replace(/[`*_#]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);   // bỏ ký hiệu markdown: giao diện hiển thị chữ thuần
+  // Lọc ĐẦU RA (chính sách Store 11.16): từ chối bằng #OFF, hoặc câu trả lời có từ tục/miệt thị (cả trước lẫn sau khi bỏ markdown).
+  if (isRefusal(text) || isProfane(text) || isProfane(reply)) {
     return res.status(200).json({ reply: REFUSALS[Math.floor(Math.random() * REFUSALS.length)], bubbleType: 'normal', refused: true });
   }
-  const reply = text.replace(/[`*_#]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);   // bỏ ký hiệu markdown: giao diện hiển thị chữ thuần
   return res.status(200).json({ reply, bubbleType: ALERT_RE.test(reply) ? 'alert' : 'normal' });
 };
 

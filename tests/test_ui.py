@@ -68,7 +68,10 @@ class FrictionWindowTests(unittest.TestCase):
         proceed, _, shown = ui.show_friction(self.root, preliminary, seconds_for, future)
         self.assertFalse(proceed)
         self.assertEqual(shown.level, "HIGH")
-        self.assertIn(ui.CHECKING_TEXT, texts)
+        from chotto import plain
+        from chotto.ui_text import lang
+
+        self.assertIn(plain.LABELS[lang()]["checking"], texts)     # Tk theo ui_language (mặc định tiếng Anh)
 
     def test_proceed_button_is_locked(self) -> None:
         result = Engine(dict(DEFAULTS), load_rules(), age_lookup=lambda h: None).inspect(

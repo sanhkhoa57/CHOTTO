@@ -27,6 +27,7 @@ import logging
 import logging.handlers
 import sys
 import time
+from pathlib import Path
 from typing import Final
 
 from chotto import platforms
@@ -213,6 +214,11 @@ def _trust_os_certificates() -> None:
         _LOG.warning("Không bật được truststore, dùng kho chứng chỉ mặc định", exc_info=True)
 
 
+def _is_startup_alias() -> bool:
+    """Đang chạy bằng ``CHOTTOAgent.exe`` (bản sao exe trong gói MSIX, xem ``platforms/PC/windows/build_msix.py``)."""
+    return bool(getattr(sys, "frozen", False)) and Path(sys.executable).stem.lower() == "chottoagent"
+
+
 def main(argv: list[str]) -> int:
     """Điểm vào; trả về mã thoát."""
     _configure_streams()
@@ -225,6 +231,11 @@ def main(argv: list[str]) -> int:
     if unknown:
         _LOG.info("Bỏ qua tham số không biết: %s", [a for a in unknown if not a.lower().startswith("http")])
     target: str | None = args.target
+    if target is None and _is_startup_alias():
+        # MSIX: StartupTask không truyền được tham số, nên gói kèm bản sao CHOTTOAgent.exe = "CHOTTO.exe agent".
+        if not load_config().get("agent_enabled", True):
+            return 0
+        target = "agent"
     _LOG.info("KHOI DONG lệnh=%s", host_for_log(target) if target and get_scheme(target) else target)
     try:
         return _run_command(target, args.argument, args.force, args.gui)

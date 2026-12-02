@@ -1,0 +1,51 @@
+CHOTTO - Third-party notices
+=============================
+
+CHOTTO (MIT, see LICENSE) includes or downloads the third-party components below.
+Each keeps its own license. Full license texts for the fonts are shipped next to
+them in chotto/web/fonts (OFL-*.txt); the llama.cpp license is shipped in
+_internal/llama_engine/LICENSE in the Windows build.
+
+Bundled in the desktop app
+--------------------------
+Python runtime              Python Software Foundation License 2.0   https://www.python.org/
+pywebview                   BSD 3-Clause                             https://github.com/r0x0r/pywebview
+pythonnet (Windows)         MIT                                      https://github.com/pythonnet/pythonnet
+clr-loader (Windows)        MIT                                      https://github.com/pythonnet/clr-loader
+bottle                      MIT                                      https://bottlepy.org/
+proxy_tools                 MIT                                      https://github.com/jtushman/proxy_tools
+typing_extensions           Python Software Foundation License       https://github.com/python/typing_extensions
+Pillow                      MIT-CMU (HPND)                           https://python-pillow.org/
+zxing-cpp                   Apache License 2.0                       https://github.com/zxing-cpp/zxing-cpp
+truststore                  MIT                                      https://github.com/sethmlarson/truststore
+cffi, pycparser             MIT / BSD 3-Clause                       https://cffi.readthedocs.io/
+PyInstaller bootloader      GPL 2.0 with bootloader exception        https://pyinstaller.org/
+                            (the exception allows distributing the bundled app under any license)
+pyobjc (macOS)              MIT                                      https://github.com/ronaldoussoren/pyobjc
+py2app (macOS)              MIT                                      https://github.com/ronaldoussoren/py2app
+Tcl/Tk                      Tcl/Tk License (BSD-style)               https://www.tcl.tk/
+Microsoft Edge WebView2     Microsoft WebView2 runtime/loader terms  https://developer.microsoft.com/microsoft-edge/webview2/
+llama.cpp (llama-server)    MIT                                      https://github.com/ggml-org/llama.cpp
+                            Windows build bundles release b12900 (win-cpu-x64).
+
+Fonts (SIL Open Font License 1.1)
+---------------------------------
+Inter                       https://github.com/rsms/inter
+Newsreader                  https://github.com/productiontype/Newsreader
+Onest                       https://github.com/simpals/onest
+
+Data
+----
+Public Suffix List          Mozilla Public License 2.0               https://publicsuffix.org/
+Unicode confusables (subset) Unicode License v3                      https://www.unicode.org/reports/tr39/
+
+Blacklist sources (downloaded at runtime, not bundled except a small seed list)
+------------------------------------------------------------------------------
+ChongLuaDao                 https://chongluadao.vn/
+Phishing.Database           MIT                                      https://github.com/Phishing-Database/Phishing.Database
+PhishTank                   Cisco Talos terms                        https://phishtank.org/
+
+Downloaded only when the user turns on Local AI (not bundled)
+-------------------------------------------------------------
+GGUF language models from Hugging Face, each under its own model license
+(for example Qwen2.5: Apache 2.0; Gemma: Gemma Terms of Use).

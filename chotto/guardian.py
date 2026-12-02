@@ -282,18 +282,20 @@ def _check(data: dict[str, Any], kind: Literal["pin", "recovery"], secret: str) 
     wait = _remaining(data)
     if wait:
         return AuthResult(False, "locked", 0, wait)
-    if _matches(secret, data[kind]):
-        if data["failures"] or data["locked_until"]:
-            data.update(failures=0, locked_until=0.0)
-            _store(data)
-        return AuthResult(True)
+    # Ghi lần thử TRƯỚC khi so: không ghi được (ném lỗi -> "unavailable") thì chưa so, nên không đoán PIN vô hạn được
+    # khi thư mục dữ liệu không ghi được.
     failures = int(data["failures"]) + 1
-    if failures >= MAX_FAILURES:
+    if failures >= MAX_FAILURES:                # lần thử cuối: ghi luôn thời hạn khóa trước khi so
         data.update(failures=0, locked_until=time.time() + LOCKOUT_S)
-        _store(data)                       # ghi không được thì ném lỗi, không bao giờ cho thử miễn phí
+    else:
+        data["failures"] = failures
+    _store(data)                                # ghi không được thì ném lỗi ("unavailable"), không bao giờ cho thử miễn phí
+    if _matches(secret, data[kind]):
+        data.update(failures=0, locked_until=0.0)
+        _store(data)
+        return AuthResult(True)
+    if failures >= MAX_FAILURES:
         return AuthResult(False, "locked", 0, LOCKOUT_S)
-    data["failures"] = failures
-    _store(data)
     return AuthResult(False, "wrong", MAX_FAILURES - failures)
 
 

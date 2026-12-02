@@ -14,11 +14,13 @@ Logo được vẽ cho nền trắng (nét mực đen chìm trên nền tối, m
 
 Cần Pillow (chỉ khi chạy công cụ này, không cần khi chạy CHOTTO): pip install pillow
 Dùng: python tools/make_icon.py
+      python tools/make_icon.py msix   (chỉ sinh ảnh tile của gói MSIX: ``platforms/PC/windows/msix/Assets``)
 """
 from __future__ import annotations
 
 import base64
 import io
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
@@ -77,8 +79,48 @@ def png_bytes(img: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
+def wide(logo: Image.Image, width: int, height: int, fill: float = 0.78) -> Image.Image:
+    """Ô chữ nhật nền trắng, logo ở giữa (tile rộng, màn hình chờ của gói MSIX)."""
+    scale = min(width, height) * fill / max(logo.size)
+    small = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.Resampling.LANCZOS)
+    out = Image.new("RGBA", (width, height), WHITE)
+    out.alpha_composite(small, ((width - small.width) // 2, (height - small.height) // 2))
+    return out
+
+
+def msix_assets() -> list[Path]:
+    """Ảnh tile của gói MSIX / Microsoft Store: ``platforms/PC/windows/msix/Assets`` (scale-100 và scale-200)."""
+    logo = load_logo(SOURCE)
+    out_dir = ROOT / "platforms" / "PC" / "windows" / "msix" / "Assets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    square = tile(logo, margin=0.08)
+    targets: list[Path] = []
+
+    def save(name: str, img: Image.Image) -> None:
+        path = out_dir / name
+        path.write_bytes(png_bytes(img))
+        targets.append(path)
+
+    for name, size in (("Square44x44Logo", 44), ("Square71x71Logo", 71), ("Square150x150Logo", 150),
+                       ("Square310x310Logo", 310), ("StoreLogo", 50)):
+        for scale in (100, 200):
+            save(f"{name}.scale-{scale}.png", sized(square, size * scale // 100))
+    for scale in (100, 200):
+        save(f"Wide310x150Logo.scale-{scale}.png", wide(logo, 310 * scale // 100, 150 * scale // 100))
+        save(f"SplashScreen.scale-{scale}.png", wide(logo, 620 * scale // 100, 300 * scale // 100, fill=0.6))
+    for size in (16, 24, 32, 48, 256):              # biểu tượng taskbar/Start không nền (altform-unplated)
+        img = sized(tile(logo), size)
+        save(f"Square44x44Logo.targetsize-{size}.png", img)
+        save(f"Square44x44Logo.targetsize-{size}_altform-unplated.png", img)
+    return targets
+
+
 def main() -> None:
     """Sinh mọi biểu tượng từ ``assets/logo.png``."""
+    if sys.argv[1:] == ["msix"]:                    # chỉ ảnh của gói MSIX, không đụng biểu tượng nền tảng khác
+        for path in msix_assets():
+            print(f"{path.relative_to(ROOT)}  {path.stat().st_size} byte")
+        return
     logo = load_logo(SOURCE)
     base = big = tile(logo)
     targets: list[Path] = []

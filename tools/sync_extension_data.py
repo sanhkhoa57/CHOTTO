@@ -111,7 +111,7 @@ def app_css() -> str:
     block = re.sub(r"^(?:\.rz|\.buddy|#buddyPlaceRow|\.fold)[^{\n]*\{[^}]*\}\n?", "", block, flags=re.M)
     block = re.sub(r" ?\.rz[^{\n]*\{[^}]*\}", "", block)         # các luật .rz còn lại nằm chung một dòng
     block = "\n".join(line for line in block.split("\n")
-                      if not re.match(r"@media \(min-width: 560px\)|@media \(prefers-reduced-motion: no-preference\) \{ \.buddy", line))
+                      if not re.match(r"@media \(min-aspect-ratio: 3/4\)|@media \(prefers-reduced-motion: no-preference\) \{ \.buddy", line))
     header = "/* Sinh bởi tools/sync_extension_data.py từ chotto/web/style.css + app.html. Đừng sửa tay (sửa options.css). */\n"
     return header + base + "\n" + block
 

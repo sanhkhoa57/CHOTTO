@@ -5,7 +5,8 @@ const { isIP } = require('node:net');
 
 const PAGE_SIZE = 60;
 const HISTORY_SIZE = 1000;
-const ID = /^\d{1,19}-\d{1,19}$/;
+// Canonical stream IDs only (no leading zeros), so "01-0" and "1-0" can never split one message's report votes.
+const ID = /^(?:0|[1-9]\d{0,18})-(?:0|[1-9]\d{0,18})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // The sender picks their own UUID, so only the per-address limits stop flooding.
@@ -20,6 +21,17 @@ const LINK = new RegExp('(?:https?|hxxps?|ftp)://|www\\.|(?<![\\p{L}\\p{N}])(?:'
   '(?![\\p{L}\\p{N}])', 'iu');
 const RESERVED_NAME = /chotto|admin|quantri|moderator|^mod$/;
 
+// Profanity and slurs (Vietnamese + English). Vietnamese words only match WITH their accents, because the
+// unaccented spellings are ordinary words (lon/lớn, cac/các, deo/đeo). Checked on the cleaned, lowercased text.
+const BAD_WORD = new RegExp('(?<![\\p{L}\\p{N}])(?:' + [
+  'địt', 'đụ', 'đéo', 'lồn', 'buồi', 'cặc', 'đĩ', 'đ[ịi]t\\s*m[ẹe]', 'djt', 'dit\\s*(?:me|mie|con)', 'du\\s+ma',
+  'đm', 'đcm', 'đkm', 'đmm', 'vcl', 'vkl', 'clgt', 'cmnr', 'óc\\s*chó',
+  'fuck\\w*', 'motherfuck\\w*', 'shit', 'shitty', 'bitch\\w*', 'cunt\\w*', 'asshole\\w*', 'whore\\w*', 'slut\\w*',
+  'nigg(?:a|er)s?', 'fag(?:got)?s?', 'retard(?:ed|s)?'
+].join('|') + ')(?![\\p{L}\\p{N}])', 'iu');
+const REPORTS_TO_HIDE = 3;   // distinct networks reporting one message hide it
+const REPORT_DAY_LIMIT = 30; // reports per network per day
+
 // Drops invisible and control characters (keeping the emoji joiner), flattens
 // line breaks and caps stacked accents.
 function clean(value) {
@@ -32,6 +44,8 @@ function clean(value) {
 
 const isBlank = (value) => !value.replace(/[\s\p{Default_Ignorable_Code_Point}\p{M}⠀]/gu, '');
 const hasLink = (value) => LINK.test(value.normalize('NFKC').replace(/。/g, '.')
+  .replace(/\p{Default_Ignorable_Code_Point}/gu, ''));
+const isProfane = (value) => BAD_WORD.test(value.normalize('NFC').toLowerCase()
   .replace(/\p{Default_Ignorable_Code_Point}/gu, ''));
 const isReservedName = (value) => RESERVED_NAME.test(value.normalize('NFKD').toLowerCase()
   .replace(/đ/g, 'd').replace(/[^a-z0-9]/g, ''));
@@ -60,6 +74,42 @@ const SEND = `
   redis.call('SET', KEYS[2], id, 'EX', 3600)
   redis.call('SET', KEYS[3], '1', 'EX', 1)
   return id
+`;
+
+// Moderator delete, in one atomic step: live room, moderation queue, and the hidden list readers reconcile with.
+const REMOVE = `
+  local removed = redis.call('XDEL', KEYS[1], ARGV[1])
+  local prefix = ARGV[1] .. ' '
+  for _, row in ipairs(redis.call('LRANGE', KEYS[2], 0, 499)) do
+    if string.sub(row, 1, #prefix) == prefix then
+      redis.call('LREM', KEYS[2], 0, row)
+      removed = 1
+    end
+  end
+  redis.call('LPUSH', KEYS[3], ARGV[1])
+  redis.call('LTRIM', KEYS[3], 0, 199)
+  return removed
+`;
+
+// One report per network per message; enough distinct reports move the message to the flagged list for review.
+const REPORT = `
+  local entry = redis.call('XRANGE', KEYS[1], ARGV[1], ARGV[1])
+  if #entry == 0 then return 'missing' end
+  if redis.call('SISMEMBER', KEYS[2], ARGV[2]) == 1 then return 'duplicate' end
+  if tonumber(redis.call('GET', KEYS[3]) or '0') >= ${REPORT_DAY_LIMIT} then return 'limit' end
+  local daily = redis.call('INCR', KEYS[3])
+  if daily == 1 then redis.call('EXPIRE', KEYS[3], 86400) end
+  redis.call('SADD', KEYS[2], ARGV[2])
+  redis.call('EXPIRE', KEYS[2], 604800)
+  if redis.call('SCARD', KEYS[2]) >= ${REPORTS_TO_HIDE} then
+    redis.call('LPUSH', KEYS[4], ARGV[1] .. ' ' .. entry[1][2][2])
+    redis.call('LTRIM', KEYS[4], 0, 499)
+    redis.call('LPUSH', KEYS[5], ARGV[1])
+    redis.call('LTRIM', KEYS[5], 0, 199)
+    redis.call('XDEL', KEYS[1], ARGV[1])
+    return 'hidden'
+  end
+  return 'counted'
 `;
 
 async function command(url, token, parts) {
@@ -92,9 +142,43 @@ function redisStore(url, token) {
         `${key}:rate:${source}`, `${key}:day:${source}`, HISTORY_SIZE, JSON.stringify(message)]);
     },
     remove(id) {
-      return command(url, token, ['XDEL', key, id]);
+      // Readers drop the row on their next poll (hidden list).
+      return command(url, token, ['EVAL', REMOVE, 3, key, `${key}:flagged`, `${key}:hidden`, id]);
+    },
+    report(id, source) {
+      return command(url, token, ['EVAL', REPORT, 5, key, `${key}:reports:${id}`, `${key}:reportday:${source}`,
+        `${key}:flagged`, `${key}:hidden`, id, source]);
+    },
+    async flagged(offset = 0) {
+      const rows = await command(url, token, ['LRANGE', `${key}:flagged`, offset, offset + 99]);
+      // A malformed row is skipped instead of failing the whole page.
+      return rows.flatMap((row) => {
+        const space = row.indexOf(' ');
+        const id = row.slice(0, space);
+        try {
+          return ID.test(id) ? [{ ...JSON.parse(row.slice(space + 1)), id }] : [];
+        } catch {
+          return [];
+        }
+      });
+    },
+    hidden() {
+      return command(url, token, ['LRANGE', `${key}:hidden`, 0, 199]);
     }
   };
+}
+
+function isAdmin(req) {
+  // Moderation: off until a long COMMUNITY_ADMIN_KEY is configured.
+  const key = process.env.COMMUNITY_ADMIN_KEY || '';
+  const given = req.headers.authorization || '';
+  return key.length >= 24 && timingSafeEqual(Buffer.from(sha256(given)), Buffer.from(sha256(`Bearer ${key}`)));
+}
+
+function sourceOf(req) {
+  const forwarded = process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : '';
+  const remote = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
+  return sha256(isIP(remote) ? remote : (req.socket?.remoteAddress || 'unknown'));
 }
 
 async function communityChat(req, res, localStore) {
@@ -111,16 +195,17 @@ async function communityChat(req, res, localStore) {
 
   try {
     if (req.method === 'DELETE') {
-      // Moderation: off until a long COMMUNITY_ADMIN_KEY is configured.
-      const key = process.env.COMMUNITY_ADMIN_KEY || '';
-      const given = req.headers.authorization || '';
-      if (key.length < 24 || !timingSafeEqual(Buffer.from(sha256(given)),
-        Buffer.from(sha256(`Bearer ${key}`)))) {
-        return res.status(401).json({ error: 'unauthorized' });
-      }
+      if (!isAdmin(req)) return res.status(401).json({ error: 'unauthorized' });
       const { id } = req.query || {};
       if (typeof id !== 'string' || !ID.test(id)) return res.status(400).json({ error: 'invalid_id' });
-      return res.status(200).json({ removed: Number(await store.remove(id)) });
+      return res.status(200).json({ removed: Number(await store.remove(id)) || 0 });
+    }
+
+    if (req.method === 'GET' && (req.query || {}).flagged !== undefined) {
+      // Reported messages awaiting review (newest first): GET ?flagged with the admin key.
+      if (!isAdmin(req)) return res.status(401).json({ error: 'unauthorized' });
+      const offset = Math.max(0, Math.min(400, Number.parseInt((req.query || {}).offset, 10) || 0));
+      return res.status(200).json({ flagged: (await store.flagged(offset)).map(publicMessage) });
     }
 
     if (req.method === 'GET') {
@@ -131,8 +216,10 @@ async function communityChat(req, res, localStore) {
       const entries = await store.list(after, after ? PAGE_SIZE + 1 : PAGE_SIZE);
       const more = entries.length > PAGE_SIZE;
       const messages = entries.slice(0, PAGE_SIZE).map(publicMessage);
+      // IDs hidden by reports or the moderator: readers who already loaded them remove the rows.
+      const hidden = store.hidden ? (await store.hidden()).filter((id) => ID.test(id)) : [];
       res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=2');
-      return res.status(200).json({ messages, more });
+      return res.status(200).json({ messages, more, hidden });
     }
 
     if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -142,7 +229,13 @@ async function communityChat(req, res, localStore) {
     if (typeof body === 'string') {
       try { body = JSON.parse(body); } catch { body = null; }
     }
-    const { client, nonce, name, text } = body || {};
+    const { client, nonce, name, text, report } = body || {};
+    if (report !== undefined) {
+      if (typeof report !== 'string' || !ID.test(report)) return res.status(400).json({ error: 'invalid_id' });
+      const outcome = await store.report(report, sourceOf(req));
+      if (outcome === 'limit') return res.status(429).json({ error: 'report_limit' });
+      return res.status(200).json({ reported: outcome !== 'missing', hidden: outcome === 'hidden' });
+    }
     // Validate shape and size first, then clean and moderate the content.
     if (typeof client !== 'string' || !UUID.test(client) || typeof nonce !== 'string' ||
         !UUID.test(nonce) || typeof name !== 'string' || name.length > 28 ||
@@ -154,10 +247,8 @@ async function communityChat(req, res, localStore) {
     if (isBlank(content)) return res.status(400).json({ error: 'invalid_message' });
     if (hasLink(content) || hasLink(nickname)) return res.status(400).json({ error: 'link' });
     if (isReservedName(nickname)) return res.status(400).json({ error: 'reserved_name' });
-    const forwarded = process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : '';
-    const remote = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
-    const rateKey = isIP(remote) ? remote : (req.socket?.remoteAddress || 'unknown');
-    const source = sha256(rateKey);
+    if (isProfane(content) || isProfane(nickname)) return res.status(400).json({ error: 'profanity' });
+    const source = sourceOf(req);
     const author = authorOf(client.toLowerCase());
     const message = {
       author,

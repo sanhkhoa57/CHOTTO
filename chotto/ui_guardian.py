@@ -1,10 +1,11 @@
-"""Hộp thoại mã PIN giám hộ cho giao diện Tk dự phòng (tiếng Việt)."""
+"""Hộp thoại mã PIN giám hộ cho giao diện Tk dự phòng (EN/VI theo ``ui_language``, chữ ở ``ui_text``)."""
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 
 from . import guardian
+from .ui_text import tr
 
 __all__ = ["ask_pin", "describe"]
 
@@ -13,35 +14,33 @@ def describe(result: guardian.AuthResult) -> str:
     """Câu báo lỗi xác thực."""
     if result.error == "locked":
         minutes, seconds = divmod(result.locked_for, 60)
-        return f"Nhập sai quá nhiều lần. Thử lại sau {minutes}:{seconds:02d}."
+        return tr("pin.locked", minutes=minutes, seconds=f"{seconds:02d}")
     if result.error == "wrong":
-        return f"Mã không đúng. Còn {result.attempts_left} lần thử."
+        return tr("pin.wrong", left=result.attempts_left)
     if result.error == "invalid_pin":
-        return "Mã PIN mới phải gồm 4 đến 6 chữ số."
-    return "Không đọc được dữ liệu giám hộ. Liên kết vẫn bị khóa."
+        return tr("pin.badNew")
+    return tr("pin.corrupt")
 
 
 def _forgot(parent: tk.Misc) -> None:
     """Đặt lại PIN bằng mã khôi phục và hiện mã khôi phục mới."""
-    key = simpledialog.askstring("CHOTTO", "Nhập mã khôi phục đã lưu (CHOTTO-XXXX-XXXX-XXXX):", parent=parent)
+    key = simpledialog.askstring("CHOTTO", tr("pin.recoveryAsk"), parent=parent)
     if not key:
         return
-    new = simpledialog.askstring("CHOTTO", "Mã PIN mới (4 đến 6 chữ số):", show="•", parent=parent)
+    new = simpledialog.askstring("CHOTTO", tr("pin.newAsk"), show="•", parent=parent)
     if new is None:
         return
-    again = simpledialog.askstring("CHOTTO", "Nhập lại mã PIN mới:", show="•", parent=parent)
+    again = simpledialog.askstring("CHOTTO", tr("pin.againAsk"), show="•", parent=parent)
     if again is None:
         return
     if new != again:
-        messagebox.showerror("CHOTTO", "Hai lần nhập không giống nhau.", parent=parent)
+        messagebox.showerror("CHOTTO", tr("pin.mismatch"), parent=parent)
         return
     result = guardian.recover(key, new)
     if not result.ok:
         messagebox.showerror("CHOTTO", describe(result), parent=parent)
         return
-    messagebox.showinfo("CHOTTO", "Đã đặt PIN mới.\n\nMÃ KHÔI PHỤC MỚI (mã cũ hết hiệu lực):\n\n"
-                        f"{result.recovery_key}\n\nHãy chụp ảnh bằng điện thoại hoặc ghi lại, không lưu trên máy này. "
-                        "Chỉ bấm OK khi đã lưu xong.", parent=parent)
+    messagebox.showinfo("CHOTTO", tr("pin.newDone", code=result.recovery_key), parent=parent)
 
 
 def ask_pin(parent: tk.Tk | tk.Toplevel, title: str) -> str | None:
@@ -74,9 +73,9 @@ def ask_pin(parent: tk.Tk | tk.Toplevel, title: str) -> str | None:
 
     bar = tk.Frame(dialog)
     bar.pack(padx=20, pady=(10, 4))
-    tk.Button(bar, text="Hủy", command=dialog.destroy, width=9).pack(side="left", padx=4)
-    tk.Button(bar, text="Xác nhận", command=submit, width=9).pack(side="left", padx=4)
-    tk.Button(dialog, text="Quên mã PIN?", command=forgot, relief="flat", fg="#1a56b0").pack(pady=(0, 12))
+    tk.Button(bar, text=tr("pin.cancel"), command=dialog.destroy, width=9).pack(side="left", padx=4)
+    tk.Button(bar, text=tr("pin.ok"), command=submit, width=9).pack(side="left", padx=4)
+    tk.Button(dialog, text=tr("pin.forgot"), command=forgot, relief="flat", fg="#1a56b0").pack(pady=(0, 12))
     dialog.bind("<Return>", lambda _e: submit())
     dialog.bind("<Escape>", lambda _e: dialog.destroy())
     dialog.update_idletasks()

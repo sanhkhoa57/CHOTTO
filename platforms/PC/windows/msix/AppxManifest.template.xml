@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mẫu manifest MSIX của CHOTTO. build_msix.py điền các chỗ trống trong ngoặc nhọn đôi rồi đóng gói; đừng nộp file mẫu này trực tiếp.
+     Name / Publisher / PublisherDisplayName phải CHÉP ĐÚNG từ Partner Center (Product identity) khi nộp lên Store. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="{{IDENTITY_NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>CHOTTO</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>CHOTTO checks links from Zalo before they open and shows a warning screen for suspicious ones.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="vi-vn" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="CHOTTO.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="CHOTTO" Description="Check Zalo links before they open"
+        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png" ShortName="CHOTTO" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#ffffff" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Trình mở link: Windows liệt kê CHOTTO trong Ứng dụng mặc định > HTTP/HTTPS và gọi "CHOTTO.exe <url>". -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="http" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>CHOTTO</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="https" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>CHOTTO</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <!-- Agent thường trú khi đăng nhập. StartupTask không nhận tham số: CHOTTOAgent.exe là bản sao của CHOTTO.exe,
+             main.py thấy tên này thì chạy "agent". Người dùng tắt được ở Cài đặt > Ứng dụng > Khởi động. -->
+        <desktop:Extension Category="windows.startupTask" Executable="CHOTTOAgent.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ChottoAgent" Enabled="true" DisplayName="CHOTTO" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

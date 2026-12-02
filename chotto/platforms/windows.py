@@ -132,6 +132,65 @@ def split_windows_command(command: str) -> list[str]:
     return args if args and args[0] else []
 
 
+# ---------------- bản MSIX (Microsoft Store) ----------------
+_AUMID: list[str | None] = []
+_ERROR_INSUFFICIENT_BUFFER: Final[int] = 122
+
+
+def packaged_aumid() -> str | None:
+    """Chạy trong gói MSIX thì trả AUMID (``PackageFamilyName!App``); bản Inno/mã nguồn trả ``None``.
+
+    Trong gói, ghi HKCU bị ảo hóa (không có tác dụng ngoài gói) và thư mục cài chỉ đọc: link http/https được khai báo trong
+    ``AppxManifest.xml`` (``uap3:Protocol``), tự khởi động là ``desktop:StartupTask`` (xem ``platforms/PC/windows/msix``).
+    """
+    if not _AUMID:
+        aumid: str | None = None
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            try:
+                get = ctypes.windll.kernel32.GetCurrentApplicationUserModelId
+                length = wintypes.UINT(0)
+                if get(ctypes.byref(length), None) == _ERROR_INSUFFICIENT_BUFFER and length.value:
+                    buffer = ctypes.create_unicode_buffer(length.value)
+                    if get(ctypes.byref(length), buffer) == 0 and buffer.value:
+                        aumid = buffer.value
+            except (AttributeError, OSError):                 # Windows quá cũ: không có API gói
+                aumid = None
+        _AUMID.append(aumid)
+    return _AUMID[0]
+
+
+def _is_ours(progid: str | None) -> bool:
+    """ProgId này có trỏ về CHOTTO không (bản Inno: ``ChottoURL``; bản MSIX: ProgId ``AppX…`` mang AUMID của gói)."""
+    if not progid:
+        return False
+    return progid == PROGID or _is_package_progid(progid)
+
+
+def _is_package_progid(progid: str | None, strict: bool = False) -> bool:
+    """MSIX: ProgId ``AppX…`` của CHÍNH gói này (so AUMID). Bản Inno cài song song (``ChottoURL``) không tính."""
+    aumid = packaged_aumid()
+    if not progid or aumid is None:
+        return False
+    import winreg
+
+    return _reg_read(winreg.HKEY_CLASSES_ROOT, progid + r"\Application", "AppUserModelId", strict=strict) == aumid
+
+
+def _open_default_apps() -> None:
+    aumid = packaged_aumid()
+    targets = ([f"ms-settings:defaultapps?registeredAUMID={aumid}"] if aumid else
+               [f"ms-settings:defaultapps?registeredAppUser={APP_NAME}"]) + ["ms-settings:defaultapps"]
+    for target in targets:
+        try:
+            os.startfile(target)
+            return
+        except OSError:
+            continue
+
+
 # ---------------- khởi chạy CHOTTO ----------------
 def our_command() -> str:
     """Lệnh mà Windows dùng để gọi CHOTTO với một URL (ghi vào registry)."""
@@ -168,6 +227,8 @@ def enable_autostart(argv: list[str]) -> None:
     """
     import winreg
 
+    if packaged_aumid():                     # MSIX: StartupTask trong manifest (bật/tắt ở Cài đặt > Ứng dụng > Khởi động)
+        return
     try:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as key:
             winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(argv))
@@ -179,6 +240,8 @@ def disable_autostart() -> None:
     """Gỡ khóa ``Run``; không có thì bỏ qua."""
     import winreg
 
+    if packaged_aumid():
+        return
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
             winreg.DeleteValue(key, APP_NAME)
@@ -187,19 +250,27 @@ def disable_autostart() -> None:
 
 
 # ---------------- registry ----------------
-def _reg_read(root: int, path: str, name: str = "", flags: int = 0) -> str | None:
-    """Đọc một giá trị chuỗi trong registry; không có thì ``None``."""
+def _reg_read(root: int, path: str, name: str = "", flags: int = 0, strict: bool = False) -> str | None:
+    """Đọc một giá trị chuỗi trong registry; không có thì ``None``.
+
+    ``strict``: chỉ "không có khóa/giá trị" mới là ``None``, lỗi khác (vd. bị từ chối quyền) ném ra để người gọi biết
+    là CHƯA CHẮC (dùng khi xét CHOTTO đã nhả link chưa: đọc lỗi mà coi như "không có" là tắt nhầm agent).
+    """
     import winreg
 
     try:
         with winreg.OpenKey(root, path, 0, winreg.KEY_READ | flags) as key:
             value, _ = winreg.QueryValueEx(key, name)
+    except FileNotFoundError:
+        return None
     except OSError:
+        if strict:
+            raise
         return None
     return str(value) if isinstance(value, str) and value else None
 
 
-def _user_choice_progid(scheme: str = "https") -> str | None:
+def _user_choice_progid(scheme: str = "https", strict: bool = False) -> str | None:
     """ProgId trình duyệt mặc định hiện tại (ưu tiên ``UserChoiceLatest`` của Windows 11 mới)."""
     import winreg
 
@@ -207,7 +278,7 @@ def _user_choice_progid(scheme: str = "https") -> str | None:
     # Windows 11 mới ghi lựa chọn vào khóa con ``UserChoiceLatest\ProgId`` (giá trị ``ProgId``); ``UserChoice`` cũ có
     # thể vẫn còn trình duyệt trước đó (ví dụ ``MSEdgeHTM``) nên chỉ dùng khi không có hai khóa mới.
     for sub in ("UserChoiceLatest\\ProgId", "UserChoiceLatest", "UserChoice"):
-        progid = _reg_read(winreg.HKEY_CURRENT_USER, base + "\\" + sub, "ProgId")
+        progid = _reg_read(winreg.HKEY_CURRENT_USER, base + "\\" + sub, "ProgId", strict=strict)
         if progid:
             return progid
     return None
@@ -274,14 +345,14 @@ def _candidates(cfg: Mapping[str, Any]) -> Iterator[list[str]]:
     """Các argv mẫu của trình duyệt thật theo thứ tự ưu tiên (đã loại CHOTTO)."""
     commands: list[str] = []
     saved_progid = str(cfg.get("browser_progid") or "")
-    if saved_progid and saved_progid != PROGID:
+    if saved_progid and not _is_ours(saved_progid):
         command = _progid_command(saved_progid)
         if command:
             commands.append(command)
     if cfg.get("browser_command"):
         commands.append(str(cfg["browser_command"]))
     current = _user_choice_progid()
-    if current and current != PROGID:
+    if current and not _is_ours(current):
         command = _progid_command(current)
         if command:
             commands.append(command)
@@ -320,7 +391,10 @@ def is_default_handler() -> bool:
     Gỡ đăng ký chỉ xóa khóa ChottoURL; lựa chọn người dùng (UserChoice) vẫn trỏ tới nó cho tới khi họ chọn trình
     duyệt khác. Không còn lệnh mở thì CHOTTO không còn là trình xử lý, dù UserChoice còn ghi tên.
     """
-    return _user_choice_progid("https") == PROGID and bool(_progid_command(PROGID))
+    # Cả http lẫn https: link http trong Zalo trỏ trình duyệt khác thì vẫn lọt, không được báo "đã bảo vệ".
+    if packaged_aumid():
+        return all(_is_package_progid(_user_choice_progid(s)) for s in ("http", "https"))
+    return all(_user_choice_progid(s) == PROGID for s in ("http", "https")) and bool(_progid_command(PROGID))
 
 
 def handler_released() -> bool | None:
@@ -330,6 +404,10 @@ def handler_released() -> bool | None:
     """
     import winreg
 
+    if packaged_aumid():                     # MSIX: khai báo trong manifest, chỉ nhả khi người dùng chọn trình duyệt khác
+        # Nhả = KHÔNG còn scheme nào trỏ về gói (còn một scheme thì agent vẫn phải chạy để kiểm link đó).
+        # Đọc registry lỗi (khác "không có khóa") thì ném ra: platforms.handler_released trả None = chưa chắc, giữ agent.
+        return not any(_is_package_progid(_user_choice_progid(s, strict=True), strict=True) for s in ("http", "https"))
     try:
         with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, PROGID + r"\shell\open\command"):
             return False
@@ -348,7 +426,7 @@ def install(cfg: MutableMapping[str, Any]) -> str:
     import winreg
 
     current = _user_choice_progid()
-    if current and current != PROGID:
+    if current and not _is_ours(current):
         cfg["browser_progid"] = current
         command = _progid_command(current)
         if command and _usable_argv(command) is not None:
@@ -357,6 +435,12 @@ def install(cfg: MutableMapping[str, Any]) -> str:
         first = next(_candidates(cfg), None)
         if first is not None:
             cfg["browser_command"] = subprocess.list2cmdline(first) + ' "%1"'
+    if packaged_aumid():                     # MSIX: http/https đã khai báo trong manifest, ghi HKCU chỉ vào hive ảo
+        _open_default_apps()
+        if not cfg.get("browser_command"):
+            return ("Không tìm thấy trình duyệt thật để chuyển tiếp. Hãy cài Chrome, Edge, Cốc Cốc hoặc Firefox rồi "
+                    "bấm cài đặt lại.")
+        return ("Windows không cho phần mềm tự đặt mặc định: trong cửa sổ Cài đặt vừa mở, đặt CHOTTO cho HTTP và HTTPS.")
 
     hive = winreg.HKEY_CURRENT_USER
 
@@ -385,12 +469,7 @@ def install(cfg: MutableMapping[str, Any]) -> str:
         set_value(r"Software\RegisteredApplications", APP_NAME, APP_KEY + r"\Capabilities")
     except OSError as exc:
         raise PlatformSetupError(f"Không ghi được registry: {exc}") from exc
-    for target in (f"ms-settings:defaultapps?registeredAppUser={APP_NAME}", "ms-settings:defaultapps"):
-        try:
-            os.startfile(target)
-            break
-        except OSError:
-            continue
+    _open_default_apps()
     if not cfg.get("browser_command"):
         return ("Đã đăng ký CHOTTO nhưng KHÔNG tìm thấy trình duyệt thật để chuyển tiếp. Hãy cài Chrome, Edge, "
                 "Cốc Cốc hoặc Firefox rồi bấm cài đặt lại.")
@@ -402,6 +481,10 @@ def uninstall(cfg: Mapping[str, Any]) -> str:
     """Xóa mọi khóa registry CHOTTO đã tạo trong HKCU."""
     import winreg
 
+    if packaged_aumid():                     # MSIX: không gỡ được khai báo của gói, chỉ người dùng đổi được mặc định
+        _open_default_apps()
+        return ("Trong cửa sổ Cài đặt vừa mở, chọn trình duyệt khác cho HTTP và HTTPS. Muốn gỡ hẳn: Cài đặt > Ứng dụng "
+                "> CHOTTO > Gỡ cài đặt.")
     hive = winreg.HKEY_CURRENT_USER
 
     def remove_tree(path: str) -> None:
@@ -576,5 +659,10 @@ def detect_caller(cfg: Mapping[str, Any]) -> Caller:
     """
     ancestors, foreground = _evidence()
     zalo = {str(p).lower() for p in cfg["zalo_processes"]}
-    own = {os.path.basename(sys.executable).lower(), "chotto.exe", "python.exe", "pythonw.exe"}
-    return decide_from_evidence(ancestors, foreground, zalo, own)
+    own = {os.path.basename(sys.executable).lower(), "chotto.exe", "chottoagent.exe", "python.exe", "pythonw.exe"}
+    caller = decide_from_evidence(ancestors, foreground, zalo, own)
+    if caller.from_zalo is False and packaged_aumid():
+        # MSIX: Windows kích hoạt CHOTTO qua tiến trình trung gian nên chuỗi cha không bao giờ có Zalo, chỉ còn cửa sổ
+        # foreground (có thể vừa bị app khác giành). Không đủ chắc để mở thẳng: coi như chưa rõ (mặc định vẫn kiểm tra).
+        return Caller(None, caller.evidence + " (MSIX: không có chuỗi tiến trình cha)")
+    return caller

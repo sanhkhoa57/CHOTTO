@@ -1,4 +1,7 @@
-"""AI Local cho nhân vật taskbar: tải ``llama-server`` (llama.cpp) + model GGUF và chạy 100% trên máy, không cần Python/Ollama.
+"""AI Local cho nhân vật taskbar: ``llama-server`` (llama.cpp) + model GGUF, chạy 100% trên máy, không cần Python/Ollama.
+
+Bản cài Windows (Inno/MSIX) có sẵn engine trong gói (``bundled_bin_dir``), chỉ tải model (dữ liệu). Chạy mã nguồn và macOS
+thì tải engine từ bản phát hành llama.cpp như trước.
 
 Thư mục: ``data_dir()/local_ai/{bin,models}``. Hai tiến trình dùng mô-đun này:
 
@@ -27,6 +30,7 @@ import tarfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from collections.abc import Callable
@@ -34,7 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
-from ..config import MASCOT_LOCAL_MODELS, data_dir
+from ..config import MASCOT_LOCAL_MODELS, data_dir, in_msix_package
 
 __all__ = ["CATALOG", "DOWNLOADS", "IDLE_S", "SERVER", "LocalAIError", "LocalModel", "delete_model", "engine_ready",
            "find", "is_downloaded", "model_path", "status"]
@@ -116,7 +120,7 @@ def _root() -> Path:
     là sạch luôn model + engine. Chạy từ mã nguồn/kiểm thử, hoặc thư mục cài không ghi được (vd. Program Files): ``data_dir()``.
     macOS luôn dùng ``data_dir()``: ghi vào bên trong ``CHOTTO.app`` làm hỏng chữ ký, Gatekeeper có thể chặn app.
     """
-    if _WIN and getattr(sys, "frozen", False) and not os.environ.get("CHOTTO_DATA_DIR"):
+    if _WIN and getattr(sys, "frozen", False) and not os.environ.get("CHOTTO_DATA_DIR") and not in_msix_package():
         beside_app = Path(sys.executable).resolve().parent / "local_ai"
         if _writable(beside_app):
             return beside_app
@@ -131,13 +135,31 @@ def models_dir() -> Path:
     return _root() / "models"
 
 
+def bundled_bin_dir() -> Path | None:
+    """Bản cài Windows: engine đóng sẵn trong gói (``_internal/llama_engine``, xem ``tools/fetch_llama_engine.py``).
+
+    Microsoft Store cấm tải mã thực thi sau khi cài, nên bản đóng gói KHÔNG bao giờ tải ``llama-server.exe``.
+    """
+    meipass = getattr(sys, "_MEIPASS", None)
+    if not (_WIN and getattr(sys, "frozen", False) and meipass):
+        return None
+    folder = Path(meipass) / "llama_engine"
+    return folder if (folder / _EXE).is_file() else None
+
+
 def server_exe() -> Path:
-    return bin_dir() / _EXE
+    bundled = bundled_bin_dir()
+    return (bundled if bundled is not None else bin_dir()) / _EXE
 
 
 def engine_ready() -> bool:
-    """Đã có ``llama-server.exe`` chưa."""
+    """Đã có ``llama-server.exe`` chưa (đóng sẵn trong gói hoặc đã tải)."""
     return server_exe().is_file()
+
+
+def _may_download_engine() -> bool:
+    """Chỉ chạy mã nguồn và macOS mới tải engine; bản cài Windows thiếu engine là build hỏng."""
+    return not (_WIN and getattr(sys, "frozen", False))
 
 
 def find(model_id: str) -> LocalModel | None:
@@ -162,6 +184,20 @@ def arch() -> str:
 
 # ---- tải về ----
 Progress = Callable[[int, int], None]
+
+
+class ProxyUnlessLoopback(urllib.request.ProxyHandler):
+    """Proxy hệ thống như thường, TRỪ ``127.0.0.1``/``localhost``: câu hỏi gửi llama-server không được đi qua proxy
+    (trang quyền riêng tư hứa AI Local xử lý hoàn toàn trên máy), và ``/health`` qua proxy sẽ không bao giờ "sẵn sàng"."""
+
+    def proxy_open(self, req: urllib.request.Request, proxy: str, type: str) -> Any:  # noqa: A002 - tên của urllib
+        host = (urllib.parse.urlsplit(req.full_url).hostname or "").lower()     # đúng cả "[::1]:8080"
+        if host in ("127.0.0.1", "localhost", "::1"):
+            return None                                # None: urllib nối thẳng
+        return super().proxy_open(req, proxy, type)
+
+
+LOOPBACK: Final = urllib.request.build_opener(ProxyUnlessLoopback())
 
 
 def _open(url: str, timeout: float = 30.0) -> Any:
@@ -261,7 +297,7 @@ def safe_extract(archive: Path, dest: Path) -> None:
 
 def install_engine(progress: Progress, cancel: threading.Event) -> None:
     """Tải gói ``llama.cpp`` chính thức mới nhất (đúng hệ điều hành + kiến trúc), kiểm SHA256, giải nén vào ``bin``."""
-    if not SUPPORTED:
+    if not SUPPORTED or not _may_download_engine():
         raise LocalAIError("unsupported")
     name, url, size, sha = pick_engine_asset(_fetch_json(ENGINE_RELEASE_API), arch(), sys.platform)
     root = _root()
@@ -458,7 +494,7 @@ class LocalServer:
                 self._proc = subprocess.Popen(
                     [str(server_exe()), "-m", str(model_path(model)), "--host", "127.0.0.1", "--port", str(port),
                      "-c", "4096", "-np", "1"],   # 1 luồng hỏi: bản mới tự chia ngữ cảnh cho nhiều luồng, lời nhắc tiếng Việt sẽ không vừa
-                    cwd=str(bin_dir()), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                    cwd=str(server_exe().parent), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                     creationflags=_NO_WINDOW)
             except OSError as exc:
                 raise LocalAIError("start", str(exc)) from exc
@@ -474,7 +510,7 @@ class LocalServer:
                     self._stop_locked()
                     raise LocalAIError("start", "llama-server thoát khi nạp model (xem local_ai/server.log)")
                 try:
-                    with urllib.request.urlopen(base + "/health", timeout=2) as response:  # noqa: S310 - máy này
+                    with LOOPBACK.open(base + "/health", timeout=2) as response:  # noqa: S310 - máy này, không qua proxy
                         if response.status == 200:
                             self._last = time.monotonic()
                             return base

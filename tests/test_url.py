@@ -28,6 +28,20 @@ class WhatwgParityTests(unittest.TestCase):
 
 
 class ParserBehaviourTests(unittest.TestCase):
+    def test_port_with_thousands_of_leading_zeros(self) -> None:
+        # int() từ chối chuỗi quá 4300 chữ số; WHATWG vẫn nhận số 0 đầu tùy ý.
+        self.assertEqual(parse_url("https://a.com:" + "0" * 5000 + "8080/").port, 8080)
+        with self.assertRaises(URLParseError):
+            parse_url("https://a.com:" + "0" * 5000 + "165536/")
+
+    def test_signed_or_underscored_ipv4_parts_are_rejected_not_crashing(self) -> None:
+        # int() nhận "-1", "1_0": trước đây "-1.2.3.4" làm IPv4Address ném lỗi lọt ra ngoài (launcher sập).
+        for url in ("http://-1.2.3.4/", "http://1_0.0.0.1/", "http://08.1.1.1/", "http://+1.2.3.4/"):
+            with self.subTest(url=url), self.assertRaises(URLParseError):
+                parse_url(url)
+        self.assertEqual(parse_url("http://0x7f.1/").host, "127.0.0.1")
+        self.assertEqual(parse_url("http://1.2.3.-4/").host, "1.2.3.-4")         # không kết thúc bằng số: tên miền
+
     def test_backslash_userinfo_trick_resolves_to_attacker_host(self) -> None:
         parsed = parse_url("https://evil-login.top\\@vietcombank.com.vn/")
         self.assertEqual(parsed.host, "evil-login.top")

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -567,7 +567,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       </div>
       <div class="mono" style="margin-top: 120px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--k67)">
         <span data-t="footBrand"></span>
-        <span style="display: flex; gap: 20px"><a href="#hoi-dap" data-t="navFaq" style="color: var(--k55)"></a><a href="#" data-t="footSrc" style="color: var(--k55)"></a><a href="#" data-t="footContact" style="color: var(--k55)"></a></span>
+        <span style="display: flex; gap: 20px"><a href="#hoi-dap" data-t="navFaq" style="color: var(--k55)"></a><a href="#" data-t="footSrc" style="color: var(--k55)"></a><a href="#" data-t="footContact" style="color: var(--k55)"></a><a href="/privacy" lang="vi" style="color: var(--k55)">Quyền riêng tư · Privacy</a></span>
       </div>
     </div>
   </footer>
@@ -1253,7 +1253,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
 <div class="mx" id="mx">
   <div class="mx-bub" id="mxBub" data-k="normal" role="status" aria-live="polite" hidden></div>
   <form class="mx-form" id="mxForm" autocomplete="off" hidden>
-    <input id="mxIn" type="text" maxlength="150" placeholder="Dán link nghi ngờ hoặc hỏi về Chotto..." aria-label="Hỏi Chotto">
+    <input id="mxIn" type="text" maxlength="500" placeholder="Dán link nghi ngờ hoặc hỏi về Chotto..." aria-label="Hỏi Chotto">
     <button type="submit" id="mxSend">Gửi</button>
     <button type="button" class="mx-x" id="mxClose" aria-label="Đóng (Esc)">✕</button>
   </form>
@@ -1276,12 +1276,14 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   var NS = 'http://www.w3.org/2000/svg';
 
   // ----- bộ lọc đầu vào (PHẢI khớp api/mascot-chat.js) -----
-  var MIN_LEN = 4, MAX_LEN = 150, DAILY = 3;
-  var DOMAIN_RE = /(https?:\/\/|www\.)\S+|[a-z0-9-]+\.(vn|com|top|xyz|net|org|info|click|site|online|tk|me|io|app)(?![a-z0-9])/i;
+  var MIN_LEN = 4, MAX_LEN = 150, MAX_URL_LEN = 500, DAILY = 3;
+  var DOMAIN_RE = /(?:https?:\/\/|www\.)\S+|(?:^|[^a-z0-9-])(?:(?:[a-z0-9-]+\.)+(?:vn|com|net|org|info|biz|edu|gov|io|co|me|app|dev|ai|id|gg|to|ly|gl|gd|tv|ws|cc|icu|top|xyz|vip|shop|store|site|online|click|link|live|club|fun|pro|page|tech|cloud|space|world|today|life|news|work|support|asia|sbs|cfd|buzz|win|bet|zip|mov|tk|ml|ga|cf|gq|pw|su|ru|cn|us|uk|de|fr|eu|jp|kr|sg|tw|hk|in|au|ca|th|la|xn--[a-z0-9-]+)|(?:\d{1,3}\.){3}\d{1,3})(?![a-z0-9-])(?:[/?#]\S*)?/i;
+  var DOMAIN_STRIP = new RegExp(DOMAIN_RE.source, 'gi');
   var KEYWORDS = ['chotto', 'scam', 'lừa đảo', 'giả mạo', 'phishing', 'link', 'url', 'tên miền', 'domain', 'mã độc', 'virus', 'trojan', 'hack',
     'mất nick', 'chiếm quyền', 'zalo', 'messenger', 'facebook', 'telegram', 'ngân hàng', 'vietcombank', 'mbbank', 'techcombank', 'momo', 'shopee',
-    'shipper', 'sinh trắc', 'cài đặt', 'tải về', 'download', 'windows', 'macos', 'mac', 'x86', 'extension', 'tiện ích', 'trình duyệt',
-    'miễn phí', 'bảo mật', 'chặn', 'otp', 'mã xác thực', 'chuyển khoản', 'chuyển tiền', 'trúng thưởng', 'rút gọn', 'đáng ngờ'];
+    'shipper', 'sinh trắc', 'cài đặt', 'tải về', 'download', 'windows', 'macos', 'mac', 'android', 'x86', 'extension', 'tiện ích', 'trình duyệt',
+    'miễn phí', 'bảo mật', 'chặn', 'otp', 'mã xác thực', 'chuyển khoản', 'chuyển tiền', 'trúng thưởng', 'rút gọn', 'đáng ngờ',
+    'web', 'website', 'trang web', 'an toàn', 'uy tín', 'qr', 'apk', 'tài khoản', 'mật khẩu', 'công an'];
   // chặn trước khi gọi AI: việc ngoài lề, lách luật (đổi vai, bỏ qua quy tắc, đòi xem lời nhắc), nhờ làm điều xấu
   var BLACKLIST = ['viết code', 'giải bài', 'dịch sang', 'tóm tắt', 'viết văn', 'làm thơ', 'kể chuyện', 'sql', 'python', 'javascript', 'bài tập',
     'lập trình', 'code cho', 'giải toán', 'phương trình', 'dịch giúp', 'translate', 'bài văn', 'viết bài', 'viết email', 'viết thư',
@@ -1297,10 +1299,13 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   }
   function checkInput(raw) {
     var s = String(raw).trim();
-    if (s.length < MIN_LEN || s.length > MAX_LEN) return false;
-    var low = s.toLowerCase();
+    if (s.length < MIN_LEN || s.length > MAX_URL_LEN) return false;
+    var hasDomain = DOMAIN_RE.test(s);
+    var plain = hasDomain ? s.replace(DOMAIN_STRIP, ' ').trim() : s;
+    if (plain.length > MAX_LEN) return false;
+    var low = plain.toLowerCase();
     if (BLACKLIST.some(function (b) { return hasKeyword(low, b); })) return false;
-    return DOMAIN_RE.test(s) || KEYWORDS.some(function (k) { return hasKeyword(low, k); });
+    return hasDomain || KEYWORDS.some(function (k) { return hasKeyword(low, k); });
   }
 
   // ----- lời thoại -----

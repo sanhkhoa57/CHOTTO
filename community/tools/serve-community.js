@@ -47,11 +47,48 @@ function memoryStore() {
     },
     remove(id) {
       const index = history.findIndex(({ message }) => message.id === id);
-      if (index < 0) return 0;
+      const queued = flagged.findIndex((message) => message.id === id);
+      if (queued >= 0) flagged.splice(queued, 1);
+      hide(id);
+      if (index < 0) return queued >= 0 ? 1 : 0;
       history.splice(index, 1);
       return 1;
+    },
+    // Same rules as the REPORT script in api/community-chat.js: 3 networks hide a message, 30 reports per network
+    // per day, votes kept 7 days, queue capped at 500.
+    report(id, source) {
+      const now = Date.now();
+      const index = history.findIndex(({ message }) => message.id === id);
+      if (index < 0) return 'missing';
+      const votes = (reports.get(id) || []).filter((vote) => now-vote.time < 7*86400000);
+      if (votes.some((vote) => vote.source === source)) return 'duplicate';
+      const today = (daily.get(source) || []).filter((time) => now-time < 86400000);
+      if (today.length >= 30) return 'limit';
+      daily.set(source, [...today, now]);
+      votes.push({ source, time:now });
+      reports.set(id, votes);
+      if (votes.length < 3) return 'counted';
+      flagged.unshift(history[index].message);
+      flagged.splice(500);
+      history.splice(index, 1);
+      hide(id);
+      return 'hidden';
+    },
+    flagged(offset = 0) {
+      return flagged.slice(offset, offset + 100);
+    },
+    hidden() {
+      return hiddenIds.slice(0, 200);
     }
   };
+}
+const reports = new Map();
+const daily = new Map();
+const flagged = [];
+const hiddenIds = [];
+function hide(id) {
+  hiddenIds.unshift(id);
+  hiddenIds.splice(200);
 }
 
 const handleChat = chat.withStore(memoryStore());

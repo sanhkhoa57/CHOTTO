@@ -44,6 +44,7 @@ _LOG = logging.getLogger("chotto")
 
 _MAC_EVENT_WAIT_MS: Final[int] = 2500
 _POLL_MS: Final[int] = 50
+_MAX_OVERFLOW: Final[int] = 20            # macOS: số link Apple Event giữ lại khi agent đang tắt
 _AUTO_UPDATE_FIRST_MS: Final[int] = 2 * 60 * 1000       # để máy khởi động xong rồi mới tải
 _AUTO_UPDATE_EVERY_MS: Final[int] = 15 * 60 * 1000
 
@@ -279,8 +280,12 @@ def _settings_actions() -> SettingsActions:
     """Các tác vụ nút bấm của cửa sổ cài đặt."""
     from .. import ui
 
-    return ui.SettingsActions(install=install_action, uninstall=lambda verified: uninstall_action(pin_verified=verified),
-                              update_blacklist=update_action, export_log=export_action)
+    from ..ui_text import lang
+
+    # ngôn ngữ đọc lúc bấm nút (người dùng có thể vừa đổi ở cửa sổ HTML)
+    return ui.SettingsActions(install=lambda: install_action(lang()),
+                              uninstall=lambda verified: uninstall_action(lang(), pin_verified=verified),
+                              update_blacklist=lambda: update_action(lang()), export_log=lambda path: export_action(path, lang()))
 
 
 def _create_root() -> tk.Tk | None:
@@ -555,10 +560,12 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     if web is not None:
         web.start()                    # giữ sẵn: màn hình đệm sau hiện trong khoảng 0,2 giây
     state: dict[str, Any] = {"busy": False, "handled": False, "settings": None}
+    overflow: list[agent_mod.LinkRequest] = []     # macOS: link Apple Event đến khi agent đang tắt (drain xử lý trước khi tắt)
     open_flag = threading.Event()                  # nhân vật (luồng Tk riêng) xin mở ứng dụng: luồng chính tự xử lý ở drain
     # Link từ mã QR đi cùng hàng đợi với link bấm thật (force: luôn kiểm tra, link rủi ro vẫn hiện màn hình cảnh báo).
     def open_scanned(url: str) -> None:
-        core.submit(agent_mod.LinkRequest(url, None, True))
+        if not core.submit(agent_mod.LinkRequest(url, None, True)):
+            _LOG.warning("Agent đang tắt hoặc bận: bỏ qua link từ mã QR")
 
     mascot = _start_mascot(open_flag.set, web, open_scanned, window)
     handlers = _HandlerCache(window, web, mascot.notify if mascot is not None else None)
@@ -567,14 +574,16 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
         if open_flag.is_set():
             open_flag.clear()
             window.after(0, open_settings)
-        if core.quit_requested.is_set() and not state["busy"]:
-            shutdown()         # không bao giờ đóng ngang màn hình đệm người dùng đang cân nhắc
+        if core.quit_requested.is_set() and not state["busy"] and core.links.empty() and not overflow:
+            shutdown()         # không bao giờ đóng ngang màn hình đệm người dùng đang cân nhắc, không bỏ link đang chờ
             return
         if not state["busy"]:
             state["busy"] = True
             try:
-                while not core.links.empty() and not core.quit_requested.is_set():
-                    request = core.links.get_nowait()
+                # Kể cả khi đã có lệnh tắt: link trong hàng đợi đã được báo "ok" cho launcher, bỏ đi là mất link.
+                # Hàng đợi rỗng thì lượt drain kế tiếp mới tắt.
+                while not core.links.empty() or overflow:
+                    request = core.links.get_nowait() if not core.links.empty() else overflow.pop(0)
                     state["handled"] = True
                     handlers.get().handle(request.url, request.caller, request.force)
             except Exception:  # noqa: BLE001 - agent không bao giờ được chết vì một link
@@ -610,11 +619,19 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     if sys.platform == "darwin":
         def on_url(link: object) -> None:
             caller = detect_caller(handlers.cfg)
-            core.submit(agent_mod.LinkRequest(str(link), caller, False))
+            request = agent_mod.LinkRequest(str(link), caller, False)
+            if core.submit(request):
+                return
+            # Agent đang tắt (hoặc hàng đợi đầy): link từ macOS không có launcher để thử lại. Không xử lý lồng tại đây
+            # (có thể đang giữa một màn cảnh báo): để drain xử lý tuần tự trước khi tắt, giới hạn số lượng.
+            if len(overflow) < _MAX_OVERFLOW:
+                overflow.append(request)
+            else:
+                _LOG.warning("Quá nhiều link macOS chờ trong lúc agent tắt: bỏ link mới")
 
         window.createcommand("::tk::mac::LaunchURL", on_url)                 # Apple Event kAEGetURL
         window.createcommand("::tk::mac::ReopenApplication", open_settings)  # người dùng mở lại CHOTTO.app
-        window.createcommand("::tk::mac::Quit", shutdown)
+        window.createcommand("::tk::mac::Quit", shutdown)                    # như cũ (đã thử trên Mac thật)
 
     updater = AutoUpdater(enabled=lambda: handlers.cfg["auto_update"])
 

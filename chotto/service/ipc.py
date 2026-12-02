@@ -201,7 +201,8 @@ def _encode(value: dict[str, Any]) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
-def _client_exchange(conn: Connection, key: bytes, message: dict[str, Any], timeout: float) -> dict[str, Any]:
+def _client_exchange(conn: Connection, key: bytes, message: dict[str, Any], timeout: float,
+                     may_send: Callable[[], bool] = lambda: True) -> dict[str, Any]:
     """Phía launcher: xác thực hai chiều rồi gửi ``message``, trả về phản hồi.
 
     Raises:
@@ -216,6 +217,8 @@ def _client_exchange(conn: Connection, key: bytes, message: dict[str, Any], time
     proof = _recv(conn, timeout)
     if not hmac.compare_digest(proof, _mac(key, b"S", n1, n2)):
         raise IPCError("Agent không chứng minh được khóa (có thể là tiến trình mạo danh)")
+    if not may_send():                     # launcher đã hết giờ và tự xử lý: không giao link nữa (kẻo mở hai lần)
+        raise IPCError("Launcher đã hủy yêu cầu")
     _send(conn, _encode(message))
     return _decode(_recv(conn, timeout))
 
@@ -269,6 +272,15 @@ def request(message: dict[str, Any], timeout: float = 1.5, directory: Path | Non
     address, family = endpoint(directory)
     key = load_key(directory)
     outcome: dict[str, Any] = {}
+    cancelled = threading.Event()
+    gate = threading.Lock()                  # phân định ai xử lý link: agent (đã gửi) hay launcher (đã hủy)
+
+    def may_send() -> bool:
+        with gate:
+            if cancelled.is_set():
+                return False
+            outcome["sent"] = True
+            return True
 
     def worker() -> None:
         try:
@@ -276,8 +288,12 @@ def request(message: dict[str, Any], timeout: float = 1.5, directory: Path | Non
         except (OSError, EOFError) as exc:
             outcome["error"] = IPCError(f"Agent không chạy: {exc}")
             return
+        if cancelled.is_set():               # launcher đã hết giờ và tự xử lý link: không gửi nữa kẻo mở hai lần
+            with contextlib.suppress(OSError):
+                conn.close()
+            return
         try:
-            outcome["response"] = _client_exchange(conn, key, message, timeout)
+            outcome["response"] = _client_exchange(conn, key, message, timeout, may_send)
         except IPCError as exc:
             outcome["error"] = exc
         finally:
@@ -289,6 +305,12 @@ def request(message: dict[str, Any], timeout: float = 1.5, directory: Path | Non
     thread.start()
     thread.join(timeout)
     if thread.is_alive():
+        with gate:
+            cancelled.set()
+            sent = bool(outcome.get("sent"))
+        if sent and message.get("type") == "open":
+            # Link đã tới agent (chỉ thiếu phản hồi): agent xử lý, launcher không tự mở thêm lần nữa.
+            return {"ok": True, "late": True}
         raise IPCError("Agent không trả lời kịp")
     if "error" in outcome:
         raise outcome["error"]

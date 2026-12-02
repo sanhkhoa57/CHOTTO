@@ -32,6 +32,15 @@ class GuardianTests(unittest.TestCase):
             result = guardian.verify_pin("0000")
         return result
 
+    def test_unwritable_store_never_checks_the_pin(self) -> None:
+        # Không ghi được bộ đếm thì không so PIN: không thể đoán PIN vô hạn lần khi thư mục dữ liệu bị khóa ghi.
+        guardian.setup("482915")
+        self.assertTrue(guardian.confirm("482915").ok)
+        with patch.object(guardian, "_store", side_effect=OSError("read-only")):
+            self.assertFalse(guardian.verify_pin("482915").ok)
+            self.assertFalse(guardian.verify_pin("000000").ok)
+        self.assertTrue(guardian.verify_pin("482915").ok)
+
     def test_setup_and_verify(self) -> None:
         self.assertFalse(guardian.has_pin())
         key = guardian.setup("482915")

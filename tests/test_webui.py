@@ -145,6 +145,9 @@ FAKE_HOST = textwrap.dedent("""
             break
         if mode == "die":
             sys.exit(1)
+        if mode == "broken" and msg["op"] == "friction":    # host không dựng được cửa sổ
+            print(json.dumps({"op": "friction_failed", "id": msg["id"]}), flush=True)
+            continue
         if mode == "eager" and msg["op"] == "friction":     # bấm "mở" ngay, không chờ Tầng 3
             print(json.dumps({"op": "decision", "id": msg["id"], "proceed": True, "dwell_ms": 1}), flush=True)
             continue
@@ -178,6 +181,11 @@ class WebUIProtocolTests(unittest.TestCase):
         self.assertFalse(proceed)
         self.assertEqual(dwell_ms, 1234)
         self.assertIs(shown, result)
+
+    def test_host_window_failure_raises_instead_of_hanging(self) -> None:
+        result = inspect("https://vcb-digibanks.top/xac-nhan")
+        with self.assertRaises(WebUIError):                       # agent lùi về Tk thay vì chờ mãi
+            self.web("broken").present(view_of, result, seconds_for, None, no_pump)
 
     def test_tier3_result_is_pushed_and_returned(self) -> None:
         preliminary = inspect("https://vcb-digibanks.top/xac-nhan")

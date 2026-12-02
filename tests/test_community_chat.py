@@ -19,8 +19,15 @@ const handle = chat.withStore({
     saved.push({ ...message, id: `${saved.length + 1}-0` });
     return saved[saved.length - 1].id;
   },
-  remove: (id) => { removed.push(id); return 1; }
+  remove: (id) => { removed.push(id); return 1; },
+  report: (id, source) => {
+    reports.push([id, source]);
+    if (!saved.some((m) => m.id === id)) return 'missing';
+    return reports.filter(([i]) => i === id).length >= 3 ? 'hidden' : 'counted';
+  },
+  flagged: () => [{ id: '9-0', client: '11111111-1111-4111-8111-111111111111', name: 'X', text: 'xau' }]
 });
+const reports = [];
 
 async function call(method, { body, query = {}, headers = {} } = {}) {
   const out = {};
@@ -47,7 +54,12 @@ async function call(method, { body, query = {}, headers = {} } = {}) {
   const long = 'k'.repeat(32);
   const deletes = [await remove('', 'Bearer '), await remove('short', 'Bearer short'),
     await remove(long, 'Bearer wrong'), await remove(long, `Bearer ${long}`)];
-  console.log(JSON.stringify({ posts, list, deletes, removed, uuid }));
+  const report = (id) => call('POST', { body: { report: id } });
+  const reportsOut = [await report('2-0'), await report('2-0'), await report('2-0'), await report('77-0'),
+    await report('bad id'), await report('02-0')];
+  const flaggedOut = [await call('GET', { query: { flagged: '' } }),
+    await call('GET', { query: { flagged: '' }, headers: { authorization: `Bearer ${long}` } })];
+  console.log(JSON.stringify({ posts, list, deletes, removed, uuid, reportsOut, flaggedOut }));
 })();
 """
 
@@ -64,6 +76,15 @@ CASES = [
     ("chào", "Chötto Admin", 400, "reserved_name"),
     ("chào", "Quản Trị Viên", 400, "reserved_name"),
     ("​ㅤ⠀", "", 400, "invalid_message"),
+    ("đồ địt mẹ mày", "", 400, "profanity"),
+    ("vcl luôn", "", 400, "profanity"),
+    ("what the FUCK", "", 400, "profanity"),
+    ("chào", "Đéo Sợ", 400, "profanity"),
+    # Không chặn nhầm từ thường viết không dấu hoặc chứa chuỗi giống từ tục.
+    ("lon nuoc ngot nay lon qua, cac ban deo khau trang nhe", "", 200, None),
+    ("Mình ở Scunthorpe, đi du lịch Đà Lạt, shitake ngon", "", 200, None),
+    ("Con chó đẻ ba con, bệnh DCM có nguy hiểm không?", "", 200, None),
+    ("Chào Duma, mình là Lan", "", 200, None),
     ("het luot", "", 429, "daily_limit"),
 ]
 
@@ -91,6 +112,17 @@ class CommunityChatTest(unittest.TestCase):
 
         self.assertEqual([item["status"] for item in out["deletes"]], [401, 401, 401, 200])
         self.assertEqual(out["removed"], ["1-0"])
+
+        got = [(r["status"], r["body"]) for r in out["reportsOut"]]
+        self.assertEqual(got[0], (200, {"reported": True, "hidden": False}))
+        self.assertEqual(got[2], (200, {"reported": True, "hidden": True}))     # đủ 3 lượt báo: ẩn
+        self.assertEqual(got[3], (200, {"reported": False, "hidden": False}))   # tin không còn
+        self.assertEqual(got[4], (400, {"error": "invalid_id"}))
+        self.assertEqual(got[5], (400, {"error": "invalid_id"}))               # số 0 đầu: không tách phiếu báo cáo
+        # Danh sách tin bị báo chỉ dành cho quản trị, và không lộ UUID người gửi.
+        self.assertEqual(out["flaggedOut"][0]["status"], 401)
+        self.assertEqual(out["flaggedOut"][1]["status"], 200)
+        self.assertNotIn("11111111-1111", json.dumps(out["flaggedOut"][1]["body"]))
 
 
 if __name__ == "__main__":

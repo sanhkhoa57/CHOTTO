@@ -55,8 +55,10 @@ def _connect(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     con = sqlite3.connect(path or (data_dir() / "decisions.db"), timeout=0.5)
     try:
         con.execute("PRAGMA journal_mode=WAL")
-        with con:
-            _migrate(con)
+        # Lược đồ đã mới nhất thì không ghi gì (mỗi lần đọc không giành khóa ghi với agent đang ghi quyết định).
+        if int(con.execute("PRAGMA user_version").fetchone()[0]) != _SCHEMA_VERSION:
+            with con:
+                _migrate(con)
         yield con
     finally:
         con.close()

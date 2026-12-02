@@ -31,12 +31,13 @@
         clearInterval(timer);
         document.removeEventListener("keydown", onKey, true);
         box.remove();
-        current = null;
+        if (current && current.finish === finish) current = null;    // chỉ xóa tay cầm của CHÍNH hộp thoại này
         if (before && before.focus) before.focus();
         resolve(value);
       };
       const onKey = (e) => {
-        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (cancellable) finish(null); return; }
+        // Đang chờ Python (data-busy, xem onSubmit): không hủy, kẻo PIN đã đổi mà mã khôi phục mới không được hiện.
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (cancellable && !card.dataset.busy) finish(null); return; }
         if (e.key !== "Tab") return;
         const stops = [...box.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
         const first = stops[0], last = stops[stops.length - 1];
@@ -63,7 +64,7 @@
         else if (auth && auth.error === "unavailable") error.textContent = t("g.err.unavailable");
         else error.textContent = fallback || t("g.err.generic");
       };
-      current = { finish, cancellable };
+      current = { finish, cancellable, busy: () => Boolean(card.dataset.busy) };
       document.addEventListener("keydown", onKey, true);
       document.body.append(box);
       build(card, finish, fail, error);
@@ -72,7 +73,7 @@
     });
   }
 
-  function close() { if (current && current.cancellable) current.finish(null); }
+  function close() { if (current && current.cancellable && !current.busy()) current.finish(null); }
 
   function field(label, attrs) {
     const input = el("input", { autocomplete: "off", spellcheck: "false", ...attrs });
@@ -88,7 +89,7 @@
     const row = el("div", { class: "gd-btns" });
     if (onCancel) {
       const cancel = el("button", { type: "button", text: t("g.cancel") });
-      cancel.addEventListener("click", onCancel);
+      cancel.addEventListener("click", () => { if (!cancel.closest("[data-busy]")) onCancel(); });
       row.append(cancel);
     }
     row.append(ok);
@@ -101,7 +102,8 @@
       e.preventDefault();
       if (busy || ok.disabled) return;
       busy = true;
-      try { await handler(); } catch (err) { fail(null); } finally { busy = false; }
+      card.dataset.busy = "1";                     // chặn Hủy/Esc tới khi Python trả lời
+      try { await handler(); } catch (err) { fail(null); } finally { busy = false; delete card.dataset.busy; }
     });
   }
   function checkNew(a, b, fail) {
@@ -138,6 +140,7 @@
 
   // Quên PIN: mã khôi phục + PIN mới, sau đó hiện mã khôi phục mới (bắt buộc xác nhận).
   async function resetPin(api) {
+    let issued = null;      // Hủy/Esc đúng lúc Python vừa đổi PIN: mã cũ đã vô hiệu, vẫn phải hiện mã mới
     const key = await dialog(t("g.forgot.title"), (card, finish, fail, error) => {
       const code = field(t("g.forgot.key"), { type: "text", maxlength: "40", placeholder: "CHOTTO-XXXX-XXXX-XXXX" });
       const a = pinField(t("g.pin.new")), b = pinField(t("g.pin.again"));
@@ -147,11 +150,12 @@
         if (!code.input.value.trim()) { code.input.focus(); return; }
         if (!checkNew(a, b, fail)) return;
         const reply = await api.guardian_recover(code.input.value, a.input.value);
-        if (reply.ok) finish(reply.recovery_key); else fail(reply);
+        if (reply.ok) { issued = reply.recovery_key; finish(reply.recovery_key); } else fail(reply);
       });
     });
-    if (!key) return false;
-    await showKey(key, false);
+    const shown = key || issued;
+    if (!shown) return false;
+    await showKey(shown, false);
     return true;
   }
 
@@ -200,6 +204,7 @@
   }
 
   async function changePin(api) {
+    let issued = null;      // như resetPin: PIN đã đổi thì mã mới luôn được hiện, kể cả khi vừa bấm Hủy
     const key = await dialog(t("g.change"), (card, finish, fail, error) => {
       const old = pinField(t("g.pin.current")), a = pinField(t("g.pin.new")), b = pinField(t("g.pin.again"));
       const { row, ok } = buttons(t("g.confirm"), () => finish(null));
@@ -207,12 +212,13 @@
       onSubmit(card, ok, fail, async () => {
         if (!checkNew(a, b, fail)) return;
         const reply = await api.guardian_change_pin(old.input.value, a.input.value);
-        if (reply.ok) finish(reply.recovery_key);
+        if (reply.ok) { issued = reply.recovery_key; finish(reply.recovery_key); }
         else { old.input.value = ""; old.input.focus(); fail(reply); }
       });
     });
-    if (!key) return false;
-    await showKey(key, false);   // mã cũ đã vô hiệu: bắt buộc lưu mã mới
+    const shown = key || issued;
+    if (!shown) return false;
+    await showKey(shown, false);   // mã cũ đã vô hiệu: bắt buộc lưu mã mới
     return true;
   }
 

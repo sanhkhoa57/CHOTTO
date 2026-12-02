@@ -45,6 +45,19 @@ CASES = [
     ("bị hack nick zalo phải làm sao", True),
     ("có người xin mã OTP của tôi", True),
     ("tin nhắn trúng thưởng này thật không", True),
+    # tên miền đuôi mới (.dev, .cc, .icu, IPv4, punycode), URL dài và URL chứa ".html"/từ khóa kỹ thuật
+    ("brix-meta-plon.pages.dev", True),
+    ("brix-meta-plon.pages.dev/login.html", True),
+    ("https://vietcombank-fake.top/login.html", True),
+    ("https://bank-vn.workers.dev/auth?token=" + "a" * 160, True),
+    ("192.168.1.1/login", True),
+    ("xn--b1aew.xn--p1ai", True),
+    ("x" * 160 + " https://a.com", False),
+    ("https://a.com/" + "x" * 500, False),
+    ("index.html", False),
+    ("main.py", False),
+    ("web này uy tín không", True),
+    ("mã qr này an toàn không", True),
 ]
 
 

@@ -20,6 +20,7 @@ import bisect
 import contextlib
 import csv
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -274,7 +275,7 @@ class Blacklist:
         self.fp_path = directory / "blacklist.fp"
         self.lock_path = directory / "blacklist.lock"
         self._fp: Fingerprints | None = None
-        self._fp_stamp: tuple[int, int, int] | None = None
+        self._fp_stamp: tuple[int, ...] | None = None
         self._checked = False
         if not self.db_path.exists():
             with _file_lock(self.lock_path):
@@ -299,13 +300,16 @@ class Blacklist:
             )
             return digest
 
-    def _stamp(self) -> tuple[int, int, int] | None:
-        """(inode, mtime_ns, kích thước) của file dấu vân tay, ``None`` nếu chưa có."""
+    def _stamp(self) -> tuple[int, ...] | None:
+        """(inode, mtime_ns, kích thước) của file dấu vân tay VÀ của ``blacklist.db``; ``None`` nếu thiếu một trong hai.
+
+        Tính cả file DB: bản cập nhật thay được DB nhưng thay dấu vân tay lỗi thì vẫn phải kiểm lại (không dùng mãi bản cũ).
+        """
         try:
-            info = os.stat(self.fp_path)
+            fp, db = os.stat(self.fp_path), os.stat(self.db_path)
         except OSError:
             return None
-        return info.st_ino, info.st_mtime_ns, info.st_size
+        return fp.st_ino, fp.st_mtime_ns, fp.st_size, db.st_ino, db.st_mtime_ns, db.st_size
 
     def _load_valid_fp(self, expected_digest: str) -> Fingerprints | None:
         """Đọc dấu vân tay từ đĩa; ``None`` nếu thiếu, hỏng hoặc lệch với cơ sở dữ liệu."""
@@ -360,7 +364,8 @@ class Blacklist:
             raise BlacklistError(f"Không mở được danh sách đen: {exc}") from exc
         except OSError as exc:
             raise BlacklistError(f"Không đọc được danh sách đen: {exc}") from exc
-        self._fp, self._fp_stamp, self._checked = fingerprints, self._stamp(), True
+        # Gắn stamp chụp TRƯỚC khi đọc: bản cập nhật xong giữa chừng làm stamp lệch, lần tra sau đọc lại (không "che" bản mới).
+        self._fp, self._fp_stamp, self._checked = fingerprints, stamp, True
         return fingerprints
 
     def release(self) -> None:
@@ -567,12 +572,24 @@ def _download(url: str, timeout: float, max_bytes: int, etag: str = "", last_mod
             body: bytes = response.read(max_bytes + 1)
             new_etag = str(response.headers.get("ETag") or "")
             new_modified = str(response.headers.get("Last-Modified") or "")
+            geturl = getattr(response, "geturl", None)
+            final = geturl() if callable(geturl) else None
+            final_url = final if isinstance(final, str) and final else url
+            length = response.headers.get("Content-Length")
+            declared = length if isinstance(length, str) else ""
     except urllib.error.HTTPError as exc:
         if exc.code == 304:
             return _Fetched(None, etag, last_modified)
         raise
+    except http.client.HTTPException as exc:          # vd. IncompleteRead khi mạng đứt giữa chừng: coi như lỗi mạng
+        raise OSError(f"Tải nguồn lỗi: {type(exc).__name__}") from exc
+    if not final_url.lower().startswith("https://"):
+        raise ValueError("Nguồn chuyển hướng sang kết nối không mã hóa")    # dữ liệu qua HTTP thì bỏ
     if len(body) > max_bytes:
         raise ValueError(f"Nguồn vượt quá {max_bytes} byte")
+    # urllib không tự giải nén: Content-Length luôn là số byte thô vừa đọc.
+    if declared.isdigit() and len(body) < int(declared):
+        raise OSError(f"Tải thiếu dữ liệu ({len(body)}/{declared} byte)")    # giữ danh sách cũ thay vì dùng bản cụt
     return _Fetched(body.decode("utf-8", "replace"), new_etag, new_modified)
 
 

@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
@@ -130,7 +132,7 @@ def save_api_key(key: str) -> None:
         path.unlink(missing_ok=True)
         return
     blob = dpapi.protect(key.encode("utf-8"))
-    tmp = path.with_name(path.name + ".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")   # hai lần lưu song song không đè nhau
     tmp.write_bytes(blob)
     tmp.replace(path)
 
@@ -192,6 +194,16 @@ def _local_messages(message: str, system_role: bool) -> list[dict[str, str]]:
     return [{"role": "system", "content": LOCAL_PROMPT}, {"role": "user", "content": message}]
 
 
+class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any,
+                         newurl: str) -> None:
+        return None                                    # urllib ném HTTPError 3xx -> ChatError(3xx)
+
+
+# Không theo chuyển hướng; proxy hệ thống áp cho API riêng nhưng KHÔNG cho llama-server trên máy (127.0.0.1).
+_NO_REDIRECT = urllib.request.build_opener(_RefuseRedirect, local_ai.ProxyUnlessLoopback())
+
+
 def chat_completion(url: str, key: str, body: Mapping[str, Any], timeout: float) -> str:
     """POST ``body`` tới ``url``; trả nội dung câu trả lời.
 
@@ -203,7 +215,8 @@ def chat_completion(url: str, key: str, body: Mapping[str, Any], timeout: float)
         headers["Authorization"] = "Bearer " + key
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - https hoặc máy này (config kiểm)
+        # Không theo chuyển hướng: urllib chép cả Authorization sang máy khác (lộ khóa) và cho https -> http.
+        with _NO_REDIRECT.open(request, timeout=timeout) as response:  # noqa: S310 - https hoặc máy này (config kiểm)
             data = json.loads(response.read(1 << 20).decode("utf-8"))
     except urllib.error.HTTPError as exc:
         exc.close()
@@ -219,11 +232,29 @@ def chat_completion(url: str, key: str, body: Mapping[str, Any], timeout: float)
     return text.strip()
 
 
+# Lọc ĐẦU RA của model (chính sách Store 11.16; AI Local không có lớp ``#OFF``): từ tục/miệt thị -> câu từ chối viết sẵn.
+# Cùng danh sách với BAD_WORD trong api/community-chat.js (test so khớp). Từ tiếng Việt chỉ khớp khi CÓ dấu.
+BAD_WORDS: Final[tuple[str, ...]] = (
+    "địt", "đụ", "đéo", "lồn", "buồi", "cặc", "đĩ", r"đ[ịi]t\s*m[ẹe]", "djt", r"dit\s*(?:me|mie|con)", r"du\s+ma",
+    "đm", "đcm", "đkm", "đmm", "vcl", "vkl", "clgt", "cmnr", r"óc\s*chó",
+    r"fuck\w*", r"motherfuck\w*", "shit", "shitty", r"bitch\w*", r"cunt\w*", r"asshole\w*", r"whore\w*", r"slut\w*",
+    r"nigg(?:a|er)s?", r"fag(?:got)?s?", r"retard(?:ed|s)?",
+)
+_BAD: Final[re.Pattern[str]] = re.compile(r"(?<!\w)(?:" + "|".join(BAD_WORDS) + r")(?!\w)", re.I)
+
+
+def is_profane(text: str) -> bool:
+    import unicodedata
+
+    return _BAD.search(unicodedata.normalize("NFC", text).lower()) is not None
+
+
 def finish(text: str) -> tuple[str, speech.Kind]:
     """Như máy chủ: mã ``#OFF`` thành câu từ chối viết sẵn, bỏ ký hiệu markdown, chọn kiểu bong bóng."""
-    if OFF_CODE in text.upper():
-        return OFF_REPLIES[hash(text) % len(OFF_REPLIES)], "normal"
     reply = re.sub(r"\s+", " ", re.sub(r"[`*_#]", "", text)).strip()[:400]
+    # Lọc cả bản gốc lẫn bản đã bỏ markdown (vd. "f*ck" sau khi bỏ dấu * thành từ tục).
+    if OFF_CODE in text.upper() or is_profane(text) or is_profane(reply):
+        return OFF_REPLIES[hash(text) % len(OFF_REPLIES)], "normal"
     return reply, ("alert" if _ALERT.search(reply) else "normal")
 
 

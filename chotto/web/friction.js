@@ -29,7 +29,12 @@
     requestAnimationFrame(tick);
   }
 
+  let pendingCancel = false;   // bấm X/Esc khi cầu nối pywebview chưa sẵn sàng: gửi "không mở" ngay khi có api
   async function decide(proceed) {
+    if (!api && !location.search.includes("demo")) {
+      if (!proceed) pendingCancel = true;
+      return;
+    }
     if (deciding) return;
     if (proceed && performance.now() < unlockAt) return;
     if (proceed && guard && guard.policy === "deny") return;
@@ -73,6 +78,7 @@
     document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
     if (view.lang && view.lang !== I18N.lang) I18N.apply(view.lang);
     document.documentElement.lang = view.lang || "en";
+    document.title = I18N.t("f.tb");                     // tiêu đề cửa sổ theo ngôn ngữ đang hiện
     guard = view.guardian || (shownLevel ? guard : null);
     lastView = view;
     view = guardedView(view);
@@ -151,6 +157,7 @@
     }
     requestAnimationFrame(tick);
     shield.back.focus();
+    if (pendingCancel) { pendingCancel = false; decide(false); }    // đã bấm X/Esc trước khi cầu nối sẵn sàng
   }
 
   document.getElementById("btnX").addEventListener("click", () => decide(false));
@@ -215,6 +222,8 @@
   function boot() {
     if (window.pywebview && window.pywebview.api && window.pywebview.api.initial) {
       api = window.pywebview.api;
+      // Đã bấm X/Esc trước khi cầu nối sẵn sàng: gửi "không mở" ngay (Python không xét rev khi hủy), không đợi initial().
+      if (pendingCancel) { pendingCancel = false; decide(false); }
       api.initial().then(start);
     } else if (location.search.includes("demo")) {
       start(demo());

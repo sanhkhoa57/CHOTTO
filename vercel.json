@@ -3,6 +3,7 @@
     { "src": "api/mascot-chat.js", "use": "@vercel/node", "config": { "maxDuration": 25 } },
     { "src": "api/community-chat.js", "use": "@vercel/node" },
     { "src": "index.html", "use": "@vercel/static" },
+    { "src": "privacy.html", "use": "@vercel/static" },
     { "src": "community/index.html", "use": "@vercel/static" },
     { "src": "community/*.js", "use": "@vercel/static" },
     { "src": "community/leaves/*", "use": "@vercel/static" },
@@ -23,6 +24,7 @@
   ],
   "routes": [
     { "src": "/api/mascot-chat", "dest": "/api/mascot-chat.js" },
+    { "src": "/privacy/?", "dest": "/privacy.html" },
     { "src": "/api/community-chat", "dest": "/api/community-chat.js" },
     { "src": "/community(\\.html)?", "status": 308, "headers": { "Location": "/community/" } },
     { "src": "/community/", "dest": "/community/index.html" }

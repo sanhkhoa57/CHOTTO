@@ -83,17 +83,29 @@ class AgentCore:
         self.version = version
         self.links: queue.Queue[LinkRequest] = queue.Queue(maxsize=_MAX_QUEUE)
         self.quit_requested = threading.Event()
+        # Bật cờ tắt và đưa link vào hàng đợi dưới CÙNG một khóa: link đã được báo "ok" luôn nằm trong hàng đợi
+        # trước khi giao diện thấy cờ tắt (giao diện chỉ tắt khi hàng đợi rỗng), nên không bao giờ bị bỏ.
+        self._gate = threading.Lock()
         self._wake = wake or (lambda: None)
 
     def submit(self, request: LinkRequest) -> bool:
-        """Đưa link vào hàng đợi; ``False`` nếu hàng đợi đầy."""
-        try:
-            self.links.put_nowait(request)
-        except queue.Full:
-            _LOG.warning("Hàng đợi link của agent đầy, từ chối link mới")
-            return False
+        """Đưa link vào hàng đợi; ``False`` nếu hàng đợi đầy hoặc agent đang tắt (link QR/Apple Event cũng vậy)."""
+        with self._gate:
+            if self.quit_requested.is_set():
+                return False
+            try:
+                self.links.put_nowait(request)
+            except queue.Full:
+                _LOG.warning("Hàng đợi link của agent đầy, từ chối link mới")
+                return False
         self._wake()
         return True
+
+    def request_quit(self) -> None:
+        """Bật cờ tắt (dưới khóa của ``submit``) rồi đánh thức giao diện."""
+        with self._gate:
+            self.quit_requested.set()
+        self._wake()
 
     def handle(self, message: dict[str, Any]) -> dict[str, Any]:
         """Trả lời một yêu cầu IPC đã xác thực. Không bao giờ ném lỗi.
@@ -108,16 +120,14 @@ class AgentCore:
             return {"ok": True, "version": self.version, "pid": os.getpid()}
         if kind == "quit":
             _LOG.info("Agent nhận lệnh tắt")
-            self.quit_requested.set()
-            self._wake()
+            self.request_quit()
             return {"ok": True}
         if kind != "open":
             return {"ok": False, "error": "unknown_type"}
         if message.get("version") != self.version:
             # Launcher là bản mới hơn (vừa cập nhật): tắt để bản mới khởi động lại agent.
             _LOG.info("Launcher phiên bản %r khác agent %s, agent tự tắt", message.get("version"), self.version)
-            self.quit_requested.set()
-            self._wake()
+            self.request_quit()
             return {"ok": False, "error": "version"}
         url = message.get("url")
         if not isinstance(url, str) or not url or len(url) > MAX_URL_LENGTH:

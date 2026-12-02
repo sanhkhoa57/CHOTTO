@@ -181,7 +181,8 @@ def analyze(payloads: list[str], lang: str, inspect: Callable[[str], Result] = _
 def _verdict(result: Result, link: str, t: Mapping[str, str], lang: str) -> str:
     if result.tier_reached == 0:
         return t["unchecked"]
-    domain = sanitize_for_display(result.display_domain or result.host or link)
+    # Rút gọn tên miền: tên miền rất dài (tới 253 ký tự, lừa đảo hay dùng) làm câu xuống dòng chậm và đẩy nút khỏi màn hình.
+    domain = _shorten(sanitize_for_display(result.display_domain or result.host or link))
     head = t.get(str(result.level), t["WARN"]).format(domain=domain)
     if result.level == "SAFE":
         return head

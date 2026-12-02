@@ -47,9 +47,18 @@ __all__ = ["AppApi", "FrictionApi", "Host", "run_host"]
 _LOG = logging.getLogger("chotto")
 
 BG: Final[str] = "#0c0a08"
-_APP_BG: Final[str] = "#fbf6f1"                 # nền sáng của cửa sổ ứng dụng (tránh chớp đen lúc mở)
-_APP_W: Final[int] = 420                         # cửa sổ ứng dụng theo tỉ lệ điện thoại (~9:19,5)
-_APP_H: Final[int] = 880
+_LIGHT_BG: Final[str] = "#fbf6f1"               # nền sáng của màn hình cảnh báo (tránh chớp đen lúc mở)
+_APP_BG: Final[str] = "#f4f5f7"                 # nền cửa sổ ứng dụng = --bg của skin đang bật (zeno.css; tránh chớp màu cũ lúc mở)
+_APP_BG_DARK: Final[str] = "#121214"            # như trên, chế độ tối
+_APP_W: Final[int] = 1120                        # cửa sổ ứng dụng kiểu bảng điều khiển: thanh bên trái + nội dung
+_APP_H: Final[int] = 740
+_APP_MIN_W: Final[int] = 860                       # nhỏ nhất khi kéo giãn (điểm logic)
+_APP_MIN_H: Final[int] = 560
+_SITE_PAGES: Final[Mapping[str, str]] = {
+    "home": "https://chotto.id.vn/", "community": "https://chotto.id.vn/community/",
+    # Báo cáo câu trả lời AI không phù hợp (chính sách Store 11.16).
+    "report": "https://github.com/sanhkhoa57/CHOTTO/issues/new?labels=ai-report&title=%5BAI+report%5D+",
+}
 _CONFIG_POLL_S: Final[float] = 1.0          # nhịp xem config.json khi có màn cảnh báo mở
 _UNLOCK_SLACK_S: Final[float] = 0.25          # bù độ trễ hiển thị của đồng hồ đếm ngược phía JavaScript
 _MAX_CHECK_URL: Final[int] = 4096
@@ -283,6 +292,7 @@ class AppApi:
         """Gắn với ``host`` (để lấy cửa sổ khi mở hộp thoại lưu file)."""
         self._host = host
         self._engine: Engine | None = None
+        self._engine_stamp: tuple[int, int] | None = None
         self._engine_lock = threading.Lock()
 
     def state(self) -> dict[str, Any]:
@@ -433,10 +443,35 @@ class AppApi:
         except (OSError, ValueError, KeyError):
             _LOG.exception("Không đọc được asset nhân vật")
             return {"ok": False, "supported": False}
-        return {"ok": True, "supported": mascot.supported(), "poses": poses,
+        from .mascot import custom
+
+        return {"ok": True, "supported": mascot.supported(), "poses": poses, "custom": custom.preview_urls(),
                 "palette": {"default": list(palette.default), "pivot": list(palette.pivot),
                             "params": [list(p) for p in palette.params],
                             "swatches": [list(s) for s in palette.swatches]}}
+
+    def mascot_custom_pick(self, pose: int) -> dict[str, Any]:
+        """Chọn ảnh (đã tách nền) cho một tư thế của nhân vật tự tạo. Lỗi trả mã ``error`` để giao diện dịch."""
+        from .mascot import custom
+
+        if not isinstance(pose, int) or not 0 <= pose < 4:
+            return {"ok": False, "error": "failed"}
+        path = self._host.ask_open_path(("Images (*.png;*.webp)",))
+        if not path:
+            return {"ok": False, "cancel": True}
+        error = custom.import_pose(pose, path)
+        if error is not None:
+            return {"ok": False, "error": error}
+        self._host.config_changed()
+        return {"ok": True, "custom": custom.preview_urls()}
+
+    def mascot_custom_clear(self) -> dict[str, Any]:
+        """Xóa bộ ảnh tự tạo (nhân vật quay về Chotto)."""
+        from .mascot import custom
+
+        custom.clear()
+        self._host.config_changed()
+        return {"ok": True, "custom": custom.preview_urls()}
 
     def check(self, url: str) -> dict[str, Any]:
         """Kiểm tra một link người dùng dán vào (không mở trang)."""
@@ -450,8 +485,10 @@ class AppApi:
             text = "https://" + text.split("://", 1)[-1]
         try:
             with self._engine_lock:
-                if self._engine is None:
+                stamp = config_stamp()
+                if self._engine is None or stamp != self._engine_stamp:      # đổi cài đặt (vd. Tầng 3) thì dựng lại
                     self._engine = Engine(load_config())
+                    self._engine_stamp = stamp
                 try:
                     result = self._engine.inspect(text)
                 finally:
@@ -504,6 +541,11 @@ class AppApi:
             _LOG.exception("Tác vụ '%s' lỗi", name)
             return {"ok": False, "message": _msg(lang, "failed", error=exc)}
         return {"ok": False, "message": _msg(lang, "unknown")}
+
+    def open_site(self, page: str) -> bool:
+        """Mở một trang của Chotto (``home`` | ``community``) bằng trình duyệt thật; tên khác thì bỏ qua."""
+        url = _SITE_PAGES.get(str(page))
+        return url is not None and platforms.open_in_real_browser(url, load_config())
 
     def window(self, op: str) -> None:
         """Điều khiển cửa sổ từ thanh tiêu đề tự vẽ."""
@@ -589,7 +631,7 @@ class Host:
             _msg(str(payload.get("view", {}).get("lang", "en")), "friction_title"),
             url=str(web_root() / "friction.html"), js_api=api,
             width=620, height=height, min_size=(460, 520), frameless=True, easy_drag=False,
-            on_top=True, background_color=BG if theme == "dark" else _APP_BG,
+            on_top=True, background_color=BG if theme == "dark" else _LIGHT_BG,
             text_select=True, **self._centered(620, height))
         api._window = window  # noqa: SLF001 - cùng mô-đun
         osw.reload_on_show(window, str(web_root() / "friction.html"))
@@ -641,8 +683,8 @@ class Host:
         theme = load_config()["ui_theme"]
         window = self._webview.create_window(
             "Chotto", url=str(web_root() / "app.html"), js_api=AppApi(self), width=_APP_W, height=_APP_H,
-            min_size=(360, 640), frameless=True, easy_drag=False,
-            background_color=BG if theme == "dark" else _APP_BG, text_select=True,
+            min_size=(_APP_MIN_W, _APP_MIN_H), frameless=True, easy_drag=False,
+            background_color=_APP_BG_DARK if theme == "dark" else _APP_BG, text_select=True,
             hidden=osw.HIDE_UNTIL_LOADED, **self._centered(_APP_W, _APP_H))   # Windows: ẩn hẳn tới khi trang tải xong (không nháy)
         self._app_window = window
         osw.show_in_dock(True, None if getattr(sys, "frozen", False) else str(web_root().parent.parent / "assets" / "logo.png"))
@@ -808,7 +850,7 @@ class Host:
         if state is None:
             return
         hwnd, edges, (left, top, right, bottom), scale = state
-        min_w, min_h = round(760 * scale), round(560 * scale)
+        min_w, min_h = round(_APP_MIN_W * scale), round(_APP_MIN_H * scale)
         if "e" in edges:
             right = max(right + round(dx), left + min_w)
         if "w" in edges:
@@ -829,6 +871,17 @@ class Host:
             return ""
         dialog = getattr(getattr(self._webview, "FileDialog", None), "SAVE", None) or self._webview.SAVE_DIALOG
         chosen = window.create_file_dialog(dialog, save_filename=filename, file_types=("CSV (*.csv)",))
+        if isinstance(chosen, (list, tuple)):
+            chosen = chosen[0] if chosen else ""
+        return str(chosen or "")
+
+    def ask_open_path(self, file_types: tuple[str, ...]) -> str:
+        """Hộp thoại mở file của hệ thống; rỗng nếu người dùng hủy."""
+        window = self._app_window
+        if window is None:
+            return ""
+        dialog = getattr(getattr(self._webview, "FileDialog", None), "OPEN", None) or self._webview.OPEN_DIALOG
+        chosen = window.create_file_dialog(dialog, allow_multiple=False, file_types=file_types)
         if isinstance(chosen, (list, tuple)):
             chosen = chosen[0] if chosen else ""
         return str(chosen or "")
@@ -856,7 +909,13 @@ class Host:
         """Xử lý một thông điệp từ agent; ``False`` khi phải thoát."""
         op = message.get("op")
         if op == "friction":
-            self.open_friction(int(message["id"]), dict(message["payload"]))
+            fid = int(message["id"])
+            try:
+                self.open_friction(fid, dict(message["payload"]))
+            except Exception:
+                # Không trả lời thì agent chờ mãi (hàng đợi link kẹt): báo lỗi để agent lùi về Tk.
+                self._wire.send({"op": "friction_failed", "id": fid})
+                raise
         elif op == "update":
             self.update_friction(int(message["id"]), dict(message["payload"]))
         elif op == "settings":
@@ -897,6 +956,15 @@ class Host:
         return 0
 
 
+def _edge_chromium_available() -> bool:
+    """pywebview trên Windows sẽ dùng Edge WebView2 (không phải MSHTML). Lỗi khi dò thì coi như có (để pywebview tự báo)."""
+    try:
+        from webview.platforms import winforms
+    except Exception:  # noqa: BLE001 - dò không được: để webview.start tự xử lý như trước
+        return True
+    return str(getattr(winforms, "renderer", "edgechromium")) == "edgechromium"
+
+
 def run_host() -> int:
     """Điểm vào của ``main.py ui-host``.
 
@@ -917,6 +985,10 @@ def run_host() -> int:
         import webview
     except ImportError:
         _LOG.warning("Không có pywebview: agent dùng giao diện Tk")
+        return 3
+    if sys.platform == "win32" and not _edge_chromium_available():
+        # Windows 10 thiếu WebView2: pywebview tự lùi về MSHTML (IE), không chạy nổi giao diện này -> agent dùng Tk.
+        _LOG.warning("Không có Microsoft Edge WebView2: agent dùng giao diện Tk")
         return 3
     host = Host(Wire(proto_out), webview, sys.stdin.readline)
     try:

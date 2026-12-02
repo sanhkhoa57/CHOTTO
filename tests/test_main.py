@@ -133,6 +133,9 @@ class LinkHandlerTests(unittest.TestCase):
     def test_unknown_caller_follows_policy(self) -> None:
         self.assertEqual(Harness().handler.handle(DANGEROUS, Caller(None)), "cancel")
         self.assertEqual(Harness(policy="forward").handler.handle(DANGEROUS, Caller(None)), "forwarded")
+        guarded = Harness(policy="forward")
+        guarded.handler.cfg = {**guarded.handler.cfg, "guardian_enabled": True}     # Bảo vệ Gia đình: luôn kiểm tra
+        self.assertNotEqual(guarded.handler.handle(DANGEROUS, Caller(None)), "forwarded")
 
     def test_non_http_is_rejected(self) -> None:
         harness = Harness()

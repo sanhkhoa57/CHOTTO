@@ -166,6 +166,10 @@ class WebUI:
                 waiter.level = str(message.get("level") or "")
                 waiter.dwell_ms = int(message.get("dwell_ms", 0))
                 waiter.event.set()
+        elif op == "friction_failed":                  # host không dựng được cửa sổ: present() ném WebUIError -> Tk
+            waiter = self._waiters.get(int(message.get("id", 0)))
+            if waiter is not None:
+                waiter.event.set()
         elif op == "settings_closed":
             self._settings_open = False
             if message.get("quit") is True:              # vừa gỡ đăng ký trong cửa sổ: giờ mới tắt agent

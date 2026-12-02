@@ -1,4 +1,5 @@
 """Hỏi đáp của nhân vật taskbar: 3 chế độ (Miễn phí / API riêng / AI Local), hạn mức 3 lượt/ngày, khóa DPAPI, quản lý model."""
+import contextlib
 import hashlib
 import io
 import json
@@ -202,7 +203,7 @@ class RoutingTests(_TempData):
     def test_byok_request_shape(self) -> None:
         cfg = self.cfg(mascot_ai_mode="byok", mascot_byok_provider="deepseek")
         with patch.object(ai, "load_api_key", return_value="sk-1"), patch.object(ai, "has_api_key", return_value=True), \
-                patch("urllib.request.urlopen", return_value=_response({"choices": [{"message": {"content": "Link này **lừa đảo** nha"}}]})) as op:
+                patch.object(ai._NO_REDIRECT, "open", return_value=_response({"choices": [{"message": {"content": "Link này **lừa đảo** nha"}}]})) as op:
             got = ai.answer("bị gửi link lạ <thì> sao", cfg)
         req = op.call_args.args[0]
         body = json.loads(req.data)
@@ -218,7 +219,7 @@ class RoutingTests(_TempData):
         cfg = self.cfg(mascot_ai_mode="byok", mascot_byok_provider="custom", mascot_byok_base_url="https://router.example/v1",
                        mascot_byok_model="my-model")
         with patch.object(ai, "load_api_key", return_value="k"), patch.object(ai, "has_api_key", return_value=True), \
-                patch("urllib.request.urlopen", return_value=_response({"choices": [{"message": {"content": "ok"}}]})) as op:
+                patch.object(ai._NO_REDIRECT, "open", return_value=_response({"choices": [{"message": {"content": "ok"}}]})) as op:
             ai.answer("link", cfg)
         req = op.call_args.args[0]
         self.assertEqual(req.full_url, "https://router.example/v1/chat/completions")
@@ -232,14 +233,14 @@ class RoutingTests(_TempData):
         for status, line in ((401, "byok_bad_key"), (404, "byok_bad_key"), (429, "byok_quota"), (402, "byok_quota"), (503, "fail")):
             err = urllib.error.HTTPError("u", status, "x", {}, io.BytesIO(b""))  # type: ignore[arg-type]
             with patch.object(ai, "load_api_key", return_value="k"), patch.object(ai, "has_api_key", return_value=True), \
-                    patch("urllib.request.urlopen", side_effect=err):
+                    patch.object(ai._NO_REDIRECT, "open", side_effect=err):
                 got = ai.answer("link", cfg)
             self.assertEqual((got.text, got.ok), (speech.LINES[line], False), status)
 
     def test_off_code_becomes_canned_refusal(self) -> None:
         cfg = self.cfg(mascot_ai_mode="byok")
         with patch.object(ai, "load_api_key", return_value="k"), patch.object(ai, "has_api_key", return_value=True), \
-                patch("urllib.request.urlopen", return_value=_response({"choices": [{"message": {"content": " #off."}}]})):
+                patch.object(ai._NO_REDIRECT, "open", return_value=_response({"choices": [{"message": {"content": " #off."}}]})):
             got = ai.answer("link", cfg)
         self.assertIn(got.text, ai.OFF_REPLIES)
         self.assertTrue(got.ok)
@@ -260,7 +261,7 @@ class RoutingTests(_TempData):
         for path in (local_ai.model_path(model), local_ai.server_exe()):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"x")
-        with patch("urllib.request.urlopen", side_effect=AssertionError("không được gọi mạng")), \
+        with patch.object(ai._NO_REDIRECT, "open", side_effect=AssertionError("không được gọi mạng")), \
                 patch.object(local_ai.SERVER, "ensure", side_effect=AssertionError("không được gọi model")):
             bad = ai.answer("link vietcombank-xacminh.top có lừa đảo không", cfg)
             fine = ai.answer("https://www.youtube.com/watch?v=abc", cfg)
@@ -287,7 +288,7 @@ class RoutingTests(_TempData):
             local_ai.server_exe().parent.mkdir(parents=True, exist_ok=True)
             local_ai.server_exe().write_bytes(b"exe")
             with patch.object(local_ai.SERVER, "ensure", return_value="http://127.0.0.1:5555") as ensure, \
-                    patch("urllib.request.urlopen", return_value=_response({"choices": [{"message": {"content": "an toàn"}}]})) as op:
+                    patch.object(ai._NO_REDIRECT, "open", return_value=_response({"choices": [{"message": {"content": "an toàn"}}]})) as op:
                 got = ai.answer("link", self.cfg(mascot_ai_mode="local", mascot_local_model=model_id))
             self.assertTrue(got.ok)
             self.assertEqual(ensure.call_args.args[0].id, model_id)
@@ -616,6 +617,64 @@ class DownloadTests(_TempData):
             dl.start(local_ai.CATALOG[0].id)
             st = self._wait(dl)
         self.assertEqual(st["error"], "checksum")
+
+
+class LoopbackProxyTests(unittest.TestCase):
+    def test_local_server_never_goes_through_the_system_proxy(self) -> None:
+        import urllib.request
+
+        proxy = "http://proxy.example:8080"
+        handler = local_ai.ProxyUnlessLoopback({"http": proxy})
+        local = urllib.request.Request("http://127.0.0.1:5123/v1/chat/completions")
+        handler.proxy_open(local, proxy, "http")
+        self.assertEqual(local.host, "127.0.0.1:5123")                   # nối thẳng, câu hỏi không lọt ra proxy
+        ipv6 = urllib.request.Request("http://[::1]:8080/v1/chat/completions")
+        handler.proxy_open(ipv6, proxy, "http")
+        self.assertEqual(ipv6.host, "[::1]:8080")                        # IPv6 loopback cũng nối thẳng
+        remote = urllib.request.Request("http://api.example.com/v1")
+        handler.proxy_open(remote, proxy, "http")
+        self.assertEqual(remote.host, "proxy.example:8080")              # API riêng vẫn theo proxy của người dùng
+        # Có proxy hệ thống thì opener dùng đúng lớp này (không có proxy thì urllib vốn nối thẳng).
+        with patch("urllib.request.getproxies", return_value={"http": proxy}):
+            opener = urllib.request.build_opener(local_ai.ProxyUnlessLoopback())
+        self.assertTrue(any(isinstance(h, local_ai.ProxyUnlessLoopback) for h in opener.handlers))
+
+
+class BundledEngineTests(_TempData):
+    """Bản cài Windows: engine đóng sẵn trong gói, không bao giờ tải file .exe (chính sách Store 10.2.2)."""
+
+    def frozen(self, with_engine: bool) -> Any:
+        meipass = Path(self.tmp) / "_internal"
+        if with_engine:
+            (meipass / "llama_engine").mkdir(parents=True)
+            (meipass / "llama_engine" / "llama-server.exe").write_bytes(b"MZ")
+        stack = contextlib.ExitStack()
+        stack.enter_context(patch.object(local_ai, "_WIN", True))
+        stack.enter_context(patch.object(local_ai, "_EXE", "llama-server.exe"))
+        stack.enter_context(patch.object(sys, "frozen", True, create=True))
+        stack.enter_context(patch.object(sys, "_MEIPASS", str(meipass), create=True))
+        return stack
+
+    def test_bundled_engine_is_used_and_nothing_is_downloaded(self) -> None:
+        with self.frozen(with_engine=True), \
+                patch.object(local_ai, "install_engine", side_effect=AssertionError("không được tải engine")), \
+                patch.object(local_ai, "download_model") as model:
+            self.assertEqual(local_ai.server_exe(), Path(self.tmp) / "_internal" / "llama_engine" / "llama-server.exe")
+            self.assertTrue(local_ai.engine_ready())
+            downloads = local_ai.Downloader()
+            self.assertTrue(downloads.start(local_ai.CATALOG[0].id))
+            for _ in range(200):
+                if not downloads.status()["active"]:
+                    break
+                threading.Event().wait(0.01)
+            self.assertEqual(downloads.status()["error"], "")
+            model.assert_called_once()
+
+    def test_frozen_windows_build_never_downloads_engine(self) -> None:
+        with self.frozen(with_engine=False), \
+                patch.object(local_ai, "_fetch_json", side_effect=AssertionError("không được gọi GitHub")):
+            with self.assertRaises(local_ai.LocalAIError):
+                local_ai.install_engine(lambda done, total: None, threading.Event())
 
 
 if __name__ == "__main__":

@@ -146,6 +146,9 @@
     .chat-message.mine { margin-left:auto; background:#fce1c8 }
     .chat-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; color:var(--muted); font-size:12px }
     .chat-meta strong { color:var(--ink) }
+    .chat-report { margin-left:auto; padding:2px 6px; border:0; border-radius:6px; background:none; color:var(--muted); font:inherit; font-size:12px; cursor:pointer }
+    .chat-report:hover,.chat-report:focus-visible { color:var(--ink); text-decoration:underline }
+    .chat-report:disabled { cursor:default; text-decoration:none; opacity:.7 }
     .chat-body { margin:2px 0 0; white-space:pre-wrap; font-size:14px }
     .chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px }
     .chat-field { display:grid; gap:4px; min-width:0; font-size:13px; font-weight:650 }
@@ -268,7 +271,7 @@
           </label>
           <button id="chat-send" class="primary" type="submit" disabled>Gửi</button>
         </form>
-        <p class="chat-note">Tin nhắn trong phòng này hiển thị công khai.</p>
+        <p class="chat-note">Tin nhắn trong phòng này hiển thị công khai. Nội quy: không gửi link, không lừa đảo, không chửi bới hay xúc phạm. Thấy tin xấu thì bấm “Báo cáo”: tin bị nhiều người báo sẽ tự ẩn và được quản trị xem lại.</p>
         <p id="chat-notice" class="chat-notice" role="status"></p>
       </section>
     </div>

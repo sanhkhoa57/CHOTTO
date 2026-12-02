@@ -64,7 +64,10 @@ class SpeechBubble:
         self._busy = False
         self._type_job: str | None = None
         self._hide_job: str | None = None
-        self._results: queue.Queue[tuple[str, speech.Kind]] = queue.Queue()
+        self._results: queue.Queue[tuple[int, str, str, speech.Kind, bool, str]] = queue.Queue()
+        self._session = 0                           # tăng mỗi lần mở/đóng ô chat: câu trả lời của phiên cũ bị bỏ
+        # (câu hỏi, câu AI trả lời, chế độ AI) gần nhất mà AI trả lời thật và đã hiện, để người dùng báo cáo.
+        self.last_exchange: tuple[str, str, str] | None = None
         self._geom: tuple[int, int, int, int] | None = None
 
     # ---- trạng thái ----
@@ -116,7 +119,9 @@ class SpeechBubble:
         entry.pack(side="left", fill="x", expand=True, padx=(round(6 * u), round(4 * u)), pady=round(6 * u), ipady=round(5 * u))
         send = tk.Button(bar, text="Gửi", font=("Segoe UI", -round(13 * u), "bold"), bg=_INK, fg="#ffffff", activebackground="#333",
                          activeforeground="#ffffff", relief="flat", bd=0, padx=round(10 * u), command=self._submit)
-        if ov.BORDERLESS_INPUT:          # macOS: cửa sổ có thanh tiêu đề (nút đóng đỏ), Enter gửi, Esc đóng -> khỏi cần hai nút
+        # Windows (ô chat không viền): hiện nút Gửi + ✕. macOS: cửa sổ có thanh tiêu đề (nút đóng đỏ), Enter gửi, Esc đóng,
+        # nên hai nút không được xếp vào (nút Gửi vẫn tạo để _submit/open_chat đổi trạng thái như nhau).
+        if ov.BORDERLESS_INPUT:
             send.pack(side="left", pady=round(6 * u))
             close = tk.Button(bar, text="✕", font=("Segoe UI", -round(13 * u), "bold"), bg="#e8e1d6", fg=_INK, relief="flat",
                               bd=0, padx=round(8 * u), command=self.close_chat)
@@ -129,8 +134,8 @@ class SpeechBubble:
 
     def _clip(self) -> None:
         value = self._var.get()
-        if len(value) > speech.MAX_LEN:
-            self._var.set(value[:speech.MAX_LEN])
+        if len(value) > speech.MAX_URL_LEN:
+            self._var.set(value[:speech.MAX_URL_LEN])
 
     # ---- nói ----
     def say(self, kind: speech.Kind, text: str, keep: bool = False) -> None:
@@ -251,6 +256,9 @@ class SpeechBubble:
         self._ensure()
         self._chat = True
         self._busy = False
+        self._session += 1
+        self._entry.configure(state="normal")                           # phiên trước đóng lúc đang chờ: ô nhập còn bị khóa
+        self._send.configure(state="normal")
         self._var.set("")
         self._on_chat_change(True)
         self.say("normal", ai.open_line(load_config()), keep=True)     # chế độ Miễn phí: kèm số lượt còn lại hôm nay
@@ -275,6 +283,7 @@ class SpeechBubble:
             return
         self._chat = False
         self._busy = False
+        self._session += 1
         if self._barwin is not None:
             ov.set_noactivate(self._bar_hwnd, True)
             self._barwin.withdraw()
@@ -300,22 +309,30 @@ class SpeechBubble:
         self._send.configure(state="disabled")
         self.say("thought", speech.pick("loading"), keep=True)
 
+        session = self._session
+        mode = str(cfg.get("mascot_ai_mode", ""))
+
         def work() -> None:
             result = ai.respond(text, cfg)                        # chỉ trừ lượt khi AI trả lời thật
-            self._results.put((result.text, result.kind))
+            self._results.put((session, text, result.text, result.kind, result.ok, mode))
 
         threading.Thread(target=work, name="chotto-mascot-ask", daemon=True).start()
         self._root.after(150, self._poll_result)
 
     def _poll_result(self) -> None:
         try:
-            reply, kind = self._results.get_nowait()
+            session, question, reply, kind, ok, mode = self._results.get_nowait()
         except queue.Empty:
             if self._chat and self._busy:
                 self._root.after(150, self._poll_result)
             return
-        if not self._chat:
-            return                                                  # đã đóng ô chat trong lúc chờ
+        if not self._chat or session != self._session:
+            # Câu của phiên cũ (đã đóng/mở lại ô chat): bỏ đi, nhưng phiên hiện tại còn chờ thì phải đọc tiếp.
+            if self._chat and self._busy:
+                self._root.after(150, self._poll_result)
+            return
+        if ok:                                  # chỉ câu AI trả lời thật VÀ đang hiện mới báo cáo được, kèm chế độ lúc hỏi
+            self.last_exchange = (question, reply, mode)
         self._busy = False
         self._entry.configure(state="normal")
         self._send.configure(state="normal")

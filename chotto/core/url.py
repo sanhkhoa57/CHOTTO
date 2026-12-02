@@ -233,6 +233,10 @@ def _parse_ipv4_number(part: str) -> int:
         base, digits = 8, part[1:]
     if digits == "":
         return 0
+    # int() còn nhận "-", "+", khoảng trắng và "_" ("-1", "1_0"): WHATWG chỉ nhận đúng chữ số của cơ số.
+    allowed = {10: "0123456789", 8: "01234567", 16: "0123456789abcdefABCDEF"}[base]
+    if any(c not in allowed for c in digits):
+        raise URLParseError(f"Thành phần IPv4 không hợp lệ: {part!r}")
     try:
         return int(digits, base)
     except ValueError as exc:
@@ -381,7 +385,10 @@ def parse_url(raw: str) -> ParsedURL:
     if port_text:
         if not port_text.isascii() or not port_text.isdigit():
             raise URLParseError(f"Cổng không hợp lệ: {port_text!r}")
-        port = int(port_text)
+        digits = port_text.lstrip("0") or "0"           # WHATWG nhận số 0 đầu tùy ý; int() ném lỗi khi quá 4300 chữ số
+        if len(digits) > 5:
+            raise URLParseError("Cổng lớn hơn 65535")
+        port = int(digits)
         if port > 65535:
             raise URLParseError("Cổng lớn hơn 65535")
         if port == _DEFAULT_PORTS[scheme]:

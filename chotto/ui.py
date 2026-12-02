@@ -25,6 +25,7 @@ from tkinter import font as tkfont
 from typing import TYPE_CHECKING, Any, Final
 
 from . import plain
+from .ui_text import lang, tr
 from .util import sanitize_for_display
 
 if TYPE_CHECKING:
@@ -46,8 +47,6 @@ BG: Final[str] = "#14161c"
 PANEL: Final[str] = "#1d2029"
 FG: Final[str] = "#e8eaf0"
 MUTED: Final[str] = "#8b90a0"
-DISABLED_BG: Final[str] = "#3a3e4b"
-DISABLED_FG: Final[str] = "#7a7f90"
 ADVICE_FG: Final[str] = "#d6d9e2"
 COLORS: Final[dict[str, str]] = {"WARN": "#f5a623", "HIGH": "#ff4d4f", "BLOCKED": "#ff4d4f", "SAFE": "#3ecf8e"}
 _WRAP: Final[int] = 470
@@ -141,32 +140,6 @@ def _bring_to_front(window: tk.Toplevel | tk.Tk) -> None:
             _LOG.info("Không kích hoạt được ứng dụng trên macOS")
 
 
-class FlatButton(tk.Label):
-    """Label đóng vai nút (``tk.Button`` bỏ qua màu nền trên macOS; Label không nhận Enter/Space)."""
-
-    def __init__(self, master: tk.Misc, text: str, command: Callable[[], None], bg: str, font: tuple[str, int, str],
-                 fg: str = "#101010") -> None:
-        """Tạo nút phẳng; ``command`` chỉ chạy khi nút đang bật và được bấm bằng chuột."""
-        super().__init__(master, text=text, bg=bg, fg=fg, padx=18, pady=10, font=font, cursor="hand2")
-        self._command = command
-        self._bg = bg
-        self._fg = fg
-        self._enabled = True
-        self.bind("<ButtonRelease-1>", self._on_click)
-
-    def _on_click(self, _event: tk.Event[Any]) -> None:
-        if self._enabled:
-            self._command()
-
-    def set_enabled(self, enabled: bool, text: str | None = None) -> None:
-        """Bật/tắt nút và tùy chọn đổi chữ."""
-        self._enabled = enabled
-        self.config(bg=self._bg if enabled else DISABLED_BG, fg=self._fg if enabled else DISABLED_FG,
-                    cursor="hand2" if enabled else "arrow")
-        if text is not None:
-            self.config(text=text)
-
-
 def tier_text(result: Result) -> str:
     """Mô tả tầng đã phát hiện rủi ro."""
     tier = result.tier_reached
@@ -239,6 +212,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
     from .shield import shield_view
     from .ui_shield import Shield
 
+    language = lang()
     rules = load_rules()
     ui_font, mono_font = _fonts(root)
     top = tk.Toplevel(root)
@@ -255,8 +229,8 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
             top.destroy()
 
     def view_of(item: Result, checking: bool) -> dict[str, Any]:
-        view = shield_view(item, checking, rules, "vi")
-        info = guard_of(item.level, "vi") if guard_of is not None else None          # Tk luôn tiếng Việt
+        view = shield_view(item, checking, rules, language)
+        info = guard_of(item.level, language) if guard_of is not None else None
         if info is not None:
             view["guardian"] = info
             view["actions"] = {**view["actions"], "copyText": ""}
@@ -271,7 +245,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
             return
         if time.monotonic() < unlock["at"]:
             return
-        info = guard_of(level, "vi") if guard_of is not None else None
+        info = guard_of(level, language) if guard_of is not None else None
         if info is None:
             finish(True)
             return
@@ -279,7 +253,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
             return
         from .ui_guardian import ask_pin
 
-        pin = ask_pin(top, "Nhập mã PIN giám hộ để mở liên kết này.")
+        pin = ask_pin(top, tr("pin.open", language))
         if pin is None or not top.winfo_exists():
             return
         check_pending()                              # Tầng 3 có thể xong trong lúc nhập PIN
@@ -293,7 +267,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
     shield = Shield(top, ui_font, mono_font, lambda: finish(False), proceed)
     if guard_of is not None:
         # Guardian có thể vừa bật sau khi màn hình mở: xét lại theo cấu hình hiện tại lúc bấm chép.
-        shield.copy_allowed = lambda: guard_of(state["result"].level, "vi") is None
+        shield.copy_allowed = lambda: guard_of(state["result"].level, language) is None
     shield.render(view_of(result, pending is not None), reserve=pending is not None)
 
     def check_pending() -> None:
@@ -335,7 +309,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
 
 @dataclass(frozen=True)
 class SettingsActions:
-    """Các tác vụ của cửa sổ cài đặt; mỗi hàm trả về thông báo tiếng Việt và có thể ném lỗi."""
+    """Các tác vụ của cửa sổ cài đặt; mỗi hàm trả về thông báo theo ``ui_language`` và có thể ném lỗi."""
 
     install: Callable[[], str]
     uninstall: Callable[[bool], str]          # nhận "đã kiểm đúng PIN giám hộ"
@@ -359,22 +333,23 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
 
         parent = root if isinstance(root, tk.Toplevel) else tk.Toplevel(root)
         parent.withdraw()
-        pin = ask_pin(parent, "Đang bật Bảo vệ Gia đình. Nhập mã PIN giám hộ để mở Cài đặt.")
+        pin = ask_pin(parent, tr("pin.settings"))
         if parent is not root:
             parent.destroy()
         if pin is None:
             (on_close or root.destroy)()
             return
     ui_font, _ = _fonts(root)
+    language = lang()
     working = dict(cfg)
     root.deiconify()
-    root.title("CHOTTO – Cài đặt")
+    root.title(tr("settings.title", language))
     root.configure(bg=BG)
     root.protocol("WM_DELETE_WINDOW", on_close or root.destroy)
     frame = tk.Frame(root, bg=BG, padx=24, pady=20)
     frame.pack()
     tk.Label(frame, text="CHOTTO", bg=BG, fg="#f5a623", font=(ui_font, 20, "bold")).pack(anchor="w")
-    tk.Label(frame, text="Khoan đã! Kiểm tra link Zalo trước khi mở.", bg=BG, fg=MUTED,
+    tk.Label(frame, text=tr("settings.tagline", language), bg=BG, fg=MUTED,
              font=(ui_font, 10)).pack(anchor="w", pady=(0, 12))
 
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
@@ -387,13 +362,13 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         return tk.Checkbutton(frame, text=text, variable=variable, bg=BG, fg=FG, selectcolor=PANEL,
                               activebackground=BG, activeforeground=FG, anchor="w", font=(ui_font, 10))
 
-    checkbox("Tra tuổi tên miền qua mạng (Tầng 3). Tắt = riêng tư 100%", var_tier3).pack(fill="x")
-    checkbox("Hiện lời khuyên cục bộ (AI's Advices) khi không tra được tuổi tên miền", var_advice).pack(fill="x")
-    checkbox("Kiểm tra cả link không xác định được nguồn gọi", var_unknown).pack(fill="x")
-    checkbox("Ghi nhật ký cục bộ (chỉ lưu tên miền) để thống kê", var_log).pack(fill="x")
+    checkbox(tr("set.tier3", language), var_tier3).pack(fill="x")
+    checkbox(tr("set.advice", language), var_advice).pack(fill="x")
+    checkbox(tr("set.unknown", language), var_unknown).pack(fill="x")
+    checkbox(tr("set.log", language), var_log).pack(fill="x")
     row = tk.Frame(frame, bg=BG)
     row.pack(fill="x", pady=6)
-    tk.Label(row, text="Thời gian khóa nút “vẫn mở” (giây):", bg=BG, fg=FG, font=(ui_font, 10)).pack(side="left")
+    tk.Label(row, text=tr("set.seconds", language), bg=BG, fg=FG, font=(ui_font, 10)).pack(side="left")
     tk.Spinbox(row, from_=3, to=15, width=4, textvariable=var_seconds).pack(side="left", padx=8)
 
     status = tk.Label(frame, text="", bg=BG, fg=MUTED, wraplength=_WRAP, justify="left", font=(ui_font, 10))
@@ -408,7 +383,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         try:
             seconds = max(3, min(15, int(var_seconds.get())))
         except (tk.TclError, ValueError):
-            status.config(text="Thời gian khóa phải là số nguyên từ 3 đến 15.")
+            status.config(text=tr("set.secondsBad", language))
             return
         var_seconds.set(seconds)
         # Chỉ gửi đúng các khóa cửa sổ này sửa: gửi cả bản chụp lúc mở là ghi đè Guardian Mode / nhân vật vừa đổi ở nơi khác.
@@ -425,16 +400,16 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         if guardian.needs_pin(live, validate_config({**live, **edited})):     # xét theo cấu hình HIỆN TẠI trên đĩa
             from .ui_guardian import ask_pin
 
-            if ask_pin(root, "Thay đổi này làm yếu Bảo vệ Gia đình. Nhập mã PIN giám hộ.") is None:
+            if ask_pin(root, tr("pin.weaken", language)) is None:
                 return
             verified = True
         try:
             saved = on_save(edited, verified)
         except OSError as exc:
             _LOG.exception("Không lưu được cấu hình")
-            messagebox.showerror("CHOTTO", f"Không lưu được cài đặt: {exc}", parent=root)
+            messagebox.showerror("CHOTTO", tr("set.saveFailed", language, error=exc), parent=root)
             return
-        status.config(text="Đã lưu cài đặt." if saved is not False else "Chưa lưu: cần mã PIN giám hộ, hãy bấm Lưu lại.")
+        status.config(text=tr("set.saved" if saved is not False else "set.needPin", language))
 
     def poll() -> None:
         try:
@@ -447,7 +422,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
             messagebox.showerror("CHOTTO", f"{name}: {error}", parent=root)
             status.config(text="")
         else:
-            status.config(text=message or "Xong.")
+            status.config(text=message or tr("done", language))
 
     def run_in_background(name: str, job: Callable[[], str]) -> None:
         def worker() -> None:
@@ -458,17 +433,15 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
                 results.put((name, None, exc))
 
         set_busy(True)
-        status.config(text="Đang thực hiện…")
+        status.config(text=tr("busy", language))
         threading.Thread(target=worker, name=f"chotto-settings-{name}", daemon=True).start()
         root.after(_POLL_MS, poll)
 
     def on_install() -> None:
-        run_in_background("Cài đặt", actions.install)
+        run_in_background(tr("act.install", language), actions.install)
 
     def on_uninstall() -> None:
-        if not messagebox.askyesno("CHOTTO", "Hủy đăng ký CHOTTO làm trình duyệt mặc định?\n\n"
-                                   "Sau đó bạn cần chọn lại trình duyệt mặc định trong Cài đặt của hệ thống.",
-                                   parent=root):
+        if not messagebox.askyesno("CHOTTO", tr("uninstall.confirm", language), parent=root):
             return
         from .config import load_config
 
@@ -476,28 +449,28 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         if load_config()["guardian_enabled"]:          # xét SAU hộp xác nhận; tác vụ còn tự kiểm lại lúc gỡ (trong khóa)
             from .ui_guardian import ask_pin
 
-            if ask_pin(root, "Đang bật Bảo vệ Gia đình. Nhập mã PIN giám hộ để hủy đăng ký.") is None:
+            if ask_pin(root, tr("pin.uninstall", language)) is None:
                 return
             verified = True
-        run_in_background("Hủy đăng ký", lambda: actions.uninstall(verified))
+        run_in_background(tr("act.uninstall", language), lambda: actions.uninstall(verified))
 
     def on_update() -> None:
-        run_in_background("Cập nhật danh sách đen", actions.update_blacklist)
+        run_in_background(tr("act.update", language), actions.update_blacklist)
 
     def on_export() -> None:
-        path = filedialog.asksaveasfilename(parent=root, title="Xuất nhật ký", defaultextension=".csv",
+        path = filedialog.asksaveasfilename(parent=root, title=tr("act.exportTitle", language), defaultextension=".csv",
                                             initialfile="chotto_log.csv", filetypes=[("CSV", "*.csv")])
         if path:
-            run_in_background("Xuất nhật ký", lambda: actions.export_log(path))
+            run_in_background(tr("act.exportTitle", language), lambda: actions.export_log(path))
 
     bar = tk.Frame(frame, bg=BG)
     bar.pack(fill="x", pady=(10, 0))
-    for label, command in (("Cài làm trình duyệt mặc định", on_install), ("Hủy đăng ký", on_uninstall),
-                           ("Cập nhật danh sách đen", on_update), ("Xuất nhật ký CSV", on_export)):
+    for label, command in ((tr("act.install", language), on_install), (tr("act.uninstall", language), on_uninstall),
+                           (tr("act.update", language), on_update), (tr("act.export", language), on_export)):
         button = tk.Button(bar, text=label, command=command)
         button.pack(side="left", padx=(0, 6))
         buttons.append(button)
-    save_button = tk.Button(frame, text="Lưu cài đặt", command=save)
+    save_button = tk.Button(frame, text=tr("set.save", language), command=save)
     save_button.pack(anchor="e", pady=(12, 0))
     status.pack(fill="x", pady=(8, 0))
     _set_dark_title_bar(root)

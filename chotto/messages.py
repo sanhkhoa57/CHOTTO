@@ -17,10 +17,14 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "date": "Scam list updated on {date}",
         "save_failed": "Couldn't save settings: {error}", "empty": "Paste a link first",
         "check_failed": "Chotto couldn't check this link", "not_link": "This doesn't look like a link",
-        "installed": "Done. Chotto now checks links you open from Zalo.",
-        "uninstalled": "Done. Links now open directly. Pick your default browser again in system settings.",
+        # Phần mềm không tự đặt mặc định được: người dùng còn một bước xác nhận trong cửa sổ hệ thống vừa mở.
+        "installed": ("Almost done: confirm CHOTTO as the app for web links in system settings "
+                      "(Windows: Default apps, set it for both HTTP and HTTPS). The status here turns green when it is set."),
+        "uninstalled": ("CHOTTO no longer asks to handle web links. If links still open in CHOTTO, pick your usual "
+                        "browser for web links in system settings."),
         "updated": "Added {count} entries to the scam list.",
-        "unchanged": "No new data; the current scam list is kept.",
+        "unchanged": ("The current scam list was kept (no new data, a source was unreachable, or a new list looked "
+                      "incomplete). See chotto.log for details."),
         "exported": "Exported {count} rows to {path}.",
         "cleared": "Activity log cleared.",
         "failed": "Couldn't finish: {error}", "unknown": "Unknown action",

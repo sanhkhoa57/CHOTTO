@@ -14,6 +14,7 @@
   const okIcon = '<span class="ok" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>';
   let api = null;
   let state = null;
+  const running = new Set();     // tác vụ đang chạy: không cho bấm lần hai, renderState không bật lại nút giữa chừng
   let lastCheck = null;
   let pendingSave = Promise.resolve();
   let activeReveal = null;
@@ -96,15 +97,12 @@
   // ---------- hiển thị trạng thái ----------
   function renderState(s) {
     state = s;
-    const sum = s.summary;
-    $("#sTotal").textContent = fmt(sum.total);
-    $("#sSafe").textContent = fmt(sum.safe);
-    $("#sWarned").textContent = fmt(sum.warned);
-    $("#sBlocked").textContent = fmt(sum.blocked);
-    $("#sClosed").textContent = sum.warned ? t("tile.closed", { n: fmt(sum.closed) }) : t("tile.none");
     const protectedNow = s.default_handler !== false;
     $("#guard").classList.toggle("off", !protectedNow);
     $("#guardTitle").textContent = t(protectedNow ? "guard.on" : "guard.off");
+    const status = $("#tbStatus");                               // dòng trạng thái dưới tên app ở đầu trang
+    status.className = `tb-status ${protectedNow ? "ok" : "off"}`;
+    status.textContent = protectedNow ? [t("guard.on"), s.blacklist_text].filter(Boolean).join(" · ") : t("guard.off");
     $("#guardText").textContent = protectedNow ? s.blacklist_text : t("guard.offText");
     $("#guardInstall").hidden = protectedNow;
     guardianRender(s);
@@ -112,10 +110,12 @@
     // Đã là trình mở link mặc định: báo thành công (giống bản Android) thay cho nút cài.
     $("#guardBadge").hidden = s.default_handler !== true;
     const setInstall = $("#setInstall");
-    setInstall.textContent = t(s.default_handler === true ? "act.installed" : "act.install");
-    setInstall.disabled = s.default_handler === true;
-    $("#recentShort").innerHTML = rowsHTML(s.recent.slice(0, 4));
-    $("#recentFull").innerHTML = s.settings.log_decisions ? rowsHTML(s.recent) : `<p class="empty">${esc(t("log.off"))}</p>`;
+    if (!running.has("install")) {                                 // đang cài: giữ chữ "Đang xử lý" và nút khóa
+      setInstall.textContent = t(s.default_handler === true ? "act.installed" : "act.install");
+      setInstall.disabled = s.default_handler === true;
+    }
+    const recent = s.settings.log_decisions ? rowsHTML(s.recent) : `<p class="empty">${esc(t("log.off"))}</p>`;
+    if (recent !== renderState.recent) { renderState.recent = recent; $("#recentFull").innerHTML = recent; }   // không đổi thì khỏi dựng lại DOM
     $$(".switch[data-key]").forEach((sw) => {
       const k = sw.dataset.key;
       sw.setAttribute("aria-checked", k === "unknown_caller_policy" ? s.settings[k] === "inspect" : !!s.settings[k]);
@@ -138,21 +138,65 @@
     applyTheme(s.settings.ui_theme);
     if (s.settings.ui_language !== I18N.lang) { state = s; applyLanguage(s.settings.ui_language); }
     else renderState(s);
+    tourMaybe(s);
+    prefetchBuddy();
+  }
+  // Nạp sẵn ảnh nhân vật (~1,1 MB qua cầu nối pywebview + giải mã + đọc điểm ảnh) lúc app rảnh, để mở tab Nhân vật không bị đứng hình.
+  let buddyQueued = false;
+  function prefetchBuddy() {
+    if (buddyQueued) return;
+    buddyQueued = true;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
+    setTimeout(() => idle(() => buddyLoad(), { timeout: 4000 }), 1500);
   }
 
   // ---------- điều hướng ----------
   function tab(name) {
-    $$("[data-tab]").forEach((a, i) => {
+    $$("[data-tab]").forEach((a) => {
       if (a.dataset.tab !== name) return a.removeAttribute("aria-current");
       a.setAttribute("aria-current", "page");
-      a.closest(".nav").style.setProperty("--i", i);          // viên cam trượt tới tab này
     });
     $$("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== name));
-    if (name === "check") setTimeout(() => $("#checkInput").focus(), 30);
-    if (name === "home" || name === "log" || name === "settings") refresh();
-    if (name === "settings") buddyLoad();
+    // Đang chạy tour: không kéo focus sang ô nhập link (phím Esc/mũi tên phải tới được bong bóng tour).
+    if (name === "check") setTimeout(() => { if (!document.documentElement.classList.contains("touring")) $("#checkInput").focus(); }, 30);
+    // làm mới dữ liệu SAU hiệu ứng chuyển tab (.34s): dựng lại DOM giữa lúc trang đang trượt là nguồn giật chính
+    clearTimeout(tab.refreshT);
+    if (name !== "check") tab.refreshT = setTimeout(refresh, 380);
+    if (name === "mascot") setTimeout(buddyLoad, 360);          // tô màu nhân vật nặng: đợi hiệu ứng chuyển tab xong cho khỏi giật
   }
   $$("[data-tab]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); tab(a.dataset.tab); }));
+  $$("[data-goto]").forEach((b) => b.addEventListener("click", () => { tab(b.dataset.goto); $(".main").scrollTop = 0; }));
+  // Thẻ trang web: host mở bằng trình duyệt thật (giao diện chỉ gửi tên trang, không gửi URL).
+  $$("[data-site]").forEach((b) => b.addEventListener("click", () => api && api.open_site(b.dataset.site)));
+  $("#sideCardX").addEventListener("click", () => ($("#sideCard").hidden = true));
+
+  // Menu cạnh tên app: công tắc sáng/tối và ngôn ngữ.
+  const menuBtn = $("#appMenuBtn"), menu = $("#appMenu");
+  const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute("aria-expanded", open); };
+  menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+  document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !e.target.closest(".app-id")) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+
+  // Ảnh bìa trượt: tự chuyển 6 giây một lần; dừng khi rê chuột / đang focus / ẩn trang / người dùng giảm chuyển động.
+  const hero = $("#hero"), slides = $$(".slide", hero), dots = $$("#heroDots button");
+  const SLIDE_MS = 6000;
+  let slideAt = 0, slideTimer = 0;
+  function showSlide(n) {
+    slideAt = (n + slides.length) % slides.length;
+    slides.forEach((el, i) => { el.toggleAttribute("data-on", i === slideAt); el.inert = i !== slideAt; });
+    dots.forEach((d, i) => d.setAttribute("aria-current", i === slideAt));
+  }
+  function playSlides() {
+    clearTimeout(slideTimer);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const paused = still || document.hidden || hero.matches(":hover") || hero.contains(document.activeElement);
+    hero.toggleAttribute("data-paused", paused);
+    if (!paused) slideTimer = setTimeout(() => { if (hero.offsetParent) showSlide(slideAt + 1); playSlides(); }, SLIDE_MS);
+  }
+  dots.forEach((d, i) => d.addEventListener("click", () => { showSlide(i); playSlides(); }));
+  ["pointerenter", "pointerleave", "focusin", "focusout"].forEach((ev) => hero.addEventListener(ev, () => setTimeout(playSlides, 0)));
+  document.addEventListener("visibilitychange", playSlides);
+  playSlides();
   $$("[data-win]").forEach((b) => b.addEventListener("click", () => api && api.window(b.dataset.win)));
 
   // Cửa sổ không viền: tự vẽ mép kéo giãn (độ dời tính bằng điểm ảnh vật lý, gộp theo khung hình).
@@ -278,7 +322,8 @@
     const t = e.target.closest && e.target.closest(".tip");
     if (!t || t.closest(".tile")) return;
     const left = t.getBoundingClientRect().left - 8;
-    t.style.setProperty("--tip-dx", Math.min(0, document.documentElement.clientWidth - 12 - (left + 234)) + "px");
+    const width = t.classList.contains("buddy-tipwide") ? 290 : 234;      // khớp max-width của ::after (app.html)
+    t.style.setProperty("--tip-dx", Math.min(0, document.documentElement.clientWidth - 12 - (left + width)) + "px");
   };
   document.addEventListener("mouseover", fitTip);
   document.addEventListener("focusin", fitTip);
@@ -319,36 +364,17 @@
     const { left, top, width, height } = button.getBoundingClientRect();
     const x = left + width / 2, y = top + height / 2;
     const origin = `${x}px ${y}px`;
-    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const language = button === langBtn;
-    const radius = reach + (language ? 190 : 0); // Đưa cả dải chấm ra ngoài cửa sổ.
-    const duration = 1600; // Cùng nhịp với hai công tắc trên trang chủ.
-    const easing = language ? "linear(0, .074 20%, .216125 35%, .5 50%, .783875 65%, .926 80%, 1)"
-      : "cubic-bezier(.45, 0, .25, 1)";
-    let ink = null;
-
-    if (language) langBtn.style.viewTransitionName = "chotto-language";
-    const transition = document.startViewTransition(() => {
-      apply();
-      if (!language) return;
-      ink = document.createElement("div");
-      ink.className = "appearance-ink";
-      ink.setAttribute("aria-hidden", "true");
-      ink.style.setProperty("--ink-origin", origin);
-      document.body.prepend(ink);
-    });
-    function cleanup() {
-      ink?.remove();
-      langBtn.style.removeProperty("view-transition-name");
-      activeReveal = null;
-    }
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    // Chỉ loang bằng clip-path trên ảnh chụp (GPU lo). Bản cũ 1,6 giây + vòng mực vẽ bằng biến CSS phải tô lại cả cửa sổ
+    // mỗi khung trên luồng chính, nên đổi theme/ngôn ngữ bị giật.
+    const transition = document.startViewTransition(apply);
+    const cleanup = () => { activeReveal = null; };
     activeReveal = transition;
     transition.ready.then(() => {
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${origin})`, `circle(${radius}px at ${origin})`] },
-        { duration, easing, pseudoElement: "::view-transition-new(root)" }
+        { duration: 460, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::view-transition-new(root)" }
       );
-      if (ink) ink.animate({ "--ink-radius": ["0px", `${radius}px`] }, { duration, easing });
     }).catch(() => transition.skipTransition());
     transition.finished.then(cleanup, cleanup);
     return transition.updateCallbackDone;
@@ -363,6 +389,7 @@
       await revealPreference(button, () => apply(next), event.detail > 0);
       const saved = await save({ [key]: next }, () => apply(before));
       button.removeAttribute("aria-disabled");
+      if (activeReveal) await activeReveal.finished.catch(() => {});   // dựng lại trang SAU hiệu ứng, không chen vào giữa
       if (saved && key === "ui_language") refresh();
     });
   }
@@ -371,10 +398,13 @@
 
   // ---------- nhân vật taskbar: xem trước + tô màu (chotto/web/mascot.js), lưu vào mascot_colors ----------
   // Agent nhận tín hiệu config_changed nên nhân vật trên taskbar đổi màu/ẩn hiện ngay, không cần khởi động lại.
-  const BUDDY = { P: null, px: [], cvs: [], cur: null, timer: 0, loading: false };
+  const BUDDY = { P: null, px: [], cvs: [], cur: null, timer: 0, loading: false, own: [null, null, null, null], msg: "", err: false };
   const validColors = (c) => Array.isArray(c) && c.length === 6 && c.every((x) => /^#[0-9a-f]{6}$/i.test(x));
   function buddyRender() {
     if (!BUDDY.P || !BUDDY.cur) return;
+    const key = BUDDY.cur.join();                            // tô màu cả 4 tư thế rất nặng: màu không đổi thì bỏ qua (renderState chạy mỗi lần chuyển tab)
+    if (key === BUDDY.drawn) return;
+    BUDDY.drawn = key;
     BUDDY.px.forEach((p, n) => {
       const cv = BUDDY.cvs[n], ctx = cv.getContext("2d"), out = ctx.createImageData(p.w, p.h);
       window.CHOTTO_MASCOT.recolor(p.a.data, p.m.data, out.data, BUDDY.cur, BUDDY.P);
@@ -411,6 +441,7 @@
     });
     $$("#buddyStage figcaption").forEach((f, n) => { f.textContent = t(`buddy.p${n}`); });
     buddyMark();
+    buddyOwnUI();
   }
   function buddySave(delay = 0) {                            // ô màu mẫu/Ngẫu nhiên/Đặt lại: lưu ngay; kéo bảng chọn màu: gộp 150 ms
     clearTimeout(BUDDY.timer);
@@ -435,12 +466,14 @@
     if (!colors) return;
     BUDDY.cur = colors.map((c) => c.toLowerCase());
     buddyRender(); buddyMark();
+    buddyOwnUI();
   }
-  const loadImg = (src) => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+  // giải mã ảnh ngoài luồng chính (decode) rồi mới vẽ: không chặn khung hình
+  const loadImg = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; return i.decode().then(() => i); };
   function pixels(img) {
     const c = document.createElement("canvas");
     c.width = img.width; c.height = img.height;
-    const x = c.getContext("2d");
+    const x = c.getContext("2d", { willReadFrequently: true });   // canvas CPU: getImageData không phải chờ đọc ngược từ GPU (~70 ms/lần trước đây)
     x.drawImage(img, 0, 0);
     return x.getImageData(0, 0, img.width, img.height);
   }
@@ -468,6 +501,7 @@
         return cv;
       });
       BUDDY.P = data.palette;
+      if (Array.isArray(data.custom)) BUDDY.own = data.custom;
       if (state) state.mascot_supported = data.supported !== false;
       buddyRows();
       if (state) buddySync(state);
@@ -489,6 +523,54 @@
     buddySave();
     buddyRender(); buddyMark();
   }
+  // ---------- nhân vật tự tạo: 4 ảnh tách nền (chotto/mascot/custom.py), bật bằng mascot_custom ----------
+  function buddyOwnUI() {
+    const kind = state && state.settings.mascot_custom ? "custom" : "chotto";
+    segMark("#buddyKind", kind);
+    $(".buddy-look").dataset.kind = kind;
+    $("#buddyOwn").hidden = kind !== "custom";
+    const slots = $("#buddySlots");
+    slots.innerHTML = BUDDY.own.map((src, n) => {
+      const pose = t(`buddy.p${n}`);
+      return `<figure><button type="button" class="buddy-slot${src ? " has" : ""}" data-n="${n}" aria-label="${esc(t("buddy.ownPick", { pose }))}">`
+        + (src ? `<img src="${esc(src)}" alt="">` : '<span aria-hidden="true">+</span>') + `</button><figcaption>${esc(pose)}</figcaption></figure>`;
+    }).join("");
+    $$(".buddy-slot", slots).forEach((b) => b.addEventListener("click", () => buddyPick(Number(b.dataset.n), b)));
+    const missing = BUDDY.own.filter((x) => !x).length;
+    const msg = $("#buddyOwnMsg");
+    msg.textContent = BUDDY.msg || (missing ? t("buddy.ownNeed", { n: missing }) : t("buddy.ownReady"));
+    msg.classList.toggle("err", BUDDY.err);
+    $("#buddyClear").disabled = missing === 4;
+  }
+  async function buddyPick(n, btn) {
+    if (!api || !api.mascot_custom_pick || btn.getAttribute("aria-busy") === "true") return;
+    btn.setAttribute("aria-busy", "true");
+    try {
+      const r = await api.mascot_custom_pick(n);
+      if (r && r.cancel) return;
+      BUDDY.err = !(r && r.ok);
+      BUDDY.msg = BUDDY.err ? t(`buddy.err.${(r && r.error) || "failed"}`) : "";
+      if (r && r.custom) BUDDY.own = r.custom;
+    } finally {
+      buddyOwnUI();
+    }
+  }
+  $$("#buddyKind button").forEach((b) => b.addEventListener("click", () => {
+    const on = b.dataset.v === "custom";
+    if (!state || Boolean(state.settings.mascot_custom) === on) return;
+    state.settings.mascot_custom = on;
+    BUDDY.msg = ""; BUDDY.err = false;
+    buddyOwnUI();
+    save({ mascot_custom: on }, () => { state.settings.mascot_custom = !on; buddyOwnUI(); });
+  }));
+  $("#buddyClear").addEventListener("click", async () => {
+    if (!api || !api.mascot_custom_clear) return;
+    const r = await api.mascot_custom_clear();
+    if (r && r.custom) BUDDY.own = r.custom;
+    BUDDY.msg = ""; BUDDY.err = false;
+    buddyOwnUI();
+  });
+
   // "Chọn vị trí": agent cho kéo nhân vật bằng chuột; chỉ dùng được khi nhân vật đang hiện và đã bật "cố định".
   let placing = false;
   const switchOn = (key) => { const sw = $(`.switch[data-key="${key}"]`); return !!sw && sw.getAttribute("aria-checked") === "true"; };
@@ -675,30 +757,40 @@
   }
   // ---------- tác vụ ----------
   async function runAction(name, button) {
-    if (!api) return;
+    if (!api || running.has(name)) return;
     if (name === "uninstall" && !(await ask("confirm"))) return;
     if (name === "clear_log" && !(await ask("clear"))) return;
+    if (running.has(name)) return;
+    running.add(name);
     const label = button ? button.textContent : "";
     if (button) { button.disabled = true; button.textContent = t("act.busy"); }
     try {
       const reply = await withPin(await api.action(name), (pin) => api.action(name, pin));
       if (reply.message) toast(reply.message, !reply.ok);
+    } catch (err) {
+      toast(t("saveFail"), true);
     } finally {
-      if (button) { button.disabled = false; button.textContent = label; }
-      refresh();
+      running.delete(name);
+      if (button) { button.disabled = false; button.textContent = button.dataset.i18n ? t(button.dataset.i18n) : label; }
+      refresh().catch(() => {});
       if (name === "install" || name === "uninstall") watchHandler();
     }
   }
-  // macOS hỏi xác nhận trong hộp thoại riêng (không chờ được): hỏi lại trạng thái tới khi đổi, tối đa 30 giây.
+  // Hệ điều hành hỏi xác nhận trong cửa sổ riêng (Windows: chọn cho HTTP và HTTPS; macOS: hộp thoại): hỏi lại trạng thái
+  // tới khi đổi, tối đa 90 giây. Lần hỏi lỗi vẫn tính vào hạn chót (không hỏi mãi).
   let handlerWatch = 0;
   function watchHandler() {
     clearInterval(handlerWatch);
     const before = state && state.default_handler;
-    let left = 30;
-    handlerWatch = setInterval(async () => {
-      await refresh();
-      if (--left <= 0 || (state && state.default_handler !== before)) clearInterval(handlerWatch);
+    const deadline = Date.now() + 90000;                       // hạn chót theo đồng hồ, không theo số lần hỏi xong
+    let inFlight = false;
+    const timer = setInterval(async () => {
+      if (inFlight) return;                                    // mỗi lúc chỉ một lần hỏi
+      inFlight = true;
+      try { await refresh(); } catch (err) { /* thử lại ở nhịp sau */ } finally { inFlight = false; }
+      if (Date.now() >= deadline || (state && state.default_handler !== before)) clearInterval(timer);
     }, 1000);
+    handlerWatch = timer;                                      // bộ hẹn giờ cũ chỉ tự dừng chính nó
   }
   $$("[data-action]").forEach((b) => b.addEventListener("click", () => runAction(b.dataset.action, b)));
   $("#guardInstall").addEventListener("click", (e) => runAction("install", e.currentTarget));
@@ -763,17 +855,199 @@
       { ts: now - 200000, host: "bit.ly", level: "WARN", decision: "proceed" },
     ],
   };
+  // ---------- tour hướng dẫn lần đầu: làm tối màn hình, khoét sáng đúng chỗ đang giới thiệu, bong bóng chữ bên cạnh ----------
+  // Xem xong hoặc bỏ qua thì lưu ui_tour_done (localStorage của pywebview không giữ qua lần mở sau). Menu cạnh tên app có nút xem lại.
+  // tab: tab phải bật trước khi chỉ vào (mục ở thanh bên thì tự suy ra từ data-tab; mục trên thanh trên cùng ở lại tab đang mở)
+  const TOUR = [
+    { sel: '[data-tab="home"]', key: "home" },
+    { sel: "#tbStatus", key: "status", tab: "home" },
+    { sel: "#hero", key: "hero", tab: "home" },
+    { sel: '[data-pane="home"] .zgrid', key: "learn", tab: "home" },
+    { sel: '[data-tab="check"]', key: "check" },
+    { sel: "#checkForm", key: "checkField", tab: "check" },
+    { sel: '[data-tab="log"]', key: "log" },
+    { sel: '[data-pane="log"] .list', key: "logList", tab: "log" },
+    { sel: '[data-pane="log"] [data-action="export"]', key: "logExport", tab: "log" },
+    { sel: '[data-tab="guide"]', key: "guide" },
+    { sel: '[data-pane="guide"] .guide-step', key: "guideStep", tab: "guide" },
+    { sel: '[data-tab="guardian"]', key: "guardian" },
+    { sel: "#gdGroup", key: "guardianCard", tab: "guardian" },
+    { sel: '[data-tab="mascot"]', key: "mascot" },
+    { sel: "#buddy > .opt", key: "mascotOn", tab: "mascot" },
+    { sel: "#buddyAi", key: "mascotAi", tab: "mascot" },
+    { sel: ".buddy-look", key: "mascotLook", tab: "mascot" },
+    { sel: '[data-tab="settings"]', key: "settings" },
+    { sel: "#setInstall", key: "setInstall", tab: "settings" },
+    { sel: "#seconds", key: "setWait", tab: "settings" },
+    { sel: '[data-pane="settings"] .group', key: "setPrivacy", tab: "settings" },
+    { sel: ".tb .cta", key: "update" },
+    { sel: "#appMenuBtn", key: "menu" },
+    { sel: null, key: "done" },
+  ];
+  const tourEl = { root: null, hole: null, pop: null, i: 0, last: null };
+  const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  function tourStart() {
+    setMenu(false);
+    if (!tourEl.root) {
+      const root = document.createElement("div");
+      root.className = "tour";
+      root.innerHTML = '<div class="tour-hole" aria-hidden="true"></div><div class="tour-pop" role="dialog" aria-modal="true" aria-labelledby="tourT" tabindex="-1">'
+        + '<div class="tour-bar" id="tourBar"></div><h2 id="tourT"></h2><p id="tourD"></p>'
+        + '<div class="tour-act"><button type="button" class="tour-skip" id="tourSkip"></button><span></span>'
+        + '<button type="button" class="btn btn--secondary" id="tourBack"></button><button type="button" class="btn btn--primary" id="tourNext"></button></div></div>';
+      document.body.append(root);
+      Object.assign(tourEl, { root, hole: $(".tour-hole", root), pop: $(".tour-pop", root) });
+      $("#tourSkip").addEventListener("click", () => tourEnd());
+      $("#tourBack").addEventListener("click", () => tourGo(tourEl.i - 1, -1));
+      $("#tourNext").addEventListener("click", () => (tourEl.i >= TOUR.length - 1 ? tourEnd(true) : tourGo(tourEl.i + 1, 1)));
+      // Esc đóng tour dù focus đang ở đâu (bắt ở document, trước các phần khác của trang).
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || tourEl.root.hidden || !document.documentElement.classList.contains("touring")) return;
+        if (root.contains(e.target)) return;                       // trong bong bóng: để trình nghe của root xử lý
+        e.preventDefault();
+        e.stopPropagation();
+        tourEnd();
+      }, true);
+      root.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") tourEnd();
+        else if (e.key === "ArrowRight") $("#tourNext").click();
+        else if (e.key === "ArrowLeft" && tourEl.i > 0) $("#tourBack").click();
+        else if (e.key === "Tab") {                              // giữ focus trong bong bóng
+          const f = $$("button", tourEl.pop).filter((b) => !b.hidden), a = f[0], z = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+          else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        }
+      });
+      window.addEventListener("resize", () => { if (!tourEl.root.hidden) tourPlace(); });
+    }
+    tourEl.last = document.activeElement;
+    tourEl.root.hidden = false;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tourEl.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+    document.documentElement.classList.add("touring");
+    tourGo(0, 1);
+  }
+  const paneOf = (step) => step.tab || ((/data-tab="(\w+)"/.exec(step.sel || "") || [])[1]);
+  // phần tử bị ẩn vì lý do khác ngoài "tab chưa mở" (thẻ đã đóng, cửa sổ thấp...) thì bỏ qua bước đó
+  const usable = (el) => !!el && !el.closest("[hidden]:not([data-pane])") && getComputedStyle(el).display !== "none";
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tourGo(i, dir) {
+    while (i > 0 && i < TOUR.length - 1 && TOUR[i].sel && !usable($(TOUR[i].sel))) i += dir;
+    tourEl.i = Math.max(0, Math.min(i, TOUR.length - 1));
+    const step = TOUR[tourEl.i], at = tourEl.i;
+    // giới thiệu tab nào thì BẬT tab đó; chỉ chuyển khi khác tab đang mở (khỏi chạy lại hiệu ứng trượt)
+    const want = paneOf(step), cur = $("[data-tab][aria-current]");
+    const moved = !!want && (!cur || cur.dataset.tab !== want);
+    if (moved) { tab(want); $(".main").scrollTop = 0; }
+    const n = TOUR.length - 1;
+    const bar = $("#tourBar");
+    bar.innerHTML = step.sel ? Array.from({ length: n }, (_, k) => `<i class="${k < at ? "on" : k === at ? "now" : ""}"></i>`).join("") : "";
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", step.sel ? `${at + 1} / ${n}` : "");
+    $("#tourT").textContent = t(`tour.${step.key}.t`);
+    $("#tourD").textContent = t(`tour.${step.key}.d`);
+    $("#tourSkip").textContent = t("tour.skip");
+    $("#tourSkip").hidden = !step.sel;
+    $("#tourBack").textContent = t("tour.back");
+    $("#tourBack").hidden = at === 0;
+    $("#tourNext").textContent = t(step.sel ? (at === 0 ? "tour.start" : "tour.next") : "tour.go");
+    const show = () => {
+      if (tourEl.i !== at || tourEl.root.hidden) return;
+      const target = step.sel && $(step.sel);
+      if (target && target.closest(".main")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      tourPlace();
+      tourEl.pop.style.visibility = "";
+      if (!reduced()) tourEl.pop.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.23, 1, .32, 1)" });
+      $("#tourNext").focus({ preventScroll: true });
+      // mục thanh bên vừa chọn phóng to dần: đo lại khi xong để khung ôm vừa (chỉnh vài px, không thấy khựng)
+      setTimeout(() => { if (tourEl.i === at && !tourEl.root.hidden) tourPlace(); }, 360);
+    };
+    // Khung sáng đi CÙNG LÚC với hiệu ứng chuyển tab (cùng .34s, cùng đường cong): không chờ trang trượt xong.
+    // tourPlace tự trừ đoạn dịch 8px của trang đang trượt nên đo ngay vẫn ra vị trí cuối.
+    show();
+  }
+  function tourPlace() {
+    const step = TOUR[tourEl.i], target = step.sel && $(step.sel), hole = tourEl.hole, pop = tourEl.pop;
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, gap = 14, pad = 6, edge = 12;
+    pop.classList.toggle("center", !target);
+    if (!target) {                                                   // bước cuối: bong bóng giữa màn hình, khoét về 0
+      hole.style.cssText = `left:${W / 2}px;top:${H / 2}px;width:0;height:0`;
+      pop.style.left = `${(W - pop.offsetWidth) / 2}px`; pop.style.top = `${(H - pop.offsetHeight) / 2}px`;
+      pop.dataset.side = "";
+      return;
+    }
+    const b = target.getBoundingClientRect();
+    // trang vừa chuyển đang trượt lên 8px (zRise trong zeno.css): trừ phần dịch đó để khung tới thẳng vị trí cuối
+    const pane = target.closest("[data-pane]");
+    const shift = pane ? new DOMMatrixReadOnly(getComputedStyle(pane).transform).m42 : 0;
+    const r = { left: b.left, right: b.right, top: Math.max(b.top - shift, edge), bottom: Math.min(b.bottom - shift, H - edge) };   // thẻ cao hơn màn hình: chỉ khoét phần đang thấy
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
+    hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px`;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight, cy = r.top + r.height / 2 - ph / 2, cx = r.left + r.width / 2 - pw / 2;
+    // thử lần lượt: phải, dưới, trên, trái; không chỗ nào đủ thì đè lên góc dưới-phải của mục (vẫn thấy được phần lớn mục)
+    const fits = {
+      right: r.right + pad + gap + pw <= W - edge, bottom: r.bottom + pad + gap + ph <= H - edge,
+      top: r.top - pad - gap - ph >= edge, left: r.left - pad - gap - pw >= edge,
+    };
+    let side = ["right", "bottom", "top", "left"].find((s) => fits[s]) || "inside";
+    let x, y;
+    if (side === "right") { x = r.right + pad + gap; y = cy; }
+    else if (side === "left") { x = r.left - pad - gap - pw; y = cy; }
+    else if (side === "bottom") { x = cx; y = r.bottom + pad + gap; }
+    else if (side === "top") { x = cx; y = r.top - pad - gap - ph; }
+    else { x = r.right - pw - 16; y = r.bottom - ph - 16; side = ""; }
+    x = Math.max(edge, Math.min(x, W - pw - edge));
+    y = Math.max(edge, Math.min(y, H - ph - edge));
+    pop.style.left = `${x}px`; pop.style.top = `${y}px`;
+    pop.dataset.side = side;
+    const ay = Math.max(16, Math.min(ph - 16, r.top + r.height / 2 - y)), ax = Math.max(16, Math.min(pw - 16, r.left + r.width / 2 - x));
+    // mũi nhọn chỉ đúng tâm mục được giới thiệu dù bong bóng bị đẩy vào trong màn hình; bong bóng phóng ra từ phía đó
+    pop.style.setProperty("--arrow", side === "right" || side === "left" ? `${ay}px` : `${ax}px`);
+    pop.style.setProperty("--origin", { right: `0 ${ay}px`, left: `100% ${ay}px`, bottom: `${ax}px 0`, top: `${ax}px 100%` }[side] || "50% 50%");
+  }
+  function tourEnd(toGuide = false) {
+    const root = tourEl.root;                                         // thoát nhanh hơn vào (120 ms, chỉ mờ đi)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out" }).finished.then(() => { root.hidden = true; }, () => { root.hidden = true; });
+    } else root.hidden = true;
+    document.documentElement.classList.remove("touring");
+    if (state && !state.settings.ui_tour_done) {
+      state.settings.ui_tour_done = true;
+      save({ ui_tour_done: true }, () => { if (state) state.settings.ui_tour_done = false; });   // lưu lỗi: lần mở sau vẫn hiện tour
+    }
+    if (toGuide) { tab("guide"); $(".main").scrollTop = 0; }
+    else if (tourEl.last && tourEl.last.focus) tourEl.last.focus({ preventScroll: true });
+  }
+  $("#tourBtn").addEventListener("click", tourStart);
+  let tourChecked = false;
+  function tourMaybe(s) {                                             // chỉ lần đầu mở app (ui_tour_done chưa bật); ?demo&tour để xem thử
+    if (tourChecked || !s || !s.settings) return;
+    tourChecked = true;
+    if (!s.settings.ui_tour_done && (api || location.search.includes("tour"))) {
+      setTimeout(() => {
+        tourStart();
+        const at = !api && /[?&]tour=(\d+)/.exec(location.search);       // ?demo&tour=N: mở thẳng bước N để chụp xem thử
+        if (at) tourGo(Number(at[1]), 1);
+      }, 500);
+    }
+  }
+
   function boot() {
     if (window.pywebview && window.pywebview.api && window.pywebview.api.state) {
       api = window.pywebview.api;
       refresh();
     } else if (location.search.includes("demo")) {
       state = DEMO;
+      if (/[?&]own\b/.test(location.search)) {                 // ?demo&own: xem phần nhân vật tự tạo (2 ảnh mẫu, còn thiếu 2)
+        DEMO.settings.mascot_custom = true;
+        BUDDY.own = ["../mascot/assets/web/pose_0.png", null, "../mascot/assets/web/pose_2.png", null];
+      }
       applyTheme(DEMO.settings.ui_theme);
       applyLanguage(DEMO.settings.ui_language);
+      tourMaybe(DEMO);
+      prefetchBuddy();
     }
     const start = (location.hash || "").slice(1);
-    if (["home", "check", "log", "settings"].includes(start)) tab(start);
+    if (["home", "check", "log", "guide", "guardian", "mascot", "settings"].includes(start)) tab(start);
   }
   applyLanguage("en");
   window.CHOTTO = { refresh, tab };

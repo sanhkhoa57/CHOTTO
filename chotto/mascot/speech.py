@@ -14,6 +14,7 @@ import math
 import os
 import random
 import re
+import threading
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -33,6 +34,7 @@ DEFAULT_API: Final[str] = "https://chotto.id.vn/api/mascot-chat"
 DAILY_LIMIT: Final[int] = 3                    # chế độ "Miễn phí" (máy chủ Chotto); API riêng / AI local không giới hạn
 MIN_LEN: Final[int] = 4
 MAX_LEN: Final[int] = 150
+MAX_URL_LEN: Final[int] = 500
 _SERVER_FALLBACK: Final[str] = "Hôm nay tui soi nhiều link quá nên hơi lag não"   # đầu câu FALLBACK_REPLY của api/mascot-chat.js
 
 LINES: Final[dict[str, str | tuple[str, ...]]] = {
@@ -65,13 +67,19 @@ def pick(key: str) -> str:
 
 
 # ---- bộ lọc đầu vào (khớp index.html và api/mascot-chat.js) ----
-_DOMAIN = re.compile(r"(https?://|www\.)\S+|[a-z0-9-]+\.(vn|com|top|xyz|net|org|info|click|site|online|tk|me|io|app)(?![a-z0-9])", re.I)
+_DOMAIN = re.compile(
+    r"(?:https?://|www\.)\S+|(?:^|[^a-z0-9-])(?:(?:[a-z0-9-]+\.)+(?:vn|com|net|org|info|biz|edu|gov|io|co|me|app|dev|ai|id|gg|to|ly|gl|gd|"
+    r"tv|ws|cc|icu|top|xyz|vip|shop|store|site|online|click|link|live|club|fun|pro|page|tech|cloud|space|world|today|life|news|work|support|"
+    r"asia|sbs|cfd|buzz|win|bet|zip|mov|tk|ml|ga|cf|gq|pw|su|ru|cn|us|uk|de|fr|eu|jp|kr|sg|tw|hk|in|au|ca|th|la|xn--[a-z0-9-]+)|"
+    r"(?:\d{1,3}\.){3}\d{1,3})(?![a-z0-9-])(?:[/?#]\S*)?",
+    re.I,
+)
 _KEYWORDS: Final[tuple[str, ...]] = (
     "chotto", "scam", "lừa đảo", "giả mạo", "phishing", "link", "url", "tên miền", "domain", "mã độc", "virus", "trojan", "hack",
     "mất nick", "chiếm quyền", "zalo", "messenger", "facebook", "telegram", "ngân hàng", "vietcombank", "mbbank", "techcombank",
-    "momo", "shopee", "shipper", "sinh trắc", "cài đặt", "tải về", "download", "windows", "macos", "mac", "x86", "extension",
+    "momo", "shopee", "shipper", "sinh trắc", "cài đặt", "tải về", "download", "windows", "macos", "mac", "android", "x86", "extension",
     "tiện ích", "trình duyệt", "miễn phí", "bảo mật", "chặn", "otp", "mã xác thực", "chuyển khoản", "chuyển tiền", "trúng thưởng",
-    "rút gọn", "đáng ngờ")
+    "rút gọn", "đáng ngờ", "web", "website", "trang web", "an toàn", "uy tín", "qr", "apk", "tài khoản", "mật khẩu", "công an")
 # Chặn trước khi gọi AI: việc ngoài lề, lách luật (đổi vai, bỏ qua quy tắc, đòi xem lời nhắc), nhờ làm điều xấu.
 _BLACKLIST: Final[tuple[str, ...]] = (
     "viết code", "giải bài", "dịch sang", "tóm tắt", "viết văn", "làm thơ", "kể chuyện", "sql", "python", "javascript", "bài tập",
@@ -93,15 +101,23 @@ def _has_keyword(text: str, word: str) -> bool:
 def check_input(raw: str) -> bool:
     """Câu hỏi có đủ điều kiện gửi lên máy chủ không (độ dài, chủ đề link/Chotto, không lạc đề hay lách luật)."""
     text = raw.strip()
-    if not MIN_LEN <= len(text) <= MAX_LEN:
+    if not MIN_LEN <= len(text) <= MAX_URL_LEN:
         return False
-    low = text.lower()
+    has_domain = _DOMAIN.search(text) is not None
+    # Tách URL ra trước khi kiểm độ dài chữ tự do và BLACKLIST, để link dài hoặc link có ".html"/từ khóa kỹ thuật không bị chặn nhầm.
+    plain = _DOMAIN.sub(" ", text).strip() if has_domain else text
+    if len(plain) > MAX_LEN:
+        return False
+    low = plain.lower()
     if any(_has_keyword(low, b) for b in _BLACKLIST):
         return False
-    return _DOMAIN.search(text) is not None or any(_has_keyword(low, k) for k in _KEYWORDS)
+    return has_domain or any(_has_keyword(low, k) for k in _KEYWORDS)
 
 
 # ---- hạn mức theo ngày (lưu trong thư mục dữ liệu, không phải cấu hình) ----
+_QUOTA_LOCK = threading.Lock()
+
+
 def _quota_path() -> Path:
     return data_dir() / "mascot_chat.json"
 
@@ -121,10 +137,11 @@ def quota_left() -> int:
 
 def quota_use() -> None:
     """Ghi nhận một lượt hỏi (lỗi ghi đĩa chỉ ghi log)."""
-    try:
-        _quota_path().write_text(json.dumps({"d": date.today().isoformat(), "n": _quota_used() + 1}), "utf-8")
-    except OSError:
-        _LOG.warning("Không ghi được hạn mức hỏi đáp của nhân vật", exc_info=True)
+    with _QUOTA_LOCK:                                   # hai câu trả lời về cùng lúc không được nuốt mất một lượt
+        try:
+            _quota_path().write_text(json.dumps({"d": date.today().isoformat(), "n": _quota_used() + 1}), "utf-8")
+        except OSError:
+            _LOG.warning("Không ghi được hạn mức hỏi đáp của nhân vật", exc_info=True)
 
 
 def ask_server(message: str, timeout: float = 20.0) -> tuple[str, Kind, bool]:

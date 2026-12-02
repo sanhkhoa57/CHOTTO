@@ -32,6 +32,7 @@
     link:"Phòng chat không cho gửi link hay tên miền.",
     reserved_name:"Tên này dành cho quản trị. Hãy chọn tên khác.",
     invalid_message:"Tin nhắn không có nội dung hợp lệ.",
+    profanity:"Tin nhắn hoặc tên có từ ngữ thô tục. Hãy viết lại lịch sự hơn.",
     daily_limit:"Mạng của bạn đã hết lượt gửi hôm nay."
   };
 
@@ -45,6 +46,7 @@
     for (const { id, author, name: nickname, text } of messages) {
       const row = document.createElement("article");
       row.className = author === me ? "chat-message mine" : "chat-message";
+      row.dataset.id = id;
       const meta = document.createElement("div");
       meta.className = "chat-meta";
       const label = document.createElement("strong");
@@ -58,6 +60,15 @@
       body.className = "chat-body";
       body.textContent = text;
       meta.append(label,time);
+      if (author !== me) {
+        const flag = document.createElement("button");
+        flag.type = "button";
+        flag.className = "chat-report";
+        flag.textContent = "Báo cáo";
+        flag.title = "Báo cáo tin nhắn xấu, lừa đảo hoặc xúc phạm";
+        flag.addEventListener("click", () => reportMessage(id, row, flag));
+        meta.append(flag);
+      }
       row.append(meta,body);
       rows.append(row);
       after = id;
@@ -68,6 +79,27 @@
     if (atBottom) log.scrollTop = log.scrollHeight;
     else if (expandedHeight > log.scrollHeight) log.scrollTop -= expandedHeight-log.scrollHeight;
     empty.hidden = log.childElementCount > 0;
+  }
+
+  // Several reports from different networks hide the message; it then waits in a list for the moderator.
+  async function reportMessage(id, row, flag) {
+    if (flag.disabled || !window.confirm("Báo cáo tin nhắn này là xấu, lừa đảo hoặc xúc phạm?")) return;
+    flag.disabled = true;
+    try {
+      const response = await fetch(endpoint, {
+        method:"POST", headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify({ report:id }), signal:AbortSignal.timeout(7500)
+      });
+      if (response.status === 429) { notice.textContent = "Bạn đã báo cáo nhiều lần hôm nay."; flag.disabled = false; return; }
+      if (!response.ok) throw new Error("Report failed");
+      const { reported, hidden } = await response.json();
+      flag.textContent = reported ? "Đã báo cáo" : "Tin đã bị gỡ";
+      if (hidden || !reported) row.remove();
+      empty.hidden = log.childElementCount > 0;
+    } catch {
+      flag.disabled = false;
+      notice.textContent = "Chưa gửi được báo cáo. Thử lại sau.";
+    }
   }
 
   function schedule(delay) {
@@ -97,6 +129,11 @@
         if (!response.ok) throw new Error("Chat unavailable");
         await identified;
         append(data.messages);
+        // Tin bị ẩn (đủ lượt báo cáo hoặc quản trị gỡ) mà mình đã tải trước đó: gỡ khỏi màn hình.
+        for (const id of Array.isArray(data.hidden) ? data.hidden : []) {
+          for (const row of log.querySelectorAll("article[data-id]")) if (row.dataset.id === id) row.remove();
+        }
+        empty.hidden = log.childElementCount > 0;
         if (!after) after = "0-0";
         connected = true;
         failures = 0;

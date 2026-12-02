@@ -17,10 +17,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from ..config import MASCOT_DEFAULT_COLORS, MASCOT_FPS_RANGE, config_stamp, data_dir, load_config
-from ..platforms import any_process_running, is_default_handler
+from ..platforms import any_process_running, is_default_handler, open_in_real_browser
 from ..platforms import overlay as ov
 from ..util import clamp as _clamp
-from . import qr, speech
+from . import custom, qr, speech
 from .brain import POSE_INDEX, WARNING_LEVELS, Frame, MascotBrain
 from .bubble import SpeechBubble
 from .panel import ActionPanel, Button
@@ -133,6 +133,24 @@ def place_flag_set() -> bool:
 _DUST_RGBA: Final[tuple[int, int, int, int]] = (216, 210, 200, 255)
 _MENU: Final[dict[str, tuple[str, str]]] = {"en": ("Open Chotto", "Hide character"),
                                             "vi": ("Mở CHOTTO", "Ẩn nhân vật")}   # hai mục còn lại lấy chữ ở ``qr.TEXT``
+_REPORT_LABEL: Final[dict[str, str]] = {"en": "Report last AI answer…", "vi": "Báo cáo câu trả lời AI…"}
+_REPORT_COPIED: Final[dict[str, str]] = {
+    "en": "I copied the question and my answer. Paste them into the report page if you want to send them.",
+    "vi": "Tui đã chép câu hỏi và câu trả lời. Muốn gửi thì dán vào trang báo cáo nha."}
+_REPORT_URL: Final[str] = "https://github.com/sanhkhoa57/CHOTTO/issues/new"
+
+
+def report_text(question: str, answer: str, mode: str) -> str:
+    """Nội dung báo cáo câu trả lời AI, chỉ chép vào clipboard: người dùng tự dán vào trang báo cáo nếu muốn gửi."""
+    return (f"AI mode: {mode}\n\nQuestion:\n{question[:600]}\n\nAnswer:\n{answer[:900]}\n\n"
+            "What is wrong with this answer? / Câu trả lời sai hoặc không phù hợp ở đâu?\n")
+
+
+def report_url() -> str:
+    """Trang báo cáo câu trả lời AI (chính sách Store 11.16). URL KHÔNG chứa đoạn chat: không gửi gì khi chưa được đồng ý."""
+    from urllib.parse import urlencode
+
+    return _REPORT_URL + "?" + urlencode({"title": "[AI report] Inappropriate mascot answer", "labels": "ai-report"})
 _GREET_GAP: Final[float] = 30.0                 # giây tối thiểu giữa hai lời chào
 _IDLE_RANGE: Final[tuple[float, float]] = (480.0, 900.0)   # giây giữa hai lần nhân vật tự nói khi rảnh
 
@@ -293,6 +311,9 @@ class TaskbarMascot:
         self._pinned = bool(cfg["mascot_pinned"])
         self._pos = float(cfg["mascot_pos"])
         colors = normalize_colors(cfg["mascot_colors"])
+        made = custom.stamp() if cfg["mascot_custom"] else None
+        if made is not None:
+            colors = ("custom", *made)                            # nhân vật tự tạo: khóa theo dấu thay đổi của 4 ảnh, không tô màu
         if colors != self._colors or self._poses is None:
             self._colors = colors
             self._render_async(colors)
@@ -332,11 +353,15 @@ class TaskbarMascot:
         first = POSE_INDEX[self._brain.state] if self._brain is not None else 0
 
         def work() -> None:
+            made = custom.load_poses() if colors[0] == "custom" else None
             for n in [first] + [p for p in range(POSES) if p != first]:
                 if self._rendering != colors:
                     return                                # đã có bộ màu mới hơn
                 try:
-                    image = recolored_pose(colors, n)
+                    if colors[0] == "custom":
+                        image = made[n] if made is not None else source_poses()[n][0]
+                    else:
+                        image = recolored_pose(colors, n)
                 except Exception:  # noqa: BLE001 - lỗi tô màu: dùng màu gốc
                     _LOG.exception("Không tô màu được nhân vật, dùng màu gốc")
                     image = source_poses()[n][0]
@@ -494,12 +519,28 @@ class TaskbarMascot:
         if ov.QR_SUPPORTED:
             menu.add_command(label=words["scan"], command=lambda: self._safe(self._start_scan))
         menu.add_command(label=words["ask"], command=lambda: self._safe(self._open_chat))
+        exchange = self._bubble.last_exchange if self._bubble is not None else None
+        if exchange is not None:
+            menu.add_command(label=_REPORT_LABEL.get(self._lang, _REPORT_LABEL["en"]),
+                             command=lambda: self._safe(lambda: self._report_answer(exchange)))
         menu.add_command(label=open_label, command=lambda: self._safe(self._open_app))
         menu.add_command(label=hide_label, command=lambda: self._safe(self._hide_by_user))
         try:
             menu.tk_popup(x, y)
         finally:
             menu.grab_release()
+
+    def _report_answer(self, exchange: tuple[str, str, str]) -> None:
+        """Mở trang báo cáo câu trả lời AI trên trình duyệt thật (luồng nền: mở trình duyệt có thể chậm)."""
+        cfg = load_config()
+        window = self._window
+        if window is not None:
+            window.clipboard_clear()
+            window.clipboard_append(report_text(*exchange))
+        if self._bubble is not None:
+            self._bubble.say("normal", _REPORT_COPIED.get(self._lang, _REPORT_COPIED["en"]))
+        threading.Thread(target=open_in_real_browser, args=(report_url(), cfg), name="chotto-ai-report",
+                         daemon=True).start()
 
     # ---- lời thoại + hỏi đáp (chotto/mascot/bubble.py) ----
     def _chatting(self) -> bool:
@@ -710,7 +751,10 @@ class TaskbarMascot:
         scale = self._scale * (_STOP_MUL if stop else 1.0) * k
         size = (max(1, round(src.width * scale)), max(1, round(src.height * scale)))
         sized = src.resize(size, PILImage.Resampling.LANCZOS)                 # KHÔNG làm nét thêm: ảnh gốc có chấm nhiễu, làm nét thì thành chấm trắng
-        framed, pad = outline_sprite(sized, _OUTLINE_PX * self._scale / _BASE_SCALE * k, body_seed(pose, size))
+        if self._colors[0] == "custom":                    # nhân vật tự tạo: giữ nguyên ảnh người dùng, KHÔNG vẽ viền (viền theo alpha bị lỗi)
+            framed, pad = sized, 0
+        else:
+            framed, pad = outline_sprite(sized, _OUTLINE_PX * self._scale / _BASE_SCALE * k, body_seed(pose, size))
         entry = (framed.convert("RGBa"), pad, k)
         self._cache[pose] = entry
         return entry

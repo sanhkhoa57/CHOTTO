@@ -83,12 +83,14 @@ class Config(TypedDict):
     auto_update: bool
     ui_language: UILanguage
     ui_theme: Literal["light", "dark"]
+    ui_tour_done: bool
     guardian_enabled: bool
     guardian_warn_policy: Literal["pin", "lock"]
     guardian_contact: str
     mascot_enabled: bool
     mascot_startup: MascotStartup
     mascot_colors: list[str]
+    mascot_custom: bool
     mascot_pinned: bool
     mascot_pos: float
     mascot_fps: int
@@ -117,14 +119,16 @@ DEFAULTS: Final[Config] = {
     "browser_bundle_id": "",        # macOS
     "agent_enabled": True,          # Chạy nền thường trú (mở link nhanh); tắt = mỗi link một tiến trình như bản 1.0
     "auto_update": True,            # Agent tự cập nhật danh sách đen mỗi ngày (tải tăng dần theo ETag)
-    "ui_language": "en",            # Ngôn ngữ giao diện HTML: "en" | "vi" (giao diện Tk dự phòng luôn tiếng Việt)
+    "ui_language": "en",            # Ngôn ngữ giao diện (HTML và Tk dự phòng): "en" | "vi"
     "ui_theme": "light",
+    "ui_tour_done": False,          # Đã xem (hoặc bỏ qua) tour hướng dẫn lần đầu của cửa sổ ứng dụng
     "guardian_enabled": False,      # Bảo vệ Gia đình. PIN và mã khôi phục KHÔNG nằm ở đây (xem chotto/guardian.py)
     "guardian_warn_policy": "pin",  # Link mức WARN khi đang giám hộ: "pin" (mở bằng PIN) | "lock" (khóa hẳn)
     "guardian_contact": "",         # Tên / SĐT người thân, hiện trên màn hình khóa
     "mascot_enabled": False,        # Nhân vật đồng hành trên thanh taskbar (Windows); người dùng tự bật
     "mascot_startup": "login",      # Khi nào nhân vật hiện: "login" (cùng agent) | "zalo" (khi Zalo mở)
     "mascot_colors": list(MASCOT_DEFAULT_COLORS),
+    "mascot_custom": False,         # Dùng nhân vật tự tạo (4 ảnh trong data_dir()/mascot_custom; thiếu ảnh thì vẫn là Chotto)
     "mascot_pinned": False,         # Cố định nhân vật tại một chỗ (không chạy qua lại)
     "mascot_pos": 0.85,             # Vị trí cố định: tỉ lệ 0 (trái) .. 1 (phải) trên chiều ngang màn hình
     "mascot_fps": 60,               # Khung hình/giây của nhân vật, 10..240 (cao hơn = mượt hơn nhưng tốn CPU hơn)
@@ -141,9 +145,9 @@ _MAX_CONTACT: Final[int] = 80
 
 # Các khóa người dùng được xem và sửa từ cửa sổ ứng dụng / cài đặt (các khóa khác như trình duyệt đã lưu thì không).
 SETTINGS_KEYS: Final[tuple[str, ...]] = (
-    "tier3_enabled", "ai_advice", "log_decisions", "unknown_caller_policy", "friction_seconds", "ui_language", "ui_theme",
+    "tier3_enabled", "ai_advice", "log_decisions", "unknown_caller_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
     "guardian_enabled", "guardian_warn_policy", "guardian_contact",
-    "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
+    "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_custom", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
     "mascot_ai_mode", "mascot_byok_provider", "mascot_byok_base_url", "mascot_byok_model", "mascot_local_model",
 )
 
@@ -193,6 +197,11 @@ def resource_path(*parts: str) -> Path:
 _BESIDE: list[Path | None] = []
 
 
+def in_msix_package() -> bool:
+    """Exe nằm trong thư mục gói MSIX (``...\\WindowsApps\\...``)."""
+    return bool(getattr(sys, "frozen", False)) and "\\windowsapps\\" in str(Path(sys.executable).resolve()).lower()
+
+
 def _beside_app_dir() -> Path | None:
     """Bản cài Windows (PyInstaller): ``<thư mục CHOTTO>\\data`` cạnh ``CHOTTO.exe``, để xóa thư mục app (hay gỡ cài
     đặt) là mất sạch dữ liệu, cài lại không còn gì. Thư mục cài không ghi được (vd. Program Files) thì ``None``
@@ -200,18 +209,50 @@ def _beside_app_dir() -> Path | None:
     (dọn dữ liệu Mac ở ``chotto.platforms.selfclean``)."""
     if not _BESIDE:
         found: Path | None = None
-        if sys.platform == "win32" and getattr(sys, "frozen", False):
-            candidate = Path(sys.executable).resolve().parent / "data"
+        candidate = Path(sys.executable).resolve().parent / "data"
+        # MSIX: thư mục cài (WindowsApps) chỉ đọc; %APPDATA% được gói chuyển hướng riêng, gỡ app là xóa sạch.
+        if sys.platform == "win32" and getattr(sys, "frozen", False) and not in_msix_package():
             try:
                 candidate.mkdir(parents=True, exist_ok=True)
-                probe = candidate / ".write-test"
+                # Tên riêng theo tiến trình: launcher/agent/ui-host thử cùng lúc mà dùng chung một file thì một bên
+                # xóa mất file của bên kia, rơi về %APPDATA% và đọc nhầm kho dữ liệu khác (Guardian thành "tắt").
+                probe = candidate / f".write-test-{os.getpid()}"
                 probe.write_bytes(b"")
-                probe.unlink()
+                probe.unlink(missing_ok=True)
                 found = candidate
             except OSError:
                 found = None
         _BESIDE.append(found)
     return _BESIDE[0]
+
+
+_PACKAGE_STATE: list[Path | None] = []
+
+
+def _package_local_state() -> Path | None:
+    """MSIX: ``%LOCALAPPDATA%\\Packages\\<PackageFamilyName>\\LocalState\\CHOTTO`` (riêng của gói, gỡ là xóa).
+
+    Không dùng ``%APPDATA%\\CHOTTO``: từ Windows 10 1903, file CÓ SẴN ở đó (bản Inno cài trước) được gói đọc/ghi thẳng,
+    hai bản dùng chung dữ liệu và gỡ gói vẫn để sót lại.
+    """
+    if not _PACKAGE_STATE:
+        found: Path | None = None
+        if sys.platform == "win32" and in_msix_package():
+            import ctypes
+            from ctypes import wintypes
+
+            try:
+                get = ctypes.windll.kernel32.GetCurrentPackageFamilyName
+                length = wintypes.UINT(0)
+                get(ctypes.byref(length), None)
+                buffer = ctypes.create_unicode_buffer(max(length.value, 1))
+                local = os.environ.get("LOCALAPPDATA")
+                if length.value and get(ctypes.byref(length), buffer) == 0 and buffer.value and local:
+                    found = Path(local) / "Packages" / buffer.value / "LocalState" / "CHOTTO"
+            except (AttributeError, OSError):
+                found = None
+        _PACKAGE_STATE.append(found)
+    return _PACKAGE_STATE[0]
 
 
 def data_dir() -> Path:
@@ -221,11 +262,12 @@ def data_dir() -> Path:
     dữ liệu thật của người dùng trên Windows/macOS).
     """
     override = os.environ.get("CHOTTO_DATA_DIR")
-    beside = _beside_app_dir()
-    if override:
+    if override:                                   # trước khi dò thư mục cạnh app (dò là tạo thư mục data/)
         directory = Path(override)
-    elif beside is not None:
+    elif (beside := _beside_app_dir()) is not None:
         directory = beside
+    elif (package := _package_local_state()) is not None:
+        directory = package
     elif sys.platform == "win32":
         directory = Path(os.environ.get("APPDATA") or Path.home()) / "CHOTTO"
     elif sys.platform == "darwin":
