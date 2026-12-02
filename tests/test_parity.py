@@ -53,7 +53,8 @@ class SharedVectorsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.payload = json.loads(VECTORS.read_text("utf-8"))
-        cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=True)
+        # Tiện ích trình duyệt/Android chưa có model ML: vector chung chỉ so phần luật.
+        cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=True, ml_enabled=False)
         cls.engine = Engine(cfg, rules=load_rules())
 
     @classmethod

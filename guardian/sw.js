@@ -1,5 +1,5 @@
 // Sinh bởi tools/build_guardian_page.py. Chỉ để trang người giám hộ mở được khi mất mạng; không chạm vào localStorage.
-const CACHE = "chotto-guardian-9x29Z48hEuR8";
+const CACHE = "chotto-guardian-v3sF4hXcfEVn";
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(new Request('./', {cache: 'reload'}))).then(() => self.skipWaiting()));
 });

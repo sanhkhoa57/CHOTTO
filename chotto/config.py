@@ -55,6 +55,10 @@ class Config(TypedDict):
     agent_enabled: bool
     auto_update: bool
     ui_language: UILanguage
+    ml_enabled: bool
+    ml_points_strong: int
+    ml_points_moderate: int
+    ml_platform_rule: bool
 
 
 DEFAULTS: Final[Config] = {
@@ -74,10 +78,17 @@ DEFAULTS: Final[Config] = {
     "agent_enabled": True,          # Chạy nền thường trú (mở link nhanh); tắt = mỗi link một tiến trình như bản 1.0
     "auto_update": True,            # Agent tự cập nhật danh sách đen mỗi ngày (tải tăng dần theo ETag)
     "ui_language": "en",            # Ngôn ngữ giao diện HTML: "en" | "vi" (giao diện Tk dự phòng luôn tiếng Việt)
+    "ml_enabled": True,             # Bước 2: model ML offline (cần extra "ml" + file model; thiếu thì tự bỏ qua)
+    "ml_points_strong": 45,         # Điểm cộng khi model vượt ngưỡng FPR 0,1% (một mình đủ WARN, thêm 1 dấu hiệu là HIGH)
+    "ml_points_moderate": 20,       # Điểm cộng khi model vượt ngưỡng FPR 1%
+    "ml_platform_rule": True,       # Luật trang tự dựng trên nền tảng uy tín (sites.google.com, forms...)
 }
 
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
-_INT_RANGES: Final[dict[str, tuple[int, int]]] = {"friction_seconds": (3, 15), "log_retention_days": (1, 3650)}
+_INT_RANGES: Final[dict[str, tuple[int, int]]] = {
+    "friction_seconds": (3, 15), "log_retention_days": (1, 3650),
+    "ml_points_strong": (0, 100), "ml_points_moderate": (0, 100),
+}
 _FLOAT_RANGES: Final[dict[str, tuple[float, float]]] = {"tier3_timeout": (0.5, 3.0), "cache_ttl_hours": (24.0, 72.0)}
 _EXTRA_FRICTION: Final[dict[str, int]] = {"WARN": 0, "HIGH": 3, "BLOCKED": 5}
 

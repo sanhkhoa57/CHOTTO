@@ -77,6 +77,7 @@ _SINGLE_HEADLINES: Final[dict[str, dict[str, str]]] = {
         "lure": "Có lời hối thúc, dọa dẫm",
         "idn": "Có ký tự lạ dễ nhầm với chữ thường",
         "age": "Tên miền vừa mới đăng ký",
+        "platform_abuse": "Trang tự dựng giả danh trên nền tảng uy tín",
     },
     "en": {
         "blacklist": "This page is on a scam list",
@@ -94,6 +95,7 @@ _SINGLE_HEADLINES: Final[dict[str, dict[str, str]]] = {
         "lure": "Uses pressure and scare words",
         "idn": "Has odd characters that pass for plain letters",
         "age": "The domain was only just registered",
+        "platform_abuse": "A self-made fake page on a trusted platform",
     },
 }
 
@@ -138,6 +140,9 @@ _DETAILS_VI: Final[dict[str, dict[str, str]]] = {
     "raw_ip": {"icon": "server", "text": "Dùng dãy số thay cho tên trang"},
     "age": {"icon": "clock", "text": "Tên miền mới đăng ký {0} ngày trước", "pattern": "(\\d+) ngày",
             "fallback": "Tên miền mới đăng ký gần đây"},
+    "ml": {"icon": "alert", "text": "Giống các link lừa đảo đã biết"},
+    "platform_abuse": {"icon": "server", "text": "Trang tự dựng trên {0}, giả danh hoặc hối thúc", "pattern": "trên (\\S+)",
+                       "fallback": "Trang tự dựng trên nền tảng miễn phí, giả danh hoặc hối thúc"},
 }
 _DETAILS_EN: Final[dict[str, dict[str, str]]] = {
     "blacklist": {"icon": "shield", "text": "Many people reported this page as a scam"},
@@ -163,6 +168,10 @@ _DETAILS_EN: Final[dict[str, dict[str, str]]] = {
     "raw_ip": {"icon": "server", "text": "Uses a string of numbers, not a site name"},
     "age": {"icon": "clock", "text": "Domain registered only {0} day(s) ago", "pattern": "(\\d+) ngày",
             "fallback": "Domain registered very recently"},
+    "ml": {"icon": "alert", "text": "Looks like known scam links"},
+    "platform_abuse": {"icon": "server", "text": "A self-made page on {0} posing as a brand or rushing you",
+                       "pattern": "trên (\\S+)",
+                       "fallback": "A self-made page on a free platform posing as a brand or rushing you"},
 }
 DETAILS: Final[dict[str, dict[str, dict[str, str]]]] = {"vi": _DETAILS_VI, "en": _DETAILS_EN}
 
