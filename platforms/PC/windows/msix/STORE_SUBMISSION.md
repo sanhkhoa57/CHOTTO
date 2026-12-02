@@ -10,7 +10,7 @@
 2. **Chạy Windows App Certification Kit** trên máy (cần cài gói thử: dựng thêm `--sign`, tin cậy chứng chỉ bằng PowerShell Admin
    theo lệnh script in ra, cài .msix, rồi mở *Windows App Cert Kit* > Validate Store App).
 3. **Privacy policy URL:** `https://chotto.id.vn/privacy` (triển khai lại Vercel trước).
-4. **Support contact:** một địa chỉ email hỗ trợ (chưa có trong repo; thêm luôn vào `privacy.html` mục Liên hệ).
+4. **Support contact:** `chotto.support@gmail.com` (đã thêm vào `privacy.html` mục Liên hệ).
 5. **Age rating (IARC):** trả lời *có* cho "người dùng tương tác/chia sẻ nội dung" (AI chat, phòng chat cộng đồng trên web).
 6. **Khai báo AI tạo sinh (11.16):** đánh dấu "uses live generative AI" trong Partner Center, mô tả có câu disclose (bản nháp dưới).
 7. **Restricted capability `runFullTrust`:** dán đoạn giải thích bên dưới.
