@@ -30,6 +30,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.chotto.app.ui.theme.Bg
+import vn.chotto.app.ui.theme.Z
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import vn.chotto.app.ui.theme.CHOTTOTheme
 
 class MainActivity : ComponentActivity() {
@@ -69,7 +73,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             CHOTTOTheme {
                 CompositionLocalProvider(LocalLang provides lang) {
-                    Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    val home = !checking && current == null
+                    // Trang app (skin Zeno): thanh trạng thái trắng như đầu trang, thanh điều hướng hệ thống xám như thanh tab đáy.
+                    Box(
+                        Modifier.fillMaxSize()
+                            .drawBehind {
+                                if (home) {
+                                    drawRect(Z.Pane)
+                                    drawRect(Z.Bg, topLeft = Offset(0f, size.height / 2), size = Size(size.width, size.height / 2))
+                                } else drawRect(Bg)
+                            }
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                    ) {
                         val result = current
                         when {
                             checking -> CheckingScreen()

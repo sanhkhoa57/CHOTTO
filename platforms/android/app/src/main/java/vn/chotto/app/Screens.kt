@@ -4,11 +4,17 @@ import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,6 +23,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,8 +56,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,7 +89,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -84,6 +102,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.chotto.app.ui.theme.Accent
@@ -105,6 +124,8 @@ import vn.chotto.app.ui.theme.HighSolid
 import vn.chotto.app.ui.theme.WarnOn
 import vn.chotto.app.ui.theme.WarnSolid
 import vn.chotto.app.ui.theme.Bg
+import vn.chotto.app.ui.theme.Inter
+import vn.chotto.app.ui.theme.Z
 
 /** Ngôn ngữ giao diện: "en" | "vi". */
 val LocalLang = compositionLocalOf { "en" }
@@ -138,14 +159,18 @@ fun CheckingScreen() {
     }
 }
 
-// ---- Cửa sổ ứng dụng (y như chotto/web/app.html) --------------------------------------------------
+// ---- Cửa sổ ứng dụng: skin "Zeno" của Desktop (chotto/web/app.html + zeno.css), chỉnh cho điện thoại ----------------
+// Desktop: thanh bên trái + đầu trang + nội dung. Điện thoại: đầu trang giữ nguyên, thanh bên thành thanh chữ ở đáy.
 
-private enum class Tab(val icon: String, val vi: String, val en: String) {
-    HOME(Icons.NAV_HOME, "Tổng quan", "Overview"),
-    CHECK(Icons.NAV_CHECK, "Kiểm tra link", "Check a link"),
-    LOG(Icons.NAV_LOG, "Nhật ký", "Activity"),
-    SETTINGS(Icons.NAV_SETTINGS, "Cài đặt", "Settings"),
+private enum class Tab(val vi: String, val en: String) {
+    HOME("Tổng quan", "Overview"),
+    CHECK("Kiểm tra link", "Check"),
+    LOG("Nhật ký", "Activity"),
+    SETTINGS("Cài đặt", "Settings"),
 }
+
+private const val SITE_HOME = "https://chotto.id.vn/"
+private const val SITE_COMMUNITY = "https://chotto.id.vn/community/"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -159,160 +184,261 @@ fun HomeApp(
 ) {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var logVersion by remember { mutableIntStateOf(0) }       // tăng khi xóa nhật ký: các tab đọc lại
-    Box(Modifier.fillMaxSize().appBackground()) {
-        Column(Modifier.fillMaxSize()) {
-            // Thanh trên cùng như cửa sổ Desktop: logo trên ô trắng + "Chotto"
-            Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(Color.White)) {
-                    Image(
-                        painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null,
-                        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().scale(1.5f),
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text("Chotto", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.16).sp)
-            }
-            Box(Modifier.weight(1f)) {
-                when (tab) {
-                    Tab.HOME -> HomeTab(isDefault, logDb, shield, logVersion)
-                    Tab.CHECK -> CheckTab(shield)
-                    Tab.LOG -> LogTab(logDb, settings, logVersion, onShareCsv) { logVersion++ }
-                    Tab.SETTINGS -> SettingsTab(shield, settings, isDefault, onLanguage)
-                }
-            }
+    var listVersion by remember { mutableIntStateOf(0) }      // tăng khi cập nhật danh sách: dòng trạng thái đọc lại
+    var updating by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf("") }
+    val downloading = tr("Đang tải…", "Downloading…")
+    val okText = tr("Đã cập nhật: %s mục", "Updated: %s entries")
+    val same = tr("Không có dữ liệu mới (giữ nguyên danh sách).", "No new data (list unchanged).")
+    val update = {
+        if (!updating) {
+            updating = true
+            updateStatus = downloading
+            Thread {
+                val n = runCatching { shield.updateBlacklist() }.getOrDefault(0)
+                updateStatus = if (n > 0) okText.format("%,d".format(n).replace(',', '.')) else same
+                updating = false
+                listVersion++
+            }.start()
         }
-        if (!WindowInsets.isImeVisible) FloatingNav(
-            Tab.entries.map { it.icon to tr(it.vi, it.en) }, tab.ordinal,
-            Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        ) { tab = Tab.entries[it] }
+    }
+    ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = Inter)) {
+        Column(Modifier.fillMaxSize().background(Z.Pane)) {
+            TopBar(isDefault, blacklistText(shield, listVersion), updating, update)
+            Box(Modifier.weight(1f)) {
+                AnimatedContent(
+                    tab,
+                    transitionSpec = {
+                        // Chuyển tab: cả trang trượt lên 8dp + hiện dần .34s (zRise của zeno.css).
+                        (fadeIn(tween(340, easing = ZenoEase)) + slideInVertically(tween(340, easing = ZenoEase)) { it / 60 }) togetherWith
+                            fadeOut(tween(120))
+                    },
+                    label = "tab",
+                ) { t ->
+                    when (t) {
+                        Tab.HOME -> HomeTab(isDefault, shield) { tab = it }
+                        Tab.CHECK -> CheckTab(shield)
+                        Tab.LOG -> LogTab(logDb, settings, logVersion, onShareCsv) { logVersion++ }
+                        Tab.SETTINGS -> SettingsTab(settings, isDefault, updating, updateStatus.ifEmpty { blacklistText(shield, listVersion) }, update, onLanguage)
+                    }
+                }
+            }
+            if (!WindowInsets.isImeVisible) BottomTabs(Tab.entries.map { tr(it.vi, it.en) }, tab.ordinal) { tab = Tab.entries[it] }
+        }
     }
 }
 
-/** Trang cuộn của một tab: lề 22, chừa chỗ cho thanh điều hướng nổi. */
+private val ZenoEase = CubicBezierEasing(.22f, 1f, .36f, 1f)
+
+/** Đầu trang `.tb`: ô logo trắng + "Chotto" + dòng trạng thái, nút đặc "Cập nhật" bên phải. */
+@Composable
+private fun TopBar(on: Boolean, listText: String, updating: Boolean, onUpdate: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Z.Pane).padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(CardShape).background(Color.White).border(BorderStroke(1.dp, Z.Line), CardShape)) {
+            Image(
+                painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().scale(1.5f),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Chotto", color = Z.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (on) {
+                Text(
+                    tr("Đang được bảo vệ", "Protected") + " · " + listText, color = Z.Ink2, fontSize = 12.5.sp, lineHeight = 16.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                )
+            } else {
+                // Chưa bảo vệ: chữ vàng đồng, font có chân (Newsreader trên Desktop; điện thoại dùng serif của máy).
+                Text(
+                    tr("Chưa bảo vệ", "Not protecting yet"), color = Z.Caution, fontSize = 15.sp, fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.height(38.dp).clip(CtlShape).background(Z.Solid).clickable(enabled = !updating, role = Role.Button, onClick = onUpdate)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (updating) tr("Đang cập nhật…", "Updating…") else tr("Cập nhật", "Update"), color = Z.SolidInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/** Trang cuộn của một tab: lề 18. */
 @Composable
 private fun Pane(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 112.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 28.dp)) {
         content()
     }
 }
 
 @Composable
-private fun blacklistText(shield: Shield): String {
+private fun blacklistText(shield: Shield, version: Int = 0): String {
     val context = LocalContext.current
-    val count by produceState(-1) { value = withContext(Dispatchers.IO) { shield.blacklist.count() } }
+    val count by produceState(-1, version) { value = withContext(Dispatchers.IO) { shield.blacklist.count() } }
     val last = BlacklistUpdater.lastSuccess(context)
     val n = if (count < 0) "…" else "%,d".format(count).replace(',', '.')
     if (last == 0L) return tr("Danh sách lừa đảo: $n mục (bản kèm app)", "Scam list: $n entries (built-in copy)")
     return tr("Danh sách lừa đảo cập nhật: ${whenText(last)}", "Scam list updated: ${whenText(last)}")
 }
 
+/** Mở trang web bằng trình duyệt thật (không gửi intent trơn: Chotto là trình duyệt mặc định, link sẽ quay về chính nó). */
+private fun openSite(context: Context, url: String) {
+    val browser = findRealBrowser(context) ?: return
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(browser)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
 // ---- Tab "Tổng quan" ----------------------------------------------------------------------------
 
 @Composable
-private fun HomeTab(isDefault: Boolean, logDb: LogDb, shield: Shield, logVersion: Int) {
+private fun HomeTab(isDefault: Boolean, shield: Shield, go: (Tab) -> Unit) {
     val context = LocalContext.current
     val hasBrowser = remember { findRealBrowser(context) != null }
-    val week = remember(logVersion) { logDb.week() }
-    val recent = remember(logVersion) { logDb.recent(5) }
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     Pane {
-        GuardCard(isDefault, blacklistText(shield)) { requestDefaultBrowser(context) { roleLauncher.launch(it) } }
+        if (!isDefault) GuardStrip { requestDefaultBrowser(context) { roleLauncher.launch(it) } }
         if (!hasBrowser) {
             Text(
                 tr(
                     "Chưa thấy trình duyệt nào khác trên máy. Chotto cần một trình duyệt thật (ví dụ Chrome) để mở link an toàn.",
                     "No other browser found. Chotto needs a real browser (e.g. Chrome) to open safe links.",
                 ),
-                color = DangerInk, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 14.dp, start = 2.dp),
+                color = Z.DangerInk, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 14.dp, start = 2.dp),
             )
         }
-        Text(tr("Tuần này", "This week"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, top = 26.dp, bottom = 12.dp))
-        WeekCard(week.total)
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile(Modifier.weight(1f), Ok, week.safe, tr("An toàn", "Safe"), tr("Link an toàn mở ngay. Bạn không cần làm gì.", "Safe links open right away. Nothing to do."), "")
-            StatTile(
-                Modifier.weight(1f), Warn, week.warned, tr("Cảnh báo", "Warnings"), tr("Số lần Chotto cảnh báo bạn.", "Warnings shown to you."),
-                if (week.closed > 0) tr("đóng ${week.closed}", "${week.closed} closed") else "",
+        Hero(go) { openSite(context, SITE_HOME) }
+        Row(Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
+            Text(tr("Tìm hiểu Chotto", "Learn Chotto"), color = Z.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
+            Text(
+                "chotto.id.vn", color = Z.Muted, fontSize = 13.sp,
+                modifier = Modifier.clip(CtlShape).clickable(role = Role.Button) { openSite(context, SITE_HOME) }.padding(vertical = 2.dp),
             )
-            StatTile(Modifier.weight(1f), Danger, week.blocked, tr("Lừa đảo", "Scams"), tr("Link có trong danh sách lừa đảo đã biết.", "Links on the known scam list."), "")
         }
-        AppCard(Modifier.padding(top = 14.dp), PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
-            CardTitle(tr("Gần đây", "Recent"))
-            LogRows(recent)
+        // Desktop xếp 3 thẻ một hàng; điện thoại hẹp nên cho cuộn ngang, thẻ sau ló mép để biết còn nữa.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            LearnCard(R.drawable.card_check, "URL", tr("Kiểm tra link", "Check a link"), tr("Dán link bất kỳ để xem nó thật sự dẫn tới đâu trước khi bấm.", "Paste any link to see where it really goes before you tap it.")) { go(Tab.CHECK) }
+            LearnCard(R.drawable.site_day, "WEB", tr("Trang Chotto", "The Chotto site"), tr("Tải bản Windows, macOS và xem hướng dẫn. Bấm nút hoa để bật giao diện Sakura.", "Get the Windows and macOS apps and read the guides. Tap the flower for the Sakura look.")) { openSite(context, SITE_HOME) }
+            LearnCard(R.drawable.site_tree, "WEB", tr("Cây cộng đồng", "The community tree"), tr("Mỗi chiếc lá là một tên miền lừa đảo có thật. Kéo để xoay cây, chạm vào lá để xem.", "Every leaf is a real scam domain. Drag to turn the tree and tap a leaf.")) { openSite(context, SITE_COMMUNITY) }
         }
         ZaloCard()
     }
 }
 
-/** Thẻ trạng thái `.guard`: nền oải hương (chưa bảo vệ: cam hồng), linh vật, tem tròn răng cưa. */
+/** Dải "Chưa bảo vệ" (`.guard.off` của Zeno): mascot giơ tay chặn trên ô nền kem, chữ, nút đặc. Không dùng đỏ. */
 @Composable
-private fun GuardCard(on: Boolean, text: String, onInstall: () -> Unit) {
-    val shape = RoundedCornerShape(34.dp)
-    val bg = if (on) listOf(Color(0xFFE6DEFA), Color(0xFFD3C6F3), Color(0xFFF8D3C0)) else listOf(Color(0xFFFFD5C2), Color(0xFFFFB59A), Color(0xFFFF8E7C))
-    val float by rememberInfiniteTransition(label = "float").animateFloat(
-        0f, 8f, infiniteRepeatable(tween(3000, easing = EaseInOut), RepeatMode.Reverse), label = "float",
-    )
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().softShadow(shape).clip(shape)
-            .background(Brush.linearGradient(bg, start = Offset(0f, 0f), end = Offset(380f, 1500f))),
-    ) {
-        val mascotW = minOf(maxWidth * 0.58f, 230.dp)
-        Image(
-            rememberVectorPainter(mascotVector(on)), contentDescription = null,
-            modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = float.dp).size(mascotW),
-        )
-        Box(Modifier.padding(start = 22.dp, top = 28.dp).size(84.dp).rotate(-7f)) {
-            Image(rememberVectorPainter(burstVector(if (on) Color(0xFFD9640F) else HighSolid)), contentDescription = null, modifier = Modifier.fillMaxSize())
-            SvgIcon(if (on) Icons.CHECK else "M12 5v9M12 18.5h.01", Color.White, 40.dp, Modifier.align(Alignment.Center), stroke = 2.6f)
+private fun GuardStrip(onInstall: () -> Unit) {
+    Column(Modifier.padding(bottom = 14.dp).fillMaxWidth().background(Z.Surface, CardShape).border(BorderStroke(1.dp, Z.LineStrong), CardShape).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(CardShape).background(Z.GuardTile), contentAlignment = Alignment.BottomCenter) {
+                Image(painterResource(R.drawable.guard_stop), contentDescription = null, modifier = Modifier.fillMaxWidth(0.94f), contentScale = ContentScale.FillWidth)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr("Link trong Zalo chưa được kiểm tra", "Links in Zalo aren't being checked"), color = Z.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+                Text(
+                    tr("Đặt Chotto làm trình duyệt mặc định để kiểm tra mọi link trước khi mở.", "Make Chotto the default browser so every link is checked before it opens."),
+                    color = Z.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
-        Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 184.dp, bottom = 24.dp)) {
-            if (on) Chip(tr("Đã đặt làm trình duyệt mặc định", "Default browser set"), ChipTone.OK, Modifier.padding(bottom = 12.dp))
-            Text(
-                if (on) tr("Đang được bảo vệ", "Protected") else tr("Chưa bảo vệ", "Not protecting yet"),
-                color = Ink, fontSize = 32.sp, lineHeight = 35.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp,
-            )
-            Text(
-                text, color = if (on) Color(0xFF43304F) else Color(0xFF5A1713), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 10.dp).widthIn(max = 300.dp),
-            )
-            if (!on) {
-                Spacer(Modifier.height(18.dp))
-                PillButton(tr("Đặt làm trình duyệt mặc định", "Set as default browser"), onInstall, container = Ink, content = Color.White)
+        Spacer(Modifier.height(12.dp))
+        PillButton(tr("Đặt làm trình duyệt mặc định", "Set as default browser"), onInstall, height = 40.dp, container = Z.Solid, content = Z.SolidInk)
+    }
+}
+
+private class Slide(val image: Int, val vi: Triple<String, String, String>, val en: Triple<String, String, String>, val action: (go: (Tab) -> Unit, site: () -> Unit) -> Unit)
+
+private val SLIDES = listOf(
+    Slide(
+        R.drawable.hero_night,
+        Triple("Chotto kiểm tra trước", "Mọi link bấm trong Zalo đều được kiểm tra trước khi mở.", "Kiểm tra link"),
+        Triple("Chotto checks first", "Every link tapped in Zalo is checked before it opens.", "Check a link"),
+    ) { go, _ -> go(Tab.CHECK) },
+    Slide(
+        R.drawable.hero_mascot,
+        Triple("Có cả bản cho máy tính", "Bản Windows và macOS có nhân vật nhỏ trên taskbar, quét được mã QR.", "Tải về"),
+        Triple("There's a desktop app too", "Windows and macOS get a small taskbar helper that scans QR codes.", "Download"),
+    ) { _, site -> site() },
+    Slide(
+        R.drawable.hero_day,
+        Triple("Nhật ký nằm trên máy bạn", "Chỉ lưu tên miền, không lưu đường dẫn hay nội dung tin nhắn.", "Xem nhật ký"),
+        Triple("Your log stays on this phone", "Only domain names are kept, never full addresses or messages.", "See activity"),
+    ) { go, _ -> go(Tab.LOG) },
+)
+
+/** Ảnh bìa trượt `.hero`: vuốt được, tự chuyển 6 giây (dừng khi đang chạm), dải tối bên trái chứa chữ, thanh chấm ở đáy. */
+@Composable
+private fun Hero(go: (Tab) -> Unit, site: () -> Unit) {
+    val pager = rememberPagerState { SLIDES.size }
+    val dragged by pager.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(pager.currentPage, dragged) {
+        if (dragged) return@LaunchedEffect
+        delay(6000)
+        pager.animateScrollToPage((pager.currentPage + 1) % SLIDES.size, animationSpec = tween(500, easing = ZenoEase))
+    }
+    val vi = LocalLang.current == "vi"
+    Box(Modifier.fillMaxWidth().aspectRatio(1.32f).clip(CardShape).background(Z.HeroInk)) {
+        HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+            val s = SLIDES[page]
+            val (title, body, button) = if (vi) s.vi else s.en
+            Box(Modifier.fillMaxSize()) {
+                Image(
+                    painterResource(s.image), contentDescription = null, contentScale = ContentScale.Crop,
+                    alignment = Alignment.CenterEnd, modifier = Modifier.fillMaxSize(),
+                )
+                // Điện thoại: chữ nằm dưới, dải tối từ đáy lên (Desktop: từ trái sang).
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0f to Color.Transparent, 0.38f to Z.HeroInk.copy(alpha = 0.25f), 0.72f to Z.HeroInk.copy(alpha = 0.9f), 1f to Z.HeroInk.copy(alpha = 0.97f)),
+                    ),
+                )
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 30.dp)) {
+                    Text(title, color = Color.White, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.44).sp)
+                    Text(body, color = Z.HeroSub, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp).widthIn(max = 320.dp))
+                    Box(
+                        Modifier.height(38.dp).clip(CtlShape).background(Color.White.copy(alpha = 0.2f))
+                            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), CtlShape)
+                            .clickable(role = Role.Button) { s.action(go, site) }.padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(button, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                }
+            }
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(SLIDES.size) { i ->
+                Box(Modifier.size(26.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = if (i == pager.currentPage) 1f else 0.32f)))
             }
         }
     }
 }
 
-/** "Tuần này": số link đã kiểm tra trên nền quầng cam đào + oải hương. */
+/** Thẻ ảnh `.zcard`: ảnh bo 8 có nhãn góc, tên, mô tả. */
 @Composable
-private fun WeekCard(total: Int) {
-    val shape = RoundedCornerShape(28.dp)
-    Box(
-        Modifier.fillMaxWidth().clip(shape).background(Color(0xFFFDEEE3))
-            .background(Brush.radialGradient(listOf(Color(0xFFFFD9BD), Color.Transparent), center = Offset(80f, 40f), radius = 520f))
-            .background(Brush.radialGradient(listOf(Color(0xFFD9CDF6), Color.Transparent), center = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), radius = 700f))
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$total", color = Ink, fontSize = 64.sp, lineHeight = 56.sp, fontWeight = FontWeight.Light, letterSpacing = (-3.2).sp)
-            Spacer(Modifier.width(16.dp))
-            Text(tr("Links đã kiểm tra", "Links checked"), color = Color(0xFF4D3A56), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+private fun LearnCard(image: Int, tag: String, title: String, desc: String, onClick: () -> Unit) {
+    Column(Modifier.width(236.dp).clip(CardShape).clickable(role = Role.Button, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(202f / 114f).clip(CardShape).background(Z.Surface2)) {
+            Image(painterResource(image), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Text(
+                tag, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(Color(0xC70A0A0E), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+            )
         }
-    }
-}
-
-@Composable
-private fun StatTile(modifier: Modifier, dot: Color, value: Int, label: String, tip: String, sub: String) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(modifier.softShadow(shape).background(Surface, shape).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)) {
-        Box(Modifier.size(9.dp).background(dot, CircleShape))
-        Spacer(Modifier.height(12.dp))
-        Text("$value", color = Ink, fontSize = 38.sp, lineHeight = 38.sp, fontWeight = FontWeight.Light, letterSpacing = (-1.5).sp)
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
-            InfoTip(tip)
-        }
-        if (sub.isNotEmpty()) Text(sub, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(title, color = Z.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+        Text(desc, color = Z.Ink2, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -320,21 +446,21 @@ private fun StatTile(modifier: Modifier, dot: Color, value: Int, label: String, 
 @Composable
 private fun LogRows(entries: List<LogDb.Entry>) {
     if (entries.isEmpty()) {
-        Text(tr("Chưa có link nào.", "No links yet."), color = Muted, fontSize = 16.sp, modifier = Modifier.padding(vertical = 22.dp))
+        Text(tr("Chưa có link nào.", "No links yet."), color = Z.Muted, fontSize = 14.5.sp, modifier = Modifier.padding(vertical = 20.dp))
         return
     }
     entries.forEachIndexed { i, e ->
-        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
         val (label, tone) = when {
             e.decision == "auto_open" -> tr("An toàn", "Safe") to ChipTone.OK
             e.decision == "cancel" -> tr("Bạn đã đóng", "You closed it") to ChipTone.HIGH
             e.decision == "proceed" -> tr("Bạn vẫn mở", "You opened it") to ChipTone.WARN
             else -> e.decision to ChipTone.WARN
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(e.host.ifEmpty { tr("(không rõ)", "(unknown)") }, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(whenText(e.ts), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(e.host.ifEmpty { tr("(không rõ)", "(unknown)") }, color = Z.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(whenText(e.ts), color = Z.Muted, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
             }
             Spacer(Modifier.width(12.dp))
             Chip(label, tone)
@@ -345,7 +471,7 @@ private fun LogRows(entries: List<LogDb.Entry>) {
 /** Bước riêng của Android: Zalo phải mở link bằng trình duyệt ngoài thì Chotto mới nhận được link. */
 @Composable
 private fun ZaloCard() {
-    AppCard(Modifier.padding(top = 14.dp), PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp)) {
+    AppCard(Modifier.padding(top = 26.dp), PaddingValues(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 16.dp)) {
         CardTitle(tr("Bật trong Zalo", "Turn on in Zalo"))
         Text(
             tr(
@@ -354,7 +480,7 @@ private fun ZaloCard() {
                 "Zalo › Me › Settings (gear) › Privacy › Utilities › turn on “Open in web browser”. " +
                     "Otherwise Zalo opens links in its own browser and Chotto cannot check them.",
             ),
-            color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp),
+            color = Z.Ink2, fontSize = 13.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp),
         )
     }
 }
@@ -385,34 +511,37 @@ private fun CheckTab(shield: Shield) {
     }
     Pane {
         PageTitle(tr("Kiểm tra link", "Check a link"), tr("Dán link ai đó gửi bạn. Chotto kiểm tra mà không mở trang.", "Paste a link someone sent you. Chotto checks it without opening the page."))
-        AppCard(Modifier.padding(top = 32.dp), PaddingValues(20.dp)) {
+        AppCard(Modifier.padding(top = 18.dp), PaddingValues(16.dp)) {
             BasicTextField(
                 value = text,
                 onValueChange = { text = it; result = null },
                 singleLine = true,
-                textStyle = TextStyle(color = Ink, fontSize = 16.sp, fontFamily = Onest),
-                cursorBrush = SolidColor(Accent),
+                textStyle = TextStyle(color = Z.Ink, fontSize = 15.sp, fontFamily = Inter),
+                cursorBrush = SolidColor(Z.Accent),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { run() }),
                 modifier = Modifier.fillMaxWidth().onFocus { focused = it },
                 decorationBox = { inner ->
+                    // `.field input` của Zeno: nền xám nhạt, viền mảnh; focus = viền xanh + quầng xanh nhạt 3dp.
                     Box(
-                        Modifier.fillMaxWidth().height(58.dp).background(Bg, CircleShape)
-                            .border(if (focused) BorderStroke(2.dp, Accent) else BorderStroke(1.dp, LineStrong), CircleShape)
-                            .padding(horizontal = 22.dp),
+                        Modifier.fillMaxWidth().height(48.dp)
+                            .then(if (focused) Modifier.border(BorderStroke(3.dp, Z.AccentSoft), RoundedCornerShape(9.dp)).padding(3.dp) else Modifier.padding(3.dp))
+                            .background(Z.Surface2, CtlShape)
+                            .border(BorderStroke(1.dp, if (focused) Z.Accent else Z.Line), CtlShape)
+                            .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        if (text.isEmpty()) Text(tr("Dán link vào đây", "Paste a link here"), color = Faint, fontSize = 16.sp)
+                        if (text.isEmpty()) Text(tr("Dán link vào đây", "Paste a link here"), color = Z.Faint, fontSize = 15.sp)
                         inner()
                     }
                 },
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             PillButton(tr("Kiểm tra", "Check"), { run() }, enabled = !busy)
             when {
-                busy -> Text(tr("Đang kiểm tra…", "Checking…"), color = Muted, modifier = Modifier.padding(top = 22.dp))
+                busy -> Text(tr("Đang kiểm tra…", "Checking…"), color = Z.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 18.dp))
                 result != null -> {
-                    Box(Modifier.padding(top = 22.dp).fillMaxWidth().height(1.dp).background(Line))
+                    Box(Modifier.padding(top = 18.dp).fillMaxWidth().height(1.dp).background(Z.Line))
                     CheckResult(result!!, PlainText.get(context, lang), shield)
                 }
             }
@@ -423,16 +552,16 @@ private fun CheckTab(shield: Shield) {
 @Composable
 private fun CheckResult(r: LinkInspector.Result, plain: ShieldView.Plain, shield: Shield) {
     val lang = LocalLang.current
-    Column(Modifier.padding(top = 20.dp)) {
+    Column(Modifier.padding(top = 18.dp)) {
         if (r.level == LinkInspector.Level.SAFE) {
             Verdict(ShieldOk, Color.White, Icons.CHECK, tr("An toàn", "Safe"), r.displayDomain.ifEmpty { r.host }, r.riskScore)
             Row(
-                Modifier.fillMaxWidth().background(OkChip, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().background(Z.OkChip, CardShape).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SvgIcon(Icons.CHECK, Ok, 18.dp, stroke = 2.4f)
+                SvgIcon(Icons.CHECK, Z.Ok, 18.dp, stroke = 2.4f)
                 Spacer(Modifier.width(10.dp))
-                Text(tr("Không thấy dấu hiệu lừa đảo.", "No scam signs found."), color = Ok, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Không thấy dấu hiệu lừa đảo.", "No scam signs found."), color = Z.Ok, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             return
         }
@@ -442,18 +571,18 @@ private fun CheckResult(r: LinkInspector.Result, plain: ShieldView.Plain, shield
             if (warn) WarnSolid else HighSolid, if (warn) WarnOn else Color.White, if (warn) Icons.WARN else Icons.HIGH,
             if (warn) tr("Đáng ngờ", "Suspicious") else tr("Nguy hiểm", "Dangerous"), view.headline, r.riskScore,
         )
-        Text(domainText(view.domain, ShieldTone.of(view.level)), fontFamily = Mono, fontSize = 19.sp, lineHeight = 26.sp)
+        Text(domainText(view.domain, ShieldTone.of(view.level)), fontFamily = Mono, fontSize = 18.sp, lineHeight = 25.sp)
         if (view.officialLine.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             OfficialLine(view.officialLine, view.domain.official)
         }
         val reasons = r.reasons(lang)
         if (reasons.isNotEmpty()) {
-            Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 reasons.forEach { reason ->
                     Row {
-                        Text("•", color = Ink, fontSize = 15.sp, modifier = Modifier.width(18.dp))
-                        Text(reason, color = Ink, fontSize = 15.sp, lineHeight = 22.sp)
+                        Text("•", color = Z.Ink, fontSize = 14.5.sp, modifier = Modifier.width(18.dp))
+                        Text(reason, color = Z.Ink, fontSize = 14.5.sp, lineHeight = 21.sp)
                     }
                 }
             }
@@ -461,21 +590,21 @@ private fun CheckResult(r: LinkInspector.Result, plain: ShieldView.Plain, shield
     }
 }
 
-/** `.verdict`: dải màu kết luận + điểm to. */
+/** `.verdict`: dải màu kết luận + điểm to (màu theo mức như màn cảnh báo, góc 8 như Zeno). */
 @Composable
 private fun Verdict(bg: Color, fg: Color, icon: String, title: String, sub: String, score: Int) {
-    Column(Modifier.padding(bottom = 20.dp).fillMaxWidth().background(bg, RoundedCornerShape(26.dp)).padding(horizontal = 20.dp, vertical = 18.dp)) {
+    Column(Modifier.padding(bottom = 18.dp).fillMaxWidth().background(bg, CardShape).padding(horizontal = 18.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SvgIcon(icon, fg, 40.dp, stroke = 2.2f)
+            SvgIcon(icon, fg, 36.dp, stroke = 2.2f)
             Spacer(Modifier.width(14.dp))
             Column {
-                Text(title, color = fg, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
-                Text(sub, color = fg.copy(alpha = 0.92f), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                Text(title, color = fg, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp)
+                Text(sub, color = fg.copy(alpha = 0.92f), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
             }
         }
-        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.Bottom) {
-            Text("$score", color = fg, fontSize = 84.sp, lineHeight = 76.sp, fontWeight = FontWeight.Light, letterSpacing = (-4).sp)
-            Text("/100", color = fg.copy(alpha = 0.8f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
+            Text("$score", color = fg, fontSize = 72.sp, lineHeight = 66.sp, fontWeight = FontWeight.Light, letterSpacing = (-3).sp)
+            Text("/100", color = fg.copy(alpha = 0.8f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, bottom = 9.dp))
         }
     }
 }
@@ -488,15 +617,16 @@ private fun LogTab(logDb: LogDb, settings: Settings, logVersion: Int, onShareCsv
     var confirm by remember { mutableStateOf(false) }
     Pane {
         PageTitle(tr("Nhật ký", "Activity"), tr("Chỉ lưu tên miền trên máy bạn, không lưu đường dẫn hay nội dung.", "Only domain names are kept on this device, never full addresses or content."))
-        AppCard(Modifier.padding(top = 32.dp, start = 8.dp, end = 8.dp), PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+        AppCard(Modifier.padding(top = 18.dp), PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
             if (!settings.logDecisions && entries.isEmpty()) {
-                Text(tr("Nhật ký đang tắt.", "Log is off."), color = Muted, fontSize = 16.sp, modifier = Modifier.padding(vertical = 22.dp))
+                Text(tr("Nhật ký đang tắt.", "Log is off."), color = Z.Muted, fontSize = 14.5.sp, modifier = Modifier.padding(vertical = 20.dp))
             } else {
                 LogRows(entries)
             }
         }
-        Column(Modifier.padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(tr("Xuất ra file CSV", "Export to CSV"), onShareCsv, primary = false, enabled = entries.isNotEmpty())
+        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            PillButton(tr("Xuất ra file CSV", "Export to CSV"), onShareCsv, Modifier.width(170.dp), primary = false, enabled = entries.isNotEmpty())
+            Spacer(Modifier.weight(1f))
             if (entries.isNotEmpty()) DangerLink(tr("Xóa nhật ký", "Clear activity log"), { confirm = true })
         }
     }
@@ -511,7 +641,14 @@ private fun LogTab(logDb: LogDb, settings: Settings, logVersion: Int, onShareCsv
 // ---- Tab "Cài đặt" ------------------------------------------------------------------------------
 
 @Composable
-private fun SettingsTab(shield: Shield, settings: Settings, isDefault: Boolean, onLanguage: (String) -> Unit) {
+private fun SettingsTab(
+    settings: Settings,
+    isDefault: Boolean,
+    updating: Boolean,
+    listStatus: String,
+    onUpdate: () -> Unit,
+    onLanguage: (String) -> Unit,
+) {
     val context = LocalContext.current
     val lang = LocalLang.current
     var friction by remember { mutableIntStateOf(settings.frictionSeconds) }
@@ -519,13 +656,11 @@ private fun SettingsTab(shield: Shield, settings: Settings, isDefault: Boolean, 
     var advice by remember { mutableStateOf(settings.aiAdvice) }
     var log by remember { mutableStateOf(settings.logDecisions) }
     var auto by remember { mutableStateOf(settings.autoUpdate) }
-    var updating by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
     var confirmRemove by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     Pane {
         PageTitle(tr("Cài đặt", "Settings"), tr("Thay đổi được lưu ngay.", "Changes are saved right away."))
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(18.dp))
         Group(tr("Chung", "General")) {
             OptRow(tr("Ngôn ngữ", "Language"), null, first = true) { LangToggle(lang, onLanguage) }
         }
@@ -541,10 +676,10 @@ private fun SettingsTab(shield: Shield, settings: Settings, isDefault: Boolean, 
             OptRow(tr("Hiện lời khuyên", "Show advice"), tr("Gợi ý việc nên làm, tạo ngay trên máy bạn.", "Tips on what to do, made on this device."), first = true) {
                 PillSwitch(advice) { advice = it; settings.aiAdvice = it }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-            Column(Modifier.padding(vertical = 15.dp)) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
+            Column(Modifier.padding(vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Thời gian chờ mở", "Open-anyway delay"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Thời gian chờ mở", "Open-anyway delay"), color = Z.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                     InfoTip(tr("Để bạn kịp nghĩ lại. Link nguy hiểm chờ thêm 3 đến 5 giây.", "Time to think it over. Dangerous links wait 3 to 5 seconds longer."))
                 }
                 Spacer(Modifier.height(12.dp))
@@ -553,9 +688,6 @@ private fun SettingsTab(shield: Shield, settings: Settings, isDefault: Boolean, 
                 }
             }
         }
-        val downloading = tr("Đang tải…", "Downloading…")
-        val ok = tr("Đã cập nhật: %s mục", "Updated: %s entries")
-        val same = tr("Không có dữ liệu mới (giữ nguyên danh sách).", "No new data (list unchanged).")
         Group(tr("Danh sách lừa đảo", "Scam list")) {
             OptRow(
                 tr("Tự cập nhật mỗi ngày", "Update daily"),
@@ -564,32 +696,20 @@ private fun SettingsTab(shield: Shield, settings: Settings, isDefault: Boolean, 
             ) {
                 PillSwitch(auto) { auto = it; settings.autoUpdate = it; BlacklistUpdater.schedule(context, it) }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-            Text(status.ifEmpty { blacklistText(shield) }, color = Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 15.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
+            Text(listStatus, color = Z.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+            PillButton(if (updating) tr("Đang cập nhật…", "Updating…") else tr("Cập nhật danh sách", "Update scam list"), onUpdate, Modifier.padding(bottom = 14.dp), primary = false, enabled = !updating)
         }
         Column(Modifier.padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(
                 if (isDefault) tr("✓ Đã đặt làm trình duyệt mặc định", "✓ Default browser set") else tr("Đặt làm trình duyệt mặc định", "Set as default browser"),
                 { requestDefaultBrowser(context) { launcher.launch(it) } }, primary = false, enabled = !isDefault,
             )
-            PillButton(
-                if (updating) tr("Đang thực hiện…", "Working…") else tr("Cập nhật danh sách", "Update scam list"),
-                {
-                    updating = true
-                    status = downloading
-                    Thread {
-                        val n = runCatching { shield.updateBlacklist() }.getOrDefault(0)
-                        status = if (n > 0) ok.format("%,d".format(n).replace(',', '.')) else same
-                        updating = false
-                    }.start()
-                },
-                primary = false, enabled = !updating,
-            )
-            if (isDefault) DangerLink(tr("Gỡ Chotto", "Stop using Chotto"), { confirmRemove = true }, Modifier.padding(top = 4.dp))
+            if (isDefault) DangerLink(tr("Gỡ Chotto", "Stop using Chotto"), { confirmRemove = true })
         }
         Text(
-            tr("Phát triển bởi ", "Developed by ") + "AECCUS", color = Muted, fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth().padding(top = 22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            tr("Phát triển bởi ", "Developed by ") + "AECCUS", color = Z.Muted, fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
     if (confirmRemove) {
@@ -612,43 +732,6 @@ private fun Group(title: String, content: @Composable () -> Unit) {
         CardTitle(title)
         content()
     }
-}
-
-// ---- Hình vẽ của thẻ trạng thái -------------------------------------------------------------------
-
-private fun ellipse(cx: Float, cy: Float, rx: Float, ry: Float) =
-    "M${cx - rx} ${cy}a$rx $ry 0 1 0 ${2 * rx} 0a$rx $ry 0 1 0 ${-2 * rx} 0z"
-
-/** Linh vật thỏ của app.html (SVG 200x200), thân tô gradient tròn tím (bảo vệ) hoặc cam hồng (chưa). */
-private fun mascotVector(on: Boolean): ImageVector {
-    val stops = if (on) arrayOf(0f to Color(0xFFEFE9FF), 0.5f to Color(0xFFB9A9F0), 1f to Color(0xFF8D78D8))
-    else arrayOf(0f to Color(0xFFFFF0E8), 0.5f to Color(0xFFFFAB8F), 1f to Color(0xFFF06A5D))
-    val body = Brush.radialGradient(*stops, center = Offset(71f, 52f), radius = 138f)
-    val dark = SolidColor(Color(0xFF43305F))
-    return ImageVector.Builder(defaultWidth = 200.dp, defaultHeight = 200.dp, viewportWidth = 200f, viewportHeight = 200f).apply {
-        group(rotate = -12f, pivotX = 66f, pivotY = 44f) { addPath(addPathNodes(ellipse(66f, 44f, 17f, 34f)), fill = body) }
-        group(rotate = 8f, pivotX = 120f, pivotY = 40f) { addPath(addPathNodes(ellipse(120f, 40f, 24f, 30f)), fill = body) }
-        addPath(addPathNodes("M24 142C14 92 56 52 100 54c50-2 88 38 74 88-8 34-134 38-150 0z"), fill = body)
-        addPath(addPathNodes(ellipse(78f, 112f, 6.5f, 6.5f) + ellipse(128f, 112f, 6.5f, 6.5f)), fill = dark)
-        addPath(addPathNodes(ellipse(60f, 130f, 11f, 7f) + ellipse(146f, 130f, 11f, 7f)), fill = SolidColor(Color(0xFFFF8FA8)), fillAlpha = 0.5f)
-        addPath(
-            addPathNodes(if (on) "M92 128q11 11 22 0" else "M92 138q11-10 22 0"),
-            stroke = dark, strokeLineWidth = 3.2f, strokeLineCap = StrokeCap.Round,
-        )
-    }.build()
-}
-
-/** Tem tròn răng cưa 12 gợn (BURST của app.js). */
-private fun burstVector(color: Color): ImageVector {
-    val d = StringBuilder()
-    for (i in 0..120) {
-        val a = i / 120.0 * Math.PI * 2
-        val r = 45 + 3.6 * Math.cos(a * 12)
-        d.append(if (i == 0) "M" else "L").append("%.1f %.1f".format(Locale.US, 50 + r * Math.cos(a), 50 + r * Math.sin(a)))
-    }
-    d.append("Z")
-    return ImageVector.Builder(defaultWidth = 100.dp, defaultHeight = 100.dp, viewportWidth = 100f, viewportHeight = 100f)
-        .addPath(addPathNodes(d.toString()), fill = SolidColor(color)).build()
 }
 
 private fun Modifier.onFocus(change: (Boolean) -> Unit): Modifier = onFocusChanged { change(it.isFocused) }

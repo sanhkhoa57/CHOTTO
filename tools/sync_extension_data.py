@@ -41,6 +41,13 @@ SOURCES: Final[tuple[str, ...]] = (
     "blacklist.seed.txt",
 )
 DEFAULT_OUT: Final[Path] = ROOT / "platforms" / "extension" / "data"
+DESK_CSS: Final[tuple[str, ...]] = ("appearance.css", "desk.css", "zeno.css")
+UI_ASSETS: Final[tuple[str, ...]] = (
+    "fonts/Inter-Variable.ttf", "fonts/OFL-Inter.txt",
+    "art/hero-night.webp", "art/hero-day.webp", "art/hero-mascot.webp", "art/guard-stop.webp",
+    "art/card-check.webp", "art/site-day.webp", "art/site-night.webp", "art/site-tree.webp",
+)
+ANDROID_DATA: Final[tuple[str, ...]] = ("rules.json", "popular_vn.txt", "public_suffix_list.dat", "blacklist.seed.txt")
 ANDROID_ASSETS: Final[Path] = ROOT / "platforms" / "android" / "app" / "src" / "main" / "assets"
 
 
@@ -88,7 +95,39 @@ def ui_outputs() -> dict[str, str]:
     css = _read_lf(web / "shield.css")
     header = "// Sinh bởi tools/sync_extension_data.py từ chotto/web/shield.css. Đừng sửa tay.\n"
     css_js = f"globalThis.CHOTTO_SHIELD_CSS = {json.dumps(css, ensure_ascii=False)};\n"
-    return {"shield.js": script, "shield-css.js": header + css_js, "app.css": app_css()}
+    outputs = {"shield.js": script, "shield-css.js": header + css_js, "app.css": app_css()}
+    # Bố cục bảng điều khiển + skin Zeno + chế độ tối của app Desktop: chép nguyên văn để trang cài đặt giống app.
+    for name in DESK_CSS:
+        note = f"/* Sinh bởi tools/sync_extension_data.py từ chotto/web/{name}. Đừng sửa tay (sửa options.css). */\n"
+        outputs[name] = note + _read_lf(web / name)
+    return outputs
+
+
+def android_files() -> dict[str, bytes]:
+    """Bản chép cho Android (đường dẫn tương đối trong ``app/src/main``): dữ liệu engine, font Inter, ảnh giao diện Zeno.
+
+    Raises:
+        OSError: Thiếu file nguồn.
+    """
+    web = ROOT / "chotto" / "web"
+    data_dir = resource_path("data")
+    files = {f"assets/{name}": (data_dir / name).read_bytes() for name in ANDROID_DATA}
+    files["res/font/inter.ttf"] = (web / "fonts" / "Inter-Variable.ttf").read_bytes()
+    files["assets/licenses/OFL-Inter.txt"] = (web / "fonts" / "OFL-Inter.txt").read_bytes()
+    for rel in UI_ASSETS:
+        if rel.startswith("art/"):
+            files["res/drawable-nodpi/" + rel[4:].replace("-", "_")] = (web / rel).read_bytes()
+    return files
+
+
+def ui_assets() -> dict[str, bytes]:
+    """Font + ảnh của app Desktop mà trang cài đặt dùng (đường dẫn tương đối trong ``src/ui``, nội dung nhị phân).
+
+    Raises:
+        OSError: Thiếu file nguồn.
+    """
+    web = ROOT / "chotto" / "web"
+    return {rel: (web / rel).read_bytes() for rel in UI_ASSETS}
 
 
 def app_css() -> str:
@@ -114,6 +153,11 @@ def app_css() -> str:
                       if not re.match(r"@media \(min-aspect-ratio: 3/4\)|@media \(prefers-reduced-motion: no-preference\) \{ \.buddy", line))
     header = "/* Sinh bởi tools/sync_extension_data.py từ chotto/web/style.css + app.html. Đừng sửa tay (sửa options.css). */\n"
     return header + base + "\n" + block
+
+
+def _norm(data: bytes) -> bytes:
+    """Bỏ CR để so file văn bản giống nhau dù git đổi xuống dòng (CRLF/LF)."""
+    return data.replace(bytes([13, 10]), bytes([10]))
 
 
 def _read_lf(path: Path) -> str:
@@ -174,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         outputs = build_outputs()
         ui = ui_outputs()
+        assets = ui_assets()
     except (OSError, ValueError) as exc:
         print(f"Lỗi đọc dữ liệu nguồn: {exc}", file=sys.stderr)
         return 2
@@ -183,8 +228,11 @@ def main(argv: list[str] | None = None) -> int:
     targets += [(ui_dir / name, content) for name, content in ui.items()]
     if out_dir == DEFAULT_OUT:
         targets += [(ANDROID_ASSETS / name, content) for name, content in android_outputs().items()]
+    binaries = [(ui_dir / rel, data) for rel, data in assets.items()]
+    if out_dir == DEFAULT_OUT:
+        binaries += [(ANDROID_ASSETS.parent / rel, data) for rel, data in android_files().items()]
     if args.check:
-        stale = []
+        stale = [path.name for path, data in binaries if not path.is_file() or _norm(path.read_bytes()) != _norm(data)]
         for path, content in targets:
             name = path.name
             try:
@@ -203,10 +251,13 @@ def main(argv: list[str] | None = None) -> int:
         for path, content in targets:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, "utf-8", newline="\n")
+        for path, data in binaries:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
     except OSError as exc:
         print(f"Không ghi được {out_dir}: {exc}", file=sys.stderr)
         return 2
-    print(f"Đã đồng bộ {len(targets)} file vào {out_dir} và {ui_dir}")
+    print(f"Đã đồng bộ {len(targets) + len(binaries)} file vào {out_dir} và {ui_dir}")
     return 0
 
 

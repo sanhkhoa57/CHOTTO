@@ -1,32 +1,18 @@
 // @ts-check
 /**
- * Trang cài đặt của tiện ích, giao diện y như cửa sổ ứng dụng Desktop: Tổng quan, Kiểm tra link, Nhật ký, Cài đặt.
+ * Trang cài đặt của tiện ích, giao diện y như cửa sổ ứng dụng Desktop (bảng điều khiển: thanh bên, đầu trang, ảnh bìa
+ * trượt, thẻ ảnh): Tổng quan, Kiểm tra link, Nhật ký, Cài đặt.
  * Dữ liệu lấy từ service worker qua ``chrome.runtime.sendMessage`` (status, log, test, settings, update-now...).
  * Mọi chữ lấy từ dữ liệu đều đi qua ``textContent`` hoặc ``esc``; không bao giờ gán thẳng vào innerHTML.
  */
 
 const LEVEL_NAMES = Object.freeze({ WARN: "Đáng ngờ", HIGH: "Rất nguy hiểm", BLOCKED: "Danh sách đen" });
-const WEEK_MS = 7 * 24 * 3600 * 1000;
 const OK_ICON = '<span class="ok" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>';
 const ICO = {
   ok: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
   warn: '<svg viewBox="0 0 24 24"><path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.4h.01"/></svg>',
   high: '<svg viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>',
 };
-const GLYPH = {
-  ok: '<svg class="glyph" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  warn: '<svg class="glyph" viewBox="0 0 24 24"><path d="M12 5v9M12 18.5h.01"/></svg>',
-};
-// Tem tròn có viền lượn sóng, giống thẻ trạng thái của app Desktop.
-const BURST = (() => {
-  let d = "";
-  for (let i = 0; i <= 120; i++) {
-    const a = (i / 120) * Math.PI * 2;
-    const r = 45 + 3.6 * Math.cos(a * 12);
-    d += `${i ? "L" : "M"}${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
-  }
-  return `<svg viewBox="0 0 100 100"><path class="burst" d="${d}Z"/></svg>`;
-})();
 
 /**
  * @param {string} selector
@@ -131,15 +117,14 @@ function rowsHTML(rows) {
 }
 
 /**
- * Thẻ trạng thái ở Tổng quan.
+ * Dòng trạng thái dưới tên app ở đầu trang (như app Desktop).
  * @param {any} status
  */
 function renderGuard(status) {
-  $("#guard").classList.remove("off");
-  $("#guardTitle").textContent = "Zalo Web đang được bảo vệ";
-  $("#guardIco").innerHTML = BURST + GLYPH.ok;
   const bl = status.blacklist;
-  $("#guardText").textContent = bl ? `${bl.count.toLocaleString("vi-VN")} link lừa đảo trong danh sách, cập nhật ${when(bl.builtAt).toLowerCase()}` : "Chưa có danh sách lừa đảo.";
+  $("#tbStatus").textContent = bl
+    ? `Zalo Web đang được bảo vệ · ${bl.count.toLocaleString("vi-VN")} link lừa đảo, cập nhật ${when(bl.builtAt).toLowerCase()}`
+    : "Zalo Web đang được bảo vệ · Chưa có danh sách lừa đảo";
 }
 
 /** Nạp trạng thái và đổ vào giao diện. */
@@ -159,21 +144,9 @@ async function refreshStatus() {
   return status.settings;
 }
 
-/** Nhật ký → Tổng quan (số liệu 7 ngày, gần đây) và mục Nhật ký. */
+/** Mục Nhật ký (Tổng quan không còn số liệu tuần/gần đây, như app Desktop). */
 async function refreshLog(logging = true) {
   const { decisions } = await ask({ type: "log", limit: 300 });
-  const since = Date.now() - WEEK_MS;
-  const week = decisions.filter((/** @type {{ts: number}} */ d) => d.ts >= since);
-  const safe = week.filter((/** @type {{level: string}} */ d) => d.level === "SAFE").length;
-  const blocked = week.filter((/** @type {{level: string}} */ d) => d.level === "BLOCKED").length;
-  const warnedRows = week.filter((/** @type {{level: string}} */ d) => d.level === "WARN" || d.level === "HIGH");
-  const closed = warnedRows.filter((/** @type {{choice: string}} */ d) => d.choice !== "proceed").length;
-  $("#sTotal").textContent = week.length.toLocaleString("vi-VN");
-  $("#sSafe").textContent = safe.toLocaleString("vi-VN");
-  $("#sWarned").textContent = warnedRows.length.toLocaleString("vi-VN");
-  $("#sBlocked").textContent = blocked.toLocaleString("vi-VN");
-  $("#sClosed").textContent = warnedRows.length ? `đóng ${closed.toLocaleString("vi-VN")}` : "—";
-  $("#recentShort").innerHTML = rowsHTML(decisions.slice(0, 4));
   $("#recentFull").innerHTML = logging ? rowsHTML(decisions) : '<p class="empty">Nhật ký đang tắt.</p>';
 }
 
@@ -194,6 +167,7 @@ function tab(name, refresh = true) {
   });
   for (const p of $$("[data-pane]")) p.hidden = p.dataset.pane !== name;
   if (name === "check") window.setTimeout(() => $("#checkInput").focus(), 30);
+  $(".main").scrollTop = 0;
   if (refresh && (name === "home" || name === "log")) refreshAll().catch((error) => toast(message(error), true));
 }
 for (const a of $$("[data-tab]")) {
@@ -203,6 +177,91 @@ for (const a of $$("[data-tab]")) {
     tab(a.dataset.tab ?? "home");
   });
 }
+
+for (const b of $$("[data-goto]")) {
+  b.addEventListener("click", () => {
+    history.replaceState(null, "", `#${b.dataset.goto}`);
+    tab(b.dataset.goto ?? "home");
+  });
+}
+
+// ---------- đầu trang: menu cạnh tên app (sáng/tối, phiên bản) ----------
+const menuBtn = $("#appMenuBtn");
+const menu = $("#appMenu");
+/** @param {boolean} open */
+function setMenu(open) {
+  menu.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+document.addEventListener("pointerdown", (e) => {
+  if (!menu.hidden && !(/** @type {Element} */ (e.target)).closest(".app-id")) setMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuBtn.focus(); }
+});
+
+const themeBtn = $("#themeBtn");
+/** @param {string} theme */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.setAttribute("aria-checked", String(theme === "dark"));
+}
+applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+themeBtn.addEventListener("click", (event) => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("chottoTheme", next); } catch { /* chế độ riêng tư: chỉ đổi lần này */ }
+  const doc = /** @type {any} */ (document);
+  if (!event.detail || !doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    applyTheme(next);
+    return;
+  }
+  // Loang tròn từ công tắc như app Desktop (revealPreference: 460 ms trên ảnh chụp, GPU lo).
+  const r = themeBtn.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const transition = doc.startViewTransition(() => applyTheme(next));
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 460, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::view-transition-new(root)" },
+    );
+  }).catch(() => transition.skipTransition());
+});
+
+// ---------- thẻ "Bắt đầu" ở thanh bên: đóng thì nhớ ----------
+try { if (localStorage.getItem("chottoSideCard") === "0") $("#sideCard").hidden = true; } catch { /* bỏ qua */ }
+$("#sideCardX").addEventListener("click", () => {
+  $("#sideCard").hidden = true;
+  try { localStorage.setItem("chottoSideCard", "0"); } catch { /* bỏ qua */ }
+});
+
+// ---------- ảnh bìa trượt: 6 giây một lần; dừng khi rê chuột / focus / ẩn trang / giảm chuyển động ----------
+(() => {
+  const hero = $("#hero");
+  const slides = $$(".slide");
+  const dots = $$("#heroDots button");
+  const SLIDE_MS = 6000;
+  let at = 0;
+  let timer = 0;
+  /** @param {number} n */
+  function show(n) {
+    at = (n + slides.length) % slides.length;
+    slides.forEach((el, i) => { el.toggleAttribute("data-on", i === at); el.inert = i !== at; });
+    dots.forEach((d, i) => d.setAttribute("aria-current", String(i === at)));
+  }
+  function play() {
+    clearTimeout(timer);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const paused = still || document.hidden || hero.matches(":hover") || hero.contains(document.activeElement);
+    hero.toggleAttribute("data-paused", paused);
+    if (!paused) timer = window.setTimeout(() => { if (hero.offsetParent) show(at + 1); play(); }, SLIDE_MS);
+  }
+  dots.forEach((d, i) => d.addEventListener("click", () => { show(i); play(); }));
+  for (const type of ["pointerenter", "pointerleave", "focusin", "focusout"]) hero.addEventListener(type, () => setTimeout(play, 0));
+  document.addEventListener("visibilitychange", play);
+  play();
+})();
 
 // ---------- cài đặt: lưu ngay mỗi khi đổi ----------
 /**
@@ -239,10 +298,13 @@ for (const input of $$("input.num[data-key]")) {
   });
 }
 
-$("#updateNow").addEventListener("click", async (event) => {
+/** @param {Event} event */
+async function updateNow(event) {
   const button = /** @type {HTMLButtonElement} */ (event.currentTarget);
-  button.disabled = true;
-  button.textContent = "Đang thực hiện…";
+  const label = button.textContent;
+  const buttons = /** @type {HTMLButtonElement[]} */ ([$("#updateNow"), $("#ctaUpdate")]);
+  for (const b of buttons) b.disabled = true;
+  button.textContent = "Đang cập nhật…";
   try {
     const outcome = await ask({ type: "update-now" });
     toast(outcome.log?.at(-1) ?? "Đã cập nhật");
@@ -250,10 +312,12 @@ $("#updateNow").addEventListener("click", async (event) => {
   } catch (error) {
     toast(`Cập nhật lỗi: ${message(error)}`, true);
   } finally {
-    button.disabled = false;
-    button.textContent = "Cập nhật danh sách";
+    for (const b of buttons) b.disabled = false;
+    button.textContent = label;
   }
-});
+}
+$("#updateNow").addEventListener("click", updateNow);
+$("#ctaUpdate").addEventListener("click", updateNow);
 
 // ---------- kiểm tra link ----------
 /**
@@ -344,57 +408,3 @@ $("#logClear").addEventListener("click", async () => {
 tab(location.hash.slice(1), false);
 window.addEventListener("hashchange", () => tab(location.hash.slice(1)));
 refreshAll().catch((error) => toast(`Không nạp được trạng thái: ${message(error)}`, true));
-
-// ---------- kéo khung điện thoại đi quanh trang: giữ thanh trên cùng rồi kéo; nhấp đúp để về giữa ----------
-(() => {
-  const shell = $(".shell");
-  const bar = $(".tb");
-  const KEEP = 60;                                           // luôn chừa ít nhất ngần này điểm ảnh của khung trong màn hình
-  const fullscreen = window.matchMedia("(max-width: 440px), (max-height: 520px)");
-  const pos = { x: 0, y: 0 };
-  /** @type {{px: number, py: number, x: number, y: number} | null} */
-  let drag = null;
-
-  /**
-   * @param {number} x
-   * @param {number} y
-   */
-  function place(x, y) {
-    if (fullscreen.matches) { pos.x = pos.y = 0; shell.style.transform = ""; return; }
-    const r = shell.getBoundingClientRect();
-    const baseX = r.left - pos.x;
-    const baseY = r.top - pos.y;
-    pos.x = Math.min(Math.max(x, KEEP - r.width - baseX), window.innerWidth - KEEP - baseX);
-    pos.y = Math.min(Math.max(y, -baseY), window.innerHeight - bar.offsetHeight - baseY);
-    shell.style.transform = pos.x || pos.y ? `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)` : "";
-  }
-  function save() {
-    try { localStorage.setItem("chottoShellPos", JSON.stringify(pos)); } catch { /* chế độ riêng tư: bỏ qua */ }
-  }
-
-  bar.title = "Giữ và kéo để di chuyển, nhấp đúp để về giữa";
-  bar.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || fullscreen.matches) return;
-    bar.setPointerCapture(event.pointerId);
-    drag = { px: event.clientX, py: event.clientY, x: pos.x, y: pos.y };
-    shell.classList.add("dragging");
-  });
-  bar.addEventListener("pointermove", (event) => {
-    if (drag) place(drag.x + event.clientX - drag.px, drag.y + event.clientY - drag.py);
-  });
-  const end = () => {
-    if (!drag) return;
-    drag = null;
-    shell.classList.remove("dragging");
-    save();
-  };
-  bar.addEventListener("pointerup", end);
-  bar.addEventListener("pointercancel", end);
-  bar.addEventListener("dblclick", () => { place(0, 0); save(); });
-  window.addEventListener("resize", () => place(pos.x, pos.y));
-
-  try {
-    const saved = JSON.parse(localStorage.getItem("chottoShellPos") ?? "null");
-    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(saved.x, saved.y);
-  } catch { /* chưa có vị trí đã lưu */ }
-})();

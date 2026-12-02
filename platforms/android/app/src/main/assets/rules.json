@@ -362,6 +362,31 @@
       ]
     },
     {
+      "name": "Lazada",
+      "keywords": [
+        "lazada"
+      ],
+      "domains": [
+        "lazada.vn",
+        "lazada.com",
+        "lazada.com.my",
+        "lazada.sg",
+        "lazada.co.th",
+        "lazada.com.ph",
+        "lazada.co.id"
+      ]
+    },
+    {
+      "name": "BHXH Việt Nam",
+      "keywords": [
+        "bhxh",
+        "baohiemxahoi"
+      ],
+      "domains": [
+        "baohiemxahoi.gov.vn"
+      ]
+    },
+    {
       "name": "Techcombank",
       "keywords": [
         "techcombank",
@@ -369,7 +394,8 @@
       ],
       "domains": [
         "techcombank.com.vn",
-        "techcombank.vn"
+        "techcombank.vn",
+        "techcombank.com"
       ]
     },
     {

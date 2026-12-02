@@ -87,6 +87,9 @@ class PlainTablesTest(unittest.TestCase):
         for name, content in sync_extension_data.ui_outputs().items():
             self.assertEqual((ROOT / "platforms" / "extension" / "src" / "ui" / name).read_text("utf-8"), content,
                              "Chạy: python tools/sync_extension_data.py")
+        for rel, data in sync_extension_data.ui_assets().items():
+            self.assertEqual((ROOT / "platforms" / "extension" / "src" / "ui" / rel).read_bytes(), data,
+                             "Chạy: python tools/sync_extension_data.py")
 
 
 def _tokens(selector: str) -> dict[str, str]:

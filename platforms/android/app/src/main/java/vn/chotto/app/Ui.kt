@@ -2,6 +2,9 @@ package vn.chotto.app
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -77,6 +82,7 @@ import vn.chotto.app.ui.theme.Surface
 import vn.chotto.app.ui.theme.Surface2
 import vn.chotto.app.ui.theme.WarnChip
 import vn.chotto.app.ui.theme.WarnInk
+import vn.chotto.app.ui.theme.Z
 
 // Thành phần giao diện dùng chung, dựng theo chotto/web/app.html + style.css (cùng kích thước, bo góc, màu).
 
@@ -137,42 +143,50 @@ fun Modifier.appBackground(): Modifier = drawBehind {
 fun Modifier.softShadow(shape: Shape, elevation: Dp = 12.dp, color: Color = Shadow): Modifier =
     shadow(elevation, shape, clip = false, ambientColor = color, spotColor = color)
 
-val CardShape = RoundedCornerShape(28.dp)
+// ---- Thành phần cửa sổ app: skin "Zeno" của Desktop (chotto/web/zeno.css + desk.css) ------------------------------
+// Góc vuông hơn: thẻ 8, nút / ô nhập / nút chia đoạn 6; chỉ công tắc, chip và chấm màu còn tròn. Thẻ không đổ bóng,
+// chỉ viền mảnh `--line`.
 
-/** `.card`: thẻ trắng bo 28, bóng mềm. */
+val CardShape = RoundedCornerShape(8.dp)
+val CtlShape = RoundedCornerShape(6.dp)
+
+/** `.card`: thẻ trắng bo 8, viền mảnh, không bóng. */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
     content: @Composable ColumnScope.() -> Unit,
-) = Column(modifier.fillMaxWidth().softShadow(CardShape).background(Surface, CardShape).padding(padding), content = content)
+) = Column(
+    modifier.fillMaxWidth().background(Z.Surface, CardShape).border(BorderStroke(1.dp, Z.Line), CardShape).padding(padding),
+    content = content,
+)
 
-/** `.page-h`: tiêu đề trang 30sp đậm 800 + ô "i". */
+/** `.page-h` của Zeno: 22sp đậm 600 + ô "i". */
 @Composable
 fun PageTitle(text: String, tip: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(text, color = Ink, fontSize = 30.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.75).sp)
+    Text(text, color = Z.Ink, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.33).sp)
     InfoTip(tip, big = true)
 }
 
-/** `.h2` trong thẻ. */
+/** `.h2` trong thẻ: 15sp đậm 600. */
 @Composable
 fun CardTitle(text: String) =
-    Text(text, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    Text(text, color = Z.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
 
-/** Ô tròn "i": chạm để xem lời giải thích (bong bóng tím đậm như `.tip::after`). */
+/** Ô tròn "i": chạm để xem lời giải thích (bong bóng đen `--navy` như `.tip::after` của Zeno). */
 @Composable
 fun InfoTip(text: String, big: Boolean = false) {
     var open by remember { mutableStateOf(false) }
-    val size = if (big) 17.dp else 15.dp
+    val size = if (big) 16.dp else 15.dp
     Box(Modifier.padding(start = if (big) 10.dp else 7.dp)) {
         Box(
-            Modifier.size(size).background(if (open) Ink else Color.Transparent, CircleShape)
-                .border(BorderStroke(1.25.dp, if (open) Ink else Muted), CircleShape)
+            Modifier.size(size).background(if (open) Z.Solid else Color.Transparent, CircleShape)
+                .border(BorderStroke(1.25.dp, if (open) Z.Solid else Z.Muted), CircleShape)
                 .clickable(role = Role.Button) { open = !open },
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "i", color = if (open) Color.White else Muted, fontSize = if (big) 11.sp else 10.sp, lineHeight = 10.sp,
+                "i", color = if (open) Color.White else Z.Muted, fontSize = 10.sp, lineHeight = 10.sp,
                 fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold,
             )
         }
@@ -182,28 +196,31 @@ fun InfoTip(text: String, big: Boolean = false) {
             Popup(offset = IntOffset(dx, dy), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
                 Text(
                     text, color = Color.White, fontSize = 12.5.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.widthIn(max = 230.dp).softShadow(RoundedCornerShape(14.dp), 10.dp, Ink.copy(alpha = 0.5f))
-                        .background(Ink, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier.widthIn(max = 230.dp).softShadow(CtlShape, 10.dp, Z.Ink.copy(alpha = 0.4f))
+                        .background(Z.Solid, CtlShape).padding(horizontal = 12.dp, vertical = 9.dp),
                 )
             }
         }
     }
 }
 
-enum class ChipTone(val bg: Color, val fg: Color) { OK(OkChip, Ok), WARN(WarnChip, WarnInk), HIGH(DangerChip, DangerInk) }
+enum class ChipTone(val bg: Color, val fg: Color) { OK(Z.OkChip, Z.Ok), WARN(Z.WarnChip, Z.WarnInk), HIGH(Z.DangerChip, Z.DangerInk) }
 
 /** `.chip`: nhãn bo tròn có chấm màu. */
 @Composable
 fun Chip(text: String, tone: ChipTone, modifier: Modifier = Modifier) = Row(
-    modifier.background(tone.bg, CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
+    modifier.background(tone.bg, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(6.dp).background(tone.fg, CircleShape))
     Spacer(Modifier.width(7.dp))
-    Text(text, color = tone.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Text(text, color = tone.fg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
-/** Nút chính `.btn--primary` (cam, bóng cam) hoặc phụ `.btn--secondary` (trắng, viền mảnh). */
+/**
+ * Nút của Zeno, bo 6, cao 44: chính `.btn--primary` (xanh dương), phụ `.btn--secondary` (xám nhạt viền mảnh),
+ * hoặc nút đặc một màu `.cta` khi truyền `container`.
+ */
 @Composable
 fun PillButton(
     text: String,
@@ -211,38 +228,35 @@ fun PillButton(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     enabled: Boolean = true,
-    height: Dp = 54.dp,
+    height: Dp = 44.dp,
     container: Color? = null,
     content: Color? = null,
 ) {
-    val bg = container ?: when { !enabled && primary -> Surface2; primary -> Accent; else -> Surface }
-    val fg = content ?: when { !enabled -> Muted; primary -> AccentInk; else -> Ink }
-    var m = modifier.fillMaxWidth().height(height)
-    m = if (primary && enabled && container == null) m.softShadow(CircleShape, 10.dp, Accent.copy(alpha = 0.8f))
-    else if (!primary) m.softShadow(CircleShape) else m
-    m = m.background(bg, CircleShape)
-    if (!primary) m = m.border(BorderStroke(1.dp, Line), CircleShape)
-    Box(m.clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(text, color = fg, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+    val bg = container ?: when { !enabled -> Z.Surface2; primary -> Z.Accent; else -> Z.Surface2 }
+    val fg = content ?: when { !enabled -> Z.Muted; primary -> Color.White; else -> Z.Ink }
+    var m = modifier.fillMaxWidth().height(height).background(bg, CtlShape)
+    if (!primary && container == null) m = m.border(BorderStroke(1.dp, Z.Line), CtlShape)
+    Box(m.clip(CtlShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
 /** `.link-danger`. */
 @Composable
 fun DangerLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Text(
-    text, color = DangerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-    modifier = modifier.clickable(role = Role.Button, onClick = onClick).padding(8.dp),
+    text, color = Z.DangerInk, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+    modifier = modifier.clip(CtlShape).clickable(role = Role.Button, onClick = onClick).padding(8.dp),
 )
 
-/** `.switch`: 52x32, nền cam khi bật, nút tròn trắng trượt. */
+/** `.switch`: 52x32, nền xanh dương khi bật, nút tròn trắng trượt. */
 @Composable
 fun PillSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val x by animateDpAsState(if (checked) 23.dp else 3.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "switch")
     Box(
-        Modifier.size(52.dp, 32.dp).background(if (checked) Accent else Color(0xFFE3D9E0), CircleShape)
+        Modifier.size(52.dp, 32.dp).background(if (checked) Z.Accent else Z.LineStrong, CircleShape)
             .clickable(role = Role.Switch) { onChange(!checked) },
     ) {
-        Box(Modifier.offset(x = x, y = 3.dp).size(26.dp).softShadow(CircleShape, 3.dp, Ink.copy(alpha = 0.3f)).background(Color.White, CircleShape))
+        Box(Modifier.offset(x = x, y = 3.dp).size(26.dp).softShadow(CircleShape, 2.dp, Z.Ink.copy(alpha = 0.3f)).background(Color.White, CircleShape))
     }
 }
 
@@ -250,10 +264,10 @@ fun PillSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 fun OptRow(title: String, tip: String?, first: Boolean, control: @Composable RowScope.() -> Unit) {
     Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-        Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                Text(title, color = Z.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                 if (tip != null) InfoTip(tip)
             }
             Spacer(Modifier.width(16.dp))
@@ -262,35 +276,36 @@ fun OptRow(title: String, tip: String?, first: Boolean, control: @Composable Row
     }
 }
 
-/** `.seg`: nhóm nút bo tròn, nút đang chọn nền trắng. */
+/** `.seg` của Zeno: khung xám bo 6, nút đang chọn nền mực chữ trắng. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) = Row(
-    modifier.background(Surface2, CircleShape).padding(4.dp),
+    modifier.background(Z.Surface2, CtlShape).border(BorderStroke(1.dp, Z.Line), CtlShape).padding(3.dp),
 ) {
+    val inner = RoundedCornerShape(4.dp)
     options.forEach { (value, label) ->
         val on = value == selected
         Box(
-            Modifier.weight(1f).height(36.dp)
-                .then(if (on) Modifier.softShadow(CircleShape, 3.dp, Ink.copy(alpha = 0.16f)).background(Surface, CircleShape) else Modifier)
+            Modifier.weight(1f).height(36.dp).clip(inner)
+                .then(if (on) Modifier.background(Z.Ink, inner) else Modifier)
                 .clickable(role = Role.RadioButton) { onSelect(value) },
             contentAlignment = Alignment.Center,
-        ) { Text(label, color = if (on) Ink else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        ) { Text(label, color = if (on) Color.White else Z.Muted, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }
 }
 
-/** Công tắc ngôn ngữ EN | VI (`.langtog`): viên cam trượt dưới ngôn ngữ đang chọn. */
+/** Công tắc ngôn ngữ EN | VI (`.langtog` trong menu của Zeno): viên mực trượt, viền đen 2px. */
 @Composable
 fun LangToggle(lang: String, onChange: (String) -> Unit) {
     val x by animateDpAsState(if (lang == "vi") 34.dp else 3.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "lang")
     Box(
-        Modifier.size(68.dp, 34.dp).background(Surface2, CircleShape).border(BorderStroke(1.dp, Line), CircleShape)
+        Modifier.size(68.dp, 32.dp).background(Z.Surface2, CircleShape).border(BorderStroke(2.dp, Z.Ink), CircleShape)
             .clickable(role = Role.Switch) { onChange(if (lang == "vi") "en" else "vi") },
     ) {
-        Box(Modifier.offset(x = x, y = 3.dp).size(31.dp, 28.dp).background(Accent, CircleShape))
+        Box(Modifier.offset(x = x, y = 4.dp).size(31.dp, 24.dp).background(Z.Ink, CircleShape))
         Row(Modifier.fillMaxHeight()) {
             for (code in listOf("en", "vi")) {
                 Box(Modifier.width(34.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Text(code.uppercase(), color = if (lang == code) AccentInk else Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(code.uppercase(), color = if (lang == code) Color.White else Z.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -302,45 +317,44 @@ fun LangToggle(lang: String, onChange: (String) -> Unit) {
 fun ConfirmSheet(title: String, body: String, keep: String, yes: String, onDismiss: () -> Unit, onYes: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().widthIn(max = 340.dp).softShadow(CardShape, 24.dp, Ink.copy(alpha = 0.55f))
-                .background(Surface, CardShape).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 20.dp),
+            Modifier.fillMaxWidth().widthIn(max = 340.dp).softShadow(CardShape, 24.dp, Z.Ink.copy(alpha = 0.45f))
+                .background(Z.Surface, CardShape).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp),
         ) {
-            Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+            Text(title, color = Z.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
             Spacer(Modifier.height(8.dp))
-            Text(body, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+            Text(body, color = Z.Muted, fontSize = 14.sp, lineHeight = 21.sp)
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(keep, onDismiss, Modifier.weight(1f), primary = false, height = 50.dp)
-                PillButton(yes, onYes, Modifier.weight(1f), height = 50.dp, container = HighSolid, content = Color.White)
+                PillButton(keep, onDismiss, Modifier.weight(1f), primary = false)
+                PillButton(yes, onYes, Modifier.weight(1f), container = Z.Danger, content = Color.White)
             }
         }
     }
 }
 
-/** Thanh điều hướng nổi ở đáy (`.nav`): viên thuốc trắng mờ, ô cam trượt sang mục đang chọn và nhún nhẹ. */
+/**
+ * Thanh điều hướng đáy, bản điện thoại của thanh bên Zeno: chỉ chữ, nền `--side-bg`, mục đang chọn phóng to + đậm + nghiêng
+ * như chữ CHOTTO (người dùng chọn kiểu này trên Desktop; icon và vạch gạch đều bị chê).
+ */
 @Composable
-fun FloatingNav(items: List<Pair<String, String>>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    BoxWithConstraints(
-        modifier.widthIn(max = 340.dp).fillMaxWidth()
-            .softShadow(CircleShape, 16.dp, Shadow.copy(alpha = 0.6f))
-            .background(Color.White.copy(alpha = 0.94f), CircleShape).padding(6.dp),
-    ) {
-        val gap = 4.dp
-        val cell = (maxWidth - gap * (items.size - 1)) / items.size
-        val x by animateDpAsState((cell + gap) * selected, spring(dampingRatio = 0.55f, stiffness = 380f), label = "nav")
-        Box(Modifier.offset(x = x).width(cell).height(50.dp).softShadow(CircleShape, 8.dp, Accent.copy(alpha = 0.9f)).background(Accent, CircleShape))
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            items.forEachIndexed { i, (icon, label) ->
+fun BottomTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    Column(modifier.fillMaxWidth().background(Z.Bg)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
+        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            labels.forEachIndexed { i, label ->
                 val on = i == selected
-                Column(
-                    Modifier.width(cell).height(50.dp).clickable(
+                val scale by animateFloatAsState(if (on) 1.22f else 1f, tween(300, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)), label = "tab")
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab,
                     ) { onSelect(i) },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    contentAlignment = Alignment.Center,
                 ) {
-                    SvgIcon(icon, if (on) AccentInk else Muted, 20.dp, stroke = 1.9f)
-                    Spacer(Modifier.height(3.dp))
-                    Text(label, color = if (on) AccentInk else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(
+                        label, color = if (on) Z.Ink else Z.Muted, fontSize = 13.sp, maxLines = 1,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontStyle = if (on) FontStyle.Italic else FontStyle.Normal,
+                        letterSpacing = if (on) (-0.3).sp else 0.sp, modifier = Modifier.scale(scale),
+                    )
                 }
             }
         }

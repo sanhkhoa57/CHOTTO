@@ -36,3 +36,33 @@ val BlockedSolid = Color(0xFFA91818)
 val BlockedInk = Color(0xFF8A0F0F)
 val BlockedChip = Color(0xFFFBD9D5)
 val ShieldOk = Color(0xFF1D7A4B)
+
+// Cửa sổ app (Tổng quan, Kiểm tra link, Nhật ký, Cài đặt): skin "Zeno" của app Desktop (chotto/web/zeno.css, bản sáng).
+// Màn cảnh báo vẫn dùng bảng ở trên (Desktop cũng giữ bảng cũ cho friction.*).
+object Z {
+    val Bg = Color(0xFFF4F5F7)          // --bg / --side-bg (thanh điều hướng)
+    val Pane = Color(0xFFFFFFFF)        // --pane (vùng nội dung)
+    val Surface = Color(0xFFFFFFFF)
+    val Surface2 = Color(0xFFECEEF2)
+    val Ink = Color(0xFF111114)
+    val Ink2 = Color(0xFF3C3C44)
+    val Muted = Color(0xFF65656E)
+    val Faint = Color(0xFF8A8A93)
+    val Line = Color(0xFFE4E5EA)
+    val LineStrong = Color(0xFFCFD0D7)
+    val Accent = Color(0xFF2F6BFF)
+    val AccentSoft = Color(0xFFDBE6FF)
+    val Solid = Color(0xFF17181C)       // nút đặc một màu (mực)
+    val SolidInk = Color(0xFFF7F5F0)
+    val Caution = Color(0xFF7D5A1E)     // chữ "Chưa bảo vệ" (vàng đồng)
+    val Danger = Color(0xFFD92D3A)
+    val DangerInk = Color(0xFFB21F2B)
+    val DangerChip = Color(0xFFFDE8EA)
+    val WarnInk = Color(0xFF815200)
+    val WarnChip = Color(0xFFFFF2D8)
+    val Ok = Color(0xFF118551)
+    val OkChip = Color(0xFFE3F5EC)
+    val GuardTile = Color(0xFFEFE3C8)   // ô nền kem sau mascot giơ tay chặn
+    val HeroInk = Color(0xFF131B3A)     // nền ảnh bìa + dải tối bên trái
+    val HeroSub = Color(0xFFC3C8E0)
+}

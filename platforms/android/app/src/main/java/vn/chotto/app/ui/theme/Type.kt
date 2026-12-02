@@ -25,3 +25,12 @@ val Typography = Typography(
     bodyMedium = TextStyle(fontFamily = Onest, fontSize = 15.sp, lineHeight = 21.sp),
     labelLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Bold, fontSize = 16.sp),
 )
+
+/** Inter (OFL, `assets/licenses/OFL-Inter.txt`): font của cửa sổ app Desktop (skin Zeno). Màn cảnh báo giữ Onest. */
+@OptIn(ExperimentalTextApi::class)
+val Inter = FontFamily(
+    // Chỉ bản đứng: chữ nghiêng (mục đang chọn, chữ CHOTTO) để Compose tự nghiêng như trình duyệt làm với Inter-Variable.
+    listOf(400, 500, 600, 700, 800, 900).map { w ->
+        Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    },
+)

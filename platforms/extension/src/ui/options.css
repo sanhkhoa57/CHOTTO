@@ -1,37 +1,40 @@
-/* CHOTTO – trang cài đặt của tiện ích. Giao diện lấy y nguyên từ cửa sổ ứng dụng Desktop (app.css, sinh bởi
-   tools/sync_extension_data.py); file này chỉ thêm phần riêng của tiện ích: khung điện thoại. */
+/* CHOTTO – trang cài đặt của tiện ích. Giao diện lấy từ cửa sổ ứng dụng Desktop: app.css + appearance.css + desk.css +
+   zeno.css (đều do tools/sync_extension_data.py sinh, đừng sửa tay). File này chỉ thêm phần riêng của tiện ích:
+   trang chiếm cả tab trình duyệt (không có nút cửa sổ), ô số ngày, ghi chú danh sách đen, nút là thẻ <a>. */
 
-body { background: var(--bg); overflow: hidden; display: grid; place-items: center; min-height: 100vh; }
-/* Khung điện thoại: không kéo dài hết màn hình, nằm giữa trang. */
-/* Cỡ y như cửa sổ ứng dụng Windows (420 x 880 trong webhost.py). */
-.shell { grid-template-rows: 44px 1fr; width: min(420px, 100vw); height: min(880px, 100vh); border-radius: 36px; box-shadow: 0 0 0 1px var(--line-strong), 0 40px 90px -40px rgba(58, 37, 71, .45); }
-@media (max-width: 440px), (max-height: 520px) { .shell { border-radius: 0; height: 100vh; } }
-.tb { padding-right: 20px; }
-.tb .brand { display: flex; align-items: center; gap: 8px; }
-.tb-brand { font: 800 16px/1 var(--sans); letter-spacing: -.01em; color: var(--ink); }
-.mark { width: 30px; height: 30px; }
-.main { padding-top: 10px; }
-.main:has(> [data-pane="log"]:not([hidden])) { overflow: hidden; padding-bottom: 78px; }
-.guard { padding-top: 160px; }
-.row .t { white-space: normal; }
+html, body { height: 100%; }
+body { overflow: hidden; }
+.shell { height: 100vh; }
 
-/* Nhật ký/Kiểm tra link dùng chung kiểu danh sách của app */
-[data-pane="log"]:not([hidden]) { height: 100%; display: flex; flex-direction: column; }
-[data-pane="log"] .list { flex: 0 1 auto; min-height: 0; max-height: 540px; width: calc(100% - 16px); margin: 32px auto 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(58, 37, 71, .28) transparent; }
-[data-pane="log"] .btn-row { flex: none; margin: auto 0 !important; padding: 12px 0; }
+/* Không có nút thu nhỏ / đóng cửa sổ như app: chừa ít lề phải hơn */
+[data-skin="zeno"] .tb { padding-right: 30px; }
+
+/* Logo app trên ô trắng (icon.png đã kèm trong tiện ích) */
+.app-tile .mark { background: url(icon.png) center / contain no-repeat; }
+
+/* Nút / thẻ là liên kết: bỏ gạch chân, giữ dáng nút */
+a.side-btn, a.slide-btn, a.zmore, a.zcard, a.btn { text-decoration: none; }
+/* nút "Mở Zalo Web" là thẻ <a> nằm trong .nav: chặn kiểu mục thanh bên (.sidebar .nav a) đè lên */
+[data-skin="zeno"] .sidebar .nav a.side-btn { display: grid; place-items: center; height: auto; min-height: 30px; padding: 6px 8px; border-radius: 4px;
+  background: #ffffff; color: #111114; font: 600 12.5px/1.3 var(--sans); letter-spacing: 0; }
+[data-skin="zeno"][data-theme="light"] .sidebar .nav a.side-btn { background: #111114; color: #ffffff; }
+a.slide-btn { display: inline-flex; align-items: center; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0 18px; }
 
 /* Cài đặt */
-.opt .num { width: 96px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); text-align: right; color: var(--ink); font-size: 15px; flex: none; }
-.opt .num:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
-.note { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 0 0 12px; overflow-wrap: anywhere; user-select: text; }
-.group .btn { width: 100%; margin: 4px 0 12px; }
+.opt .num { width: 96px; height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); text-align: right; color: var(--ink); font-size: 14px; flex: none; }
+.opt .num:focus { outline: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+.note { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 12px; overflow-wrap: anywhere; user-select: text; }
+.group .btn:not(a) { width: 100%; margin: 4px 0 12px; }
+[data-pane="settings"] .group:last-of-type { grid-column: 1 / -1; }
 
-@media (max-height: 700px) { .guard { padding-top: 130px; } }
+/* Nhật ký: dòng thời gian được xuống dòng khi hẹp */
+.row .t { white-space: normal; }
 
-/* Thanh trên cùng là tay nắm để kéo khung đi quanh trang */
-.tb { position: relative; cursor: grab; touch-action: none; user-select: none; }
-.tb::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: 99px; background: rgba(58, 37, 71, .18); }
-.tb:hover::after { background: rgba(58, 37, 71, .3); }
-.shell.dragging { cursor: grabbing; box-shadow: 0 0 0 1px var(--line-strong), 0 60px 110px -40px rgba(58, 37, 71, .55); }
-.shell.dragging .tb { cursor: grabbing; }
-@media (max-width: 440px), (max-height: 520px) { .tb { cursor: default; } .tb::after { display: none; } }
+/* Cửa sổ trình duyệt hẹp: thanh bên gọn lại, thẻ ảnh 1 cột */
+@media (max-width: 760px) {
+  :root[data-skin="zeno"] { --side-w: 170px; }
+  .zgrid { grid-template-columns: minmax(0, 1fr); }
+  [data-pane="settings"]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .app-id { max-width: calc(100% - 180px); }
+}
