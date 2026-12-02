@@ -241,7 +241,7 @@ class RoutingTests(_TempData):
         cfg = self.cfg(mascot_ai_mode="byok")
         with patch.object(ai, "load_api_key", return_value="k"), patch.object(ai, "has_api_key", return_value=True), \
                 patch.object(ai._NO_REDIRECT, "open", return_value=_response({"choices": [{"message": {"content": " #off."}}]})):
-            got = ai.answer("link", cfg)
+            got = ai.answer("link này lạ quá", cfg)
         self.assertIn(got.text, ai.OFF_REPLIES)
         self.assertTrue(got.ok)
 
@@ -314,12 +314,22 @@ class RoutingTests(_TempData):
     @unittest.skipUnless(shutil.which("node"), "cần Node")
     def test_prompt_and_refusals_match_the_server(self) -> None:
         script = ("const api = require(process.argv[1]);"
-                  "process.stdout.write(JSON.stringify({p: api.SYSTEM_PROMPT, r: api.REFUSALS}));")
-        out = subprocess.run(["node", "-e", script, str(ROOT / "api/mascot-chat.js")], capture_output=True, text=True,
-                             encoding="utf-8", check=True).stdout
+                  "const qs = JSON.parse(process.argv[2]);"
+                  "process.stdout.write(JSON.stringify({p: api.SYSTEM_PROMPT, r: api.REFUSALS, e: api.REFUSALS_EN,"
+                  " en: qs.map(api.isEnglish)}));")
+        questions = ["Is this link safe?", "link này an toàn không", "link nay an toan khong", "đường link", "12345", "SCAM?"]
+        out = subprocess.run(["node", "-e", script, str(ROOT / "api/mascot-chat.js"), json.dumps(questions)],
+                             capture_output=True, text=True, encoding="utf-8", check=True).stdout
         got = json.loads(out)
         self.assertEqual(got["p"], ai.SYSTEM_PROMPT)
         self.assertEqual(tuple(got["r"]), ai.OFF_REPLIES)
+        self.assertEqual(tuple(got["e"]), ai.OFF_REPLIES_EN)
+        self.assertEqual(got["en"], [ai.looks_english(q) for q in questions])
+
+    def test_english_question_gets_english_refusal(self) -> None:
+        self.assertIn(ai.finish("#OFF", "Write me a poem about links")[0], ai.OFF_REPLIES_EN)
+        self.assertIn(ai.finish("#OFF", "viết thơ về link đi")[0], ai.OFF_REPLIES)
+        self.assertIn(ai.finish("#OFF")[0], ai.OFF_REPLIES)
 
 
 class CatalogTests(_TempData):

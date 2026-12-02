@@ -104,6 +104,26 @@ def check_architecture(root: Path) -> None:
         sys.exit("File native không phải x64 trong gói:\n" + "\n".join(str(p.relative_to(root)) for p in wrong))
 
 
+def prune_llama_engine(internal: Path) -> None:
+    """Bỏ phần thừa của engine AI Local (~45 MB, ít file native hơn cho WACK soát).
+
+    PyInstaller 6 coi .exe/.dll trong ``--add-data`` là binary và chép phụ thuộc của chúng ra gốc ``_internal``; nhưng
+    ``llama-server.exe`` nạp DLL nằm cạnh nó, nên bản ở gốc là thừa. ``local_ai`` chỉ gọi ``llama-server.exe``: các công cụ
+    khác của llama.cpp (bench, cli, quantize...) và ``*-impl.dll`` riêng của chúng không cần.
+    """
+    engine = internal / "llama_engine"
+    for dll in list(internal.glob("*.dll")):
+        twin = engine / dll.name
+        if twin.is_file() and twin.read_bytes() == dll.read_bytes():
+            dll.unlink()
+    for exe in engine.glob("*.exe"):
+        if exe.name.lower() != "llama-server.exe":
+            exe.unlink()
+    for impl in engine.glob("*-impl.dll"):
+        if impl.name.lower() != "llama-server-impl.dll":
+            impl.unlink()
+
+
 def stage(app: Path, args: argparse.Namespace, ver: str) -> None:
     shutil.rmtree(STAGE, ignore_errors=True)
     shutil.copytree(app, STAGE)
@@ -111,6 +131,7 @@ def stage(app: Path, args: argparse.Namespace, ver: str) -> None:
     for other in ("win-arm64", "win-x86"):
         shutil.rmtree(STAGE / "_internal" / "webview" / "lib" / "runtimes" / other, ignore_errors=True)
     shutil.rmtree(STAGE / "_internal" / "clr_loader" / "ffi" / "dlls" / "x86", ignore_errors=True)   # tiến trình x64 không nạp
+    prune_llama_engine(STAGE / "_internal")
     shutil.copy2(STAGE / "CHOTTO.exe", STAGE / "CHOTTOAgent.exe")     # StartupTask không có tham số (xem main.py)
     shutil.copytree(MSIX / "Assets", STAGE / "Assets")
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):

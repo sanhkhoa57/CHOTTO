@@ -33,7 +33,7 @@ from .config import atomic_write_text, data_dir
 from .core.psl import default_psl
 from .util import is_ip
 
-__all__ = ["AgeInfo", "RdapBootstrap", "lookup", "parse_bootstrap", "parse_registration_date", "rdap_url"]
+__all__ = ["AgeInfo", "RdapBootstrap", "clear_cache", "lookup", "parse_bootstrap", "parse_registration_date", "rdap_url"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -391,18 +391,47 @@ def _cache_get(con: sqlite3.Connection | None, domain: str, ttl_hours: float, no
     return True, None
 
 
-def _cache_put(con: sqlite3.Connection | None, domain: str, created: float | None, org: str, now: float) -> None:
-    """Ghi cache; lỗi chỉ được ghi log."""
+def _cache_put(con: sqlite3.Connection | None, domain: str, created: float | None, org: str, now: float,
+               ttl_hours: float = 48) -> None:
+    """Ghi cache và dọn bản ghi đã hết hạn (không giữ tên miền lâu hơn thời hạn cache); lỗi chỉ được ghi log."""
     if con is None:
         return
     try:
         with con:
+            _prune(con, now, ttl_hours)
             con.execute(
                 "REPLACE INTO age (d, created, org, fetched, ok) VALUES (?, ?, ?, ?, ?)",
                 (domain, created, org, now, 1 if created is not None else 0),
             )
     except sqlite3.Error:
         _LOG.warning("Ghi cache Tầng 3 lỗi", exc_info=True)
+
+
+def _prune(con: sqlite3.Connection, now: float, ttl_hours: float) -> None:
+    """Xóa bản ghi hết hạn, mỗi loại theo đúng hạn của nó (thành công: ``ttl_hours``; thất bại: ``_FAILURE_TTL_S``)."""
+    con.execute("DELETE FROM age WHERE fetched IS NULL OR (ok = 1 AND fetched < ?) OR (ok != 1 AND fetched < ?)",
+                (now - ttl_hours * 3600, now - _FAILURE_TTL_S))
+
+
+def clear_cache() -> None:
+    """Xóa cache tuổi tên miền (đi cùng nút "Xóa nhật ký": cache cũng chứa tên miền đã tra).
+
+    Xóa bằng SQL (không xóa file): trên Windows file đang mở ở luồng khác thì không xóa được.
+
+    Raises:
+        sqlite3.Error, OSError: Không xóa được.
+    """
+    path = data_dir() / "cache.db"
+    if not path.exists():
+        return
+    con = sqlite3.connect(path, timeout=2.0)
+    try:
+        with con:
+            con.execute("CREATE TABLE IF NOT EXISTS age (d TEXT PRIMARY KEY, created REAL, org TEXT, fetched REAL, ok INT)")
+            con.execute("DELETE FROM age")
+        con.execute("VACUUM")                       # không để tên miền cũ còn trong trang trống của file
+    finally:
+        con.close()
 
 
 def lookup(
@@ -429,6 +458,9 @@ def lookup(
         return None
     now = time.time()
     with _cache() as con:
+        if con is not None:
+            with contextlib.suppress(sqlite3.Error), con:
+                _prune(con, now, ttl_hours)
         hit, info = _cache_get(con, domain, ttl_hours, now)
         if hit:
             return info
@@ -437,7 +469,7 @@ def lookup(
         if created is None:
             # Chỉ nhớ thất bại khi các nguồn đã trả lời; hết giờ thì lần sau thử lại.
             if time.monotonic() < deadline:
-                _cache_put(con, domain, None, org, now)
+                _cache_put(con, domain, None, org, now, ttl_hours)
             return None
-        _cache_put(con, domain, created.timestamp(), org, now)
+        _cache_put(con, domain, created.timestamp(), org, now, ttl_hours)
         return AgeInfo(max(0.0, (now - created.timestamp()) / 86400), org)

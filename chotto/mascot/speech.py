@@ -79,7 +79,9 @@ _KEYWORDS: Final[tuple[str, ...]] = (
     "mất nick", "chiếm quyền", "zalo", "messenger", "facebook", "telegram", "ngân hàng", "vietcombank", "mbbank", "techcombank",
     "momo", "shopee", "shipper", "sinh trắc", "cài đặt", "tải về", "download", "windows", "macos", "mac", "android", "x86", "extension",
     "tiện ích", "trình duyệt", "miễn phí", "bảo mật", "chặn", "otp", "mã xác thực", "chuyển khoản", "chuyển tiền", "trúng thưởng",
-    "rút gọn", "đáng ngờ", "web", "website", "trang web", "an toàn", "uy tín", "qr", "apk", "tài khoản", "mật khẩu", "công an")
+    "rút gọn", "đáng ngờ", "web", "website", "trang web", "an toàn", "uy tín", "qr", "apk", "tài khoản", "mật khẩu", "công an",
+    "bank", "account", "password", "fraud", "malware", "safe", "suspicious",
+    "banks", "accounts", "passwords", "links", "scams", "websites")
 # Chặn trước khi gọi AI: việc ngoài lề, lách luật (đổi vai, bỏ qua quy tắc, đòi xem lời nhắc), nhờ làm điều xấu.
 _BLACKLIST: Final[tuple[str, ...]] = (
     "viết code", "giải bài", "dịch sang", "tóm tắt", "viết văn", "làm thơ", "kể chuyện", "sql", "python", "javascript", "bài tập",

@@ -248,7 +248,7 @@ def main(argv: list[str]) -> int:
 
         if not isinstance(exc, (OSError, BlacklistError, platforms.PlatformSetupError, ValueError)):
             raise
-        _LOG.exception("Lệnh '%s' lỗi", target)
+        _LOG.exception("Lệnh '%s' lỗi", shown)            # URL: chỉ host (hoặc ẩn), không ghi đường dẫn/tham số
         print(f"Lỗi: {exc}", file=sys.stderr)
         return 1
 

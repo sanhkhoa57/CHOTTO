@@ -193,6 +193,9 @@ def clear_log_action(lang: str = "vi", pin_verified: bool = False) -> str:
         if load_config()["guardian_enabled"] and not pin_verified:
             raise guardian.PinRequired("Cần mã PIN giám hộ để xóa nhật ký")
         logdb.clear()
+        from .. import tier3
+
+        tier3.clear_cache()                        # cache tuổi tên miền cũng chứa tên miền đã gặp; lỗi thì báo như xóa nhật ký lỗi
     return msg(lang, "cleared")
 
 

@@ -53,7 +53,7 @@
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
       <li>Để biết link đến từ đâu (ví dụ Zalo), CHOTTO xem tên chương trình vừa mở link trên máy. Thông tin này chỉ dùng tại chỗ, không gửi đi. CHOTTO không đọc nội dung tin nhắn.</li>
       <li>Ảnh nhân vật tự tạo (nếu bạn chọn) được chép vào thư mục dữ liệu của CHOTTO, không tải lên đâu cả.</li>
-      <li>Trong Cài đặt &gt; Quyền riêng tư, bạn tắt được việc tra tuổi tên miền trực tuyến và việc ghi nhật ký. Tắt “Ghi nhật ký” thì không còn ghi tên miền vào cả nhật ký quyết định lẫn chotto.log. Nút “Xóa nhật ký” trong tab Nhật ký chỉ xóa nhật ký quyết định; chotto.log tự ghi đè dần và bị xóa khi gỡ ứng dụng.</li>
+      <li>Trong Cài đặt &gt; Quyền riêng tư, bạn tắt được việc tra tuổi tên miền trực tuyến và việc ghi nhật ký. Tắt “Ghi nhật ký” thì không còn ghi tên miền vào cả nhật ký quyết định lẫn chotto.log. Kết quả tra tuổi tên miền được nhớ tạm trong <i>cache.db</i> (tên miền + ngày đăng ký, tự xóa khi hết hạn, mặc định 48 giờ) để không tra lại. Nút “Xóa nhật ký” trong tab Nhật ký xóa nhật ký quyết định và cache này; chotto.log tự ghi đè dần và bị xóa khi gỡ ứng dụng.</li>
     </ul>
     </div>
 
@@ -143,7 +143,7 @@
       <li>Local AI: questions and answers are processed entirely on your device.</li>
       <li>To know where a link came from (for example Zalo), CHOTTO checks the name of the program that opened it on your device. This is used locally only and never sent. CHOTTO does not read your messages.</li>
       <li>Custom character images, if you pick them, are copied into CHOTTO's data folder and never uploaded.</li>
-      <li>In Settings &gt; Privacy you can turn off the online domain-age lookup and the activity log. With “Activity log” off, domains are no longer written to either the decision log or chotto.log. The “Clear activity log” button in the Activity tab clears the decision log only; chotto.log is overwritten over time and deleted when you uninstall.</li>
+      <li>In Settings &gt; Privacy you can turn off the online domain-age lookup and the activity log. With “Activity log” off, domains are no longer written to either the decision log or chotto.log. Domain-age results are cached in <i>cache.db</i> (domain + registration date, removed once expired, 48 hours by default) to avoid repeat lookups. The “Clear activity log” button in the Activity tab clears the decision log and this cache; chotto.log is overwritten over time and deleted when you uninstall.</li>
     </ul>
     </div>
 
