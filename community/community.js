@@ -545,16 +545,18 @@ function draw(now) {
   drawCompass(sky);
   const lamp = lantern.pose(seconds,animateWind);
   if (sky.lamp) lantern.drawPool(ctx,sky.lamp);
-  if (treeGL?.drawWind(ctx,view,seconds,animateWind,sky.wash)) {
+  const usedGL = Boolean(treeGL?.drawWind(ctx,view,seconds,animateWind,sky.wash));
+  if (usedGL) {
     sway = 0;
   } else {
     drawTree(Math.min(treeImage.height,Math.max(0,split)));
   }
   lit(sky,(pen) => {
-    painting.drawAccents(pen,seconds,animateWind);
     lantern.drawBody(pen,lamp);
   });
   if (sky.lamp) lantern.drawLight(ctx,lamp,sky.lamp,seconds,animateWind);
+  if (usedGL) treeGL.drawFront(ctx,view,seconds,animateWind,sky.wash,lamp.depth,lamp.box);
+  lit(sky,(pen) => painting.drawAccents(pen,seconds,animateWind));
   if (selected?.ground) {
     const hit = groundHits.find((h) => h.leaf === selected);
     if (hit) {

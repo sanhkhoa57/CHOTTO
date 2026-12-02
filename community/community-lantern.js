@@ -77,7 +77,10 @@ class HangingLantern {
     knot.x+=canopyOffset(knot.y);
     const swing=animate ? .055*Math.sin(seconds*1.25)+.022*Math.sin(seconds*2.9+1) : 0;
     const drop=(this.cord+this.height*.6)*knot.factor;
-    return { knot, swing, glow:{ x:knot.x-Math.sin(swing)*drop, y:knot.y+Math.cos(swing)*drop } };
+    const mid=project([this.at[0],this.at[1]-this.cord*.5,this.at[2]]);
+    const pad=Math.max(this.width,this.height)*knot.factor;
+    const box={ x:knot.x-pad, y:knot.y-16*knot.factor, w:pad*2, h:(this.cord+this.height+32)*knot.factor };
+    return { knot, swing, depth:Math.max(knot.depth,mid.depth), box, glow:{ x:knot.x-Math.sin(swing)*drop, y:knot.y+Math.cos(swing)*drop } };
   }
 
   // When the trunk stands between the camera and the lantern, cuts its outline out of

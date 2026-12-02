@@ -9,9 +9,9 @@ const treeGL = (() => {
     in vec3 position; in vec2 uv; in vec4 color; in vec3 world; in vec2 mode; in vec3 normal;
     uniform vec2 size;
     uniform float windTime, windScale;
-    out vec2 vUv; out vec4 vColor; out vec3 vWorld; flat out vec2 vMode; out vec3 vNormal;
+    out vec2 vUv; out vec4 vColor; out vec3 vWorld; flat out vec2 vMode; out vec3 vNormal; out float vZ;
     void main() {
-      vUv=uv; vColor=color; vWorld=world; vMode=mode; vNormal=normal;
+      vUv=uv; vColor=color; vWorld=world; vMode=mode; vNormal=normal; vZ=position.z;
       vec2 pos=position.xy;
       // Independent per-cluster wind wave + per-frond leafy flutter on the GPU.
       if (mode.x>2.5 && windScale>0.) {
@@ -37,10 +37,11 @@ const treeGL = (() => {
   // mode.y: stain near the ground (for bark/flat).
   const fragmentSource = `#version 300 es
     precision highp float;
-    in vec2 vUv; in vec4 vColor; in vec3 vWorld; flat in vec2 vMode; in vec3 vNormal;
+    in vec2 vUv; in vec4 vColor; in vec3 vWorld; flat in vec2 vMode; in vec3 vNormal; in float vZ;
     uniform sampler2D wood, art, leafNoise, frond;
     uniform vec3 sun, eye;
     uniform vec4 skyWash;
+    uniform float maxZ;
     out vec4 result;
 
     // Flat paint areas with soft-edged borders. Brush strokes push the borders around,
@@ -132,6 +133,7 @@ const treeGL = (() => {
     }
 
     void main() {
+      if (vZ > maxZ) discard;
       float ground=1.8*sin(vWorld.x*.103+vWorld.z*.064)+1.2*sin(vWorld.z*.137-vWorld.x*.041);
       float height=vWorld.y-ground;
       if (height<0.) discard;
@@ -170,7 +172,7 @@ const treeGL = (() => {
   const STRIDE = 17;
   let data = new Float32Array(STRIDE*65536), length = 0;
   let buffer, textures, woodTexture, foliageTile, frondTexture, bound;
-  let sizeAt, sunAt, eyeAt, windTimeAt, windScaleAt, skyWashAt;
+  let sizeAt, sunAt, eyeAt, windTimeAt, windScaleAt, skyWashAt, maxZAt;
   let cachedOpaqueVerts = 0, cachedSpriteBatches = [];
   let cachedViewW = 0, cachedViewH = 0, cachedSun = [0,1,0], cachedEye = [0,0,1];
   function setup() {
@@ -181,6 +183,7 @@ const treeGL = (() => {
     windTimeAt = gl.getUniformLocation(program,"windTime");
     windScaleAt = gl.getUniformLocation(program,"windScale");
     skyWashAt = gl.getUniformLocation(program,"skyWash");
+    maxZAt = gl.getUniformLocation(program,"maxZ");
     gl.uniform1i(gl.getUniformLocation(program,"wood"),0);
     gl.uniform1i(gl.getUniformLocation(program,"art"),1);
     gl.uniform1i(gl.getUniformLocation(program,"leafNoise"),2);
@@ -530,11 +533,25 @@ const treeGL = (() => {
     return [Number(m[0]) / 255, Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3])];
   }
 
-  function renderCached(pen, view, seconds, animate, washStr) {
+  function renderCached(pen, view, seconds, animate, washStr, maxZ = 2.0, box = null) {
     if (!cachedOpaqueVerts && !cachedSpriteBatches.length) return false;
     if (surface.width !== canvas.width || surface.height !== canvas.height) {
       surface.width = canvas.width;
       surface.height = canvas.height;
+    }
+    let sx = 0, sy = 0, sw = surface.width, sh = surface.height, syTop = 0;
+    if (box) {
+      const dpr = surface.width / view.width;
+      sx = Math.max(0, Math.floor(box.x * dpr));
+      syTop = Math.max(0, Math.floor(box.y * dpr));
+      const ex = Math.min(surface.width, Math.ceil((box.x + box.w) * dpr));
+      const ey = Math.min(surface.height, Math.ceil((box.y + box.h) * dpr));
+      sw = ex - sx;
+      sh = ey - syTop;
+      if (sw <= 0 || sh <= 0) return true;
+      sy = surface.height - ey;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx, sy, sw, sh);
     }
     gl.viewport(0, 0, surface.width, surface.height);
     gl.uniform2f(sizeAt, cachedViewW, cachedViewH);
@@ -544,6 +561,7 @@ const treeGL = (() => {
     gl.uniform1f(windScaleAt, animate ? view.scale : 0);
     const wash = parseWash(washStr);
     gl.uniform4f(skyWashAt, wash[0], wash[1], wash[2], wash[3]);
+    gl.uniform1f(maxZAt, maxZ);
 
     gl.clearColor(0, 0, 0, 0);
     gl.depthMask(true);
@@ -558,7 +576,7 @@ const treeGL = (() => {
     if (cachedOpaqueVerts > 0) {
       gl.drawArrays(gl.TRIANGLES, 0, cachedOpaqueVerts);
     }
-    if (cachedSpriteBatches.length) {
+    if (!box && cachedSpriteBatches.length) {
       gl.depthMask(false);
       gl.activeTexture(gl.TEXTURE1);
       for (const batch of cachedSpriteBatches) {
@@ -567,7 +585,13 @@ const treeGL = (() => {
       }
       gl.depthMask(true);
     }
-    pen.drawImage(surface, 0, 0, view.width, view.height);
+    if (box) {
+      gl.disable(gl.SCISSOR_TEST);
+      const dpr = surface.width / view.width;
+      pen.drawImage(surface, sx, syTop, sw, sh, sx / dpr, syTop / dpr, sw / dpr, sh / dpr);
+    } else {
+      pen.drawImage(surface, 0, 0, view.width, view.height);
+    }
     return true;
   }
 
@@ -673,6 +697,13 @@ const treeGL = (() => {
     drawWind(pen,view,seconds,animate,washStr) {
       if (lost || blocked) return false;
       try { return renderCached(pen,view,seconds,animate,washStr); }
+      catch { return false; }
+    },
+    // Redraw only the parts of the tree closer to the camera than `depth` inside `box`,
+    // so foreground foliage and limbs occlude the hanging lantern cleanly.
+    drawFront(pen,view,seconds,animate,washStr,depth,box) {
+      if (lost || blocked) return false;
+      try { return renderCached(pen,view,seconds,animate,washStr,ndcZ(depth,-.001),box); }
       catch { return false; }
     }
   };
