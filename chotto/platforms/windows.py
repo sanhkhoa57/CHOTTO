@@ -191,6 +191,57 @@ def _open_default_apps() -> None:
             continue
 
 
+def _browser_settings_target(cfg: Mapping[str, Any]) -> str | None:
+    """Trang Cài đặt > Ứng dụng mặc định của trình duyệt thật (có nút "Đặt làm mặc định") để người dùng bỏ CHOTTO.
+
+    Trang của chính CHOTTO KHÔNG có cách bỏ mặc định, nên khi gỡ phải mở trang trình duyệt. Ưu tiên Google Chrome, rồi
+    trình duyệt ghi nhớ lúc cài (``browser_progid``/``browser_command``), rồi trình duyệt đăng ký đầu tiên không phải CHOTTO.
+    """
+    import winreg
+
+    wanted = str(cfg.get("browser_progid") or "")
+    command = str(cfg.get("browser_command") or "")
+    chrome: str | None = None                # Chrome là lựa chọn mặc định khi gỡ (người dùng chọn)
+    remembered: str | None = None
+    fallback: str | None = None
+    for hive, kind in ((winreg.HKEY_CURRENT_USER, "registeredAppUser"),
+                       (winreg.HKEY_LOCAL_MACHINE, "registeredAppMachine")):
+        try:
+            with winreg.OpenKey(hive, r"Software\RegisteredApplications") as key:
+                index = 0
+                while True:
+                    try:
+                        name, caps, _ = winreg.EnumValue(key, index)
+                    except OSError:
+                        break
+                    index += 1
+                    if name == APP_NAME or not isinstance(caps, str):
+                        continue
+                    progid = _reg_read(hive, caps + r"\URLAssociations", "https")
+                    aumid = _reg_read(winreg.HKEY_CLASSES_ROOT, progid + r"\Application", "AppUserModelId") if progid else None
+                    if not progid or _is_ours(progid) or "CHOTTO" in (aumid or "").upper():   # cả gói MSIX khác bản
+                        continue
+                    target = f"ms-settings:defaultapps?{kind}={name}"
+                    if progid.startswith("ChromeHTML") or name == "Google Chrome":
+                        chrome = chrome or target
+                    if (wanted and progid == wanted) or (command and _progid_command(progid) == command):
+                        remembered = remembered or target
+                    fallback = fallback or target
+        except OSError:
+            continue
+    return chrome or remembered or fallback
+
+
+def _open_browser_default_page(cfg: Mapping[str, Any]) -> None:
+    target = _browser_settings_target(cfg)
+    for item in ([target] if target else []) + ["ms-settings:defaultapps"]:
+        try:
+            os.startfile(item)
+            return
+        except OSError:
+            continue
+
+
 # ---------------- khởi chạy CHOTTO ----------------
 def our_command() -> str:
     """Lệnh mà Windows dùng để gọi CHOTTO với một URL (ghi vào registry)."""
@@ -482,9 +533,9 @@ def uninstall(cfg: Mapping[str, Any]) -> str:
     import winreg
 
     if packaged_aumid():                     # MSIX: không gỡ được khai báo của gói, chỉ người dùng đổi được mặc định
-        _open_default_apps()
-        return ("Trong cửa sổ Cài đặt vừa mở, chọn trình duyệt khác cho HTTP và HTTPS. Muốn gỡ hẳn: Cài đặt > Ứng dụng "
-                "> CHOTTO > Gỡ cài đặt.")
+        _open_browser_default_page(cfg)
+        return ("Trong cửa sổ Cài đặt vừa mở (trang Google Chrome, không có Chrome thì trình duyệt khác), bấm \"Đặt làm "
+                "mặc định\". Muốn gỡ hẳn: Cài đặt > Ứng dụng > CHOTTO > Gỡ cài đặt.")
     hive = winreg.HKEY_CURRENT_USER
 
     def remove_tree(path: str) -> None:
@@ -514,7 +565,9 @@ def uninstall(cfg: Mapping[str, Any]) -> str:
             winreg.DeleteValue(key, APP_NAME)
     except OSError:
         pass
-    return "Đã gỡ đăng ký. Hãy chọn lại trình duyệt mặc định trong Cài đặt Windows."
+    _open_browser_default_page(cfg)          # UserChoice vẫn ghi CHOTTO: đưa người dùng tới nút "Đặt làm mặc định" của Chrome
+    return ("Đã gỡ đăng ký. Trong cửa sổ Cài đặt vừa mở (trang Google Chrome, không có Chrome thì trình duyệt khác), "
+            "bấm \"Đặt làm mặc định\".")
 
 
 # ---------------- nhận diện nguồn gọi ----------------

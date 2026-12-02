@@ -307,6 +307,7 @@ class AppApi:
             "default_handler": platforms.is_default_handler(),
             "blacklist_text": _blacklist_text(last_update_success(), lang=cfg["ui_language"]),
             "mascot_supported": _mascot_supported(),
+            "uninstall_opens_browser": sys.platform == "win32",   # Windows: gỡ mở trang Chrome trong Cài đặt
             "mascot_ai": _mascot_ai_state(),
             # File hỏng khi đang tắt: coi như chưa có PIN để đặt lại được (đang bật thì vẫn khóa).
             "guardian": {"has_pin": guardian.has_pin() and not (guardian.is_corrupt() and not cfg["guardian_enabled"]),

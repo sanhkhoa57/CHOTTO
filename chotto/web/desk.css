@@ -190,3 +190,5 @@
 
 /* Hàng cài đặt luôn bật (Tầng 1, 2): nhãn thay cho công tắc */
 .opt .always { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* Ghi chú dưới nút gỡ: mở trang Chrome trong Cài đặt Windows */
+.uninstall-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }

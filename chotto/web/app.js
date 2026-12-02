@@ -461,6 +461,7 @@
   }
   function buddySync(s) {
     $("#buddyNote").hidden = s.mascot_supported !== false;
+    const unNote = $(".uninstall-note"); if (unNote) unNote.hidden = !s.uninstall_opens_browser;
     if (BUDDY.timer) return;                                 // đang chờ lưu: giữ màu người dùng vừa chọn
     const colors = validColors(s.settings.mascot_colors) ? s.settings.mascot_colors : (BUDDY.P && BUDDY.P.default);
     if (!colors) return;
