@@ -10,3 +10,19 @@ dependencies = [
     "setuptools>=70",
     "pillow>=10",
 ]
+
+[project.optional-dependencies]
+# Bước 2: model ML offline (chotto/ml). Không cài thì CHOTTO tự bỏ qua bước này.
+ml = [
+    "onnxruntime>=1.20",
+    "numpy>=2.0",
+]
+
+[[tool.mypy.overrides]]
+# Chép nguyên văn từ notebook train (chotto_url_train.ipynb); sửa tay là lệch feature lúc train.
+module = "chotto.ml.url_features"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
