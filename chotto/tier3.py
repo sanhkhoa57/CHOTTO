@@ -320,7 +320,8 @@ def _race(domain: str, deadline: float, fetchers: tuple[Fetcher, ...]) -> tuple[
         try:
             results.put(fetch(domain, deadline))
         except (OSError, ValueError, urllib.error.URLError, TimeoutError, UnicodeError) as exc:
-            _LOG.info("Tầng 3: nguồn %s lỗi cho %s: %s", getattr(fetch, "__name__", "?"), domain, exc)
+            # Không ghi tên miền vào log chẩn đoán (quyền riêng tư); chỉ loại lỗi.
+            _LOG.info("Tầng 3: nguồn %s lỗi: %s", getattr(fetch, "__name__", "?"), type(exc).__name__)
             results.put(None)
         except Exception:  # noqa: BLE001 - luồng nền: mọi lỗi phải được ghi lại thay vì mất im lặng
             _LOG.exception("Tầng 3: lỗi không lường trước ở nguồn %s", getattr(fetch, "__name__", "?"))

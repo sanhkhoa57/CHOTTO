@@ -173,7 +173,8 @@ class LinkHandler:
             Mã kết quả: ``rejected`` | ``forwarded`` | ``auto_open`` | ``proceed`` | ``cancel`` |
             ``ui_failed_open`` | ``ui_failed_blocked`` | ``guardian_blocked``.
         """
-        _LOG.info("NHAN link host=%s force=%s", host_for_log(url), force)
+        # Tắt "Ghi nhật ký" thì log chẩn đoán cũng không ghi tên miền.
+        _LOG.info("NHAN link host=%s force=%s", host_for_log(url) if self.cfg["log_decisions"] else "<ẩn>", force)
         if get_scheme(url) not in SUPPORTED_SCHEMES:
             _LOG.warning("Bỏ qua liên kết không phải http/https")
             return "rejected"

@@ -46,13 +46,14 @@
     <div class="blk">
       <h2>Dữ liệu chỉ nằm trên máy bạn</h2>
       <ul>
-      <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định, cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi. Bạn xóa được nhật ký trong ứng dụng; gỡ ứng dụng là xóa hết.</li>
+      <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định (tên miền, mức rủi ro, lựa chọn của bạn), cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi.</li>
+      <li>Nhật ký chẩn đoán <i>chotto.log</i> (xoay vòng, tối đa khoảng 4 MB) ghi hoạt động và lỗi của ứng dụng để sửa lỗi. Khi “Ghi nhật ký” đang bật, file này cũng ghi tên miền của link vừa nhận (không ghi đường dẫn hay tham số). File này không gửi đi đâu.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
       <li>Để biết link đến từ đâu (ví dụ Zalo), CHOTTO xem tên chương trình vừa mở link trên máy. Thông tin này chỉ dùng tại chỗ, không gửi đi. CHOTTO không đọc nội dung tin nhắn.</li>
       <li>Ảnh nhân vật tự tạo (nếu bạn chọn) được chép vào thư mục dữ liệu của CHOTTO, không tải lên đâu cả.</li>
-      <li>Trong Cài đặt &gt; Quyền riêng tư, bạn tắt được việc tra tuổi tên miền trực tuyến và việc ghi nhật ký.</li>
+      <li>Trong Cài đặt &gt; Quyền riêng tư, bạn tắt được việc tra tuổi tên miền trực tuyến và việc ghi nhật ký. Tắt “Ghi nhật ký” thì không còn ghi tên miền vào cả nhật ký quyết định lẫn chotto.log. Nút “Xóa nhật ký” trong tab Nhật ký chỉ xóa nhật ký quyết định; chotto.log tự ghi đè dần và bị xóa khi gỡ ứng dụng.</li>
     </ul>
     </div>
 
@@ -94,8 +95,9 @@
     <div class="blk">
       <h2>Phòng chat cộng đồng (trang web)</h2>
       <ul>
-      <li>Tin nhắn và tên bạn đặt hiển thị công khai cho mọi người xem trang, lưu tối đa 1.000 tin gần nhất.</li>
-      <li>Để chống spam, máy chủ lưu <i>mã băm</i> của địa chỉ IP (không lưu IP gốc) trong tối đa 24 giờ. Mỗi tin nhắn được lưu kèm mã băm của định danh khách ngẫu nhiên do trình duyệt tạo, giữ chừng nào tin còn trong 1.000 tin gần nhất (và trong bản sao xem xét nếu bị báo cáo). Khi bạn báo cáo một tin, mã băm IP được giữ cùng tin đó tới 7 ngày sau lần báo cáo cuối cùng của tin (để một người không báo cáo hai lần).</li>
+      <li>Tin nhắn và tên bạn đặt hiển thị công khai cho mọi người xem trang. Máy chủ lưu tối đa 1.000 tin gần nhất trên Upstash Redis (dịch vụ lưu trữ bên thứ ba, kết nối qua Vercel).</li>
+      <li>Trình duyệt của bạn nhớ biệt danh và một mã khách ngẫu nhiên (localStorage). Mã khách được gửi kèm khi bạn đăng tin; máy chủ chỉ lưu và hiển thị <i>mã băm</i> của nó, để người xem phân biệt các tin của cùng một người mà không biết bạn là ai. Một số tin đăng trước khi có thay đổi này có thể còn lưu mã khách gốc; các tin đó bị thay dần khi có tin mới.</li>
+      <li>Để chống spam, máy chủ lưu <i>mã băm</i> của địa chỉ IP (không lưu IP gốc) trong tối đa 24 giờ. Mã băm của mã khách được giữ chừng nào tin còn trong 1.000 tin gần nhất (và trong bản sao xem xét nếu bị báo cáo). Khi bạn báo cáo một tin, mã băm IP được giữ cùng tin đó tới 7 ngày sau lần báo cáo cuối cùng của tin (để một người không báo cáo hai lần).</li>
       <li>Tin có link, từ thô tục hay tên giả quản trị bị từ chối. Tin bị nhiều người báo cáo sẽ ẩn khỏi phòng; bản sao (chỉ 500 tin mới nhất) được giữ tới khi quản trị xóa hoặc bị tin mới hơn thay thế.</li>
       <li>Nhà cung cấp hosting (Vercel) có thể lưu nhật ký truy cập thông thường của máy chủ.</li>
     </ul>
@@ -103,17 +105,26 @@
 
     <div class="blk">
       <h2>Quyền của bạn</h2>
-      <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký. Gỡ ứng dụng là xóa sạch (Windows/Microsoft Store). Trên macOS, CHOTTO tự dọn khi phát hiện ứng dụng bị xóa; nếu xóa lúc CHOTTO không chạy, hãy xóa các mục mang tên CHOTTO hoặc vn.chotto.app trong ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) và (nếu đã nhập khóa API riêng) mục “vn.chotto.mascot-byok” trong ứng dụng Truy cập Chuỗi khóa. Muốn xóa một tin bạn đã gửi trong phòng chat, hãy liên hệ theo địa chỉ bên dưới.</p>
+      <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký.</p>
+      <p>Khi gỡ, dữ liệu ứng dụng được xóa như sau:</p>
+      <ul>
+      <li><b>Windows (bộ cài):</b> xóa thư mục dữ liệu trong thư mục cài (cài đặt, nhật ký, chotto.log, mã PIN, khóa API), model AI Local và bản cũ ở %APPDATA%\CHOTTO.</li>
+      <li><b>Microsoft Store:</b> Windows xóa toàn bộ dữ liệu của gói ứng dụng.</li>
+      <li><b>Android, tiện ích trình duyệt:</b> hệ thống xóa dữ liệu của ứng dụng/tiện ích.</li>
+      <li><b>Trang web:</b> xóa dữ liệu trang chotto.id.vn trong cài đặt trình duyệt.</li>
+      </ul>
+      <p>Trên macOS, CHOTTO tự dọn khi phát hiện ứng dụng bị xóa; nếu xóa lúc CHOTTO không chạy, hãy xóa các mục mang tên CHOTTO hoặc vn.chotto.app trong ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) và (nếu đã nhập khóa API riêng) mục “vn.chotto.mascot-byok” trong ứng dụng Truy cập Chuỗi khóa. </p>
+      <p>File CSV bạn tự xuất từ tab Nhật ký nằm ở chỗ bạn chọn, ngoài dữ liệu ứng dụng, nên không bị xóa khi gỡ; hãy tự xóa nếu không cần. Muốn xóa một tin bạn đã gửi trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a>.</p>
     </div>
 
     <div class="blk">
       <h2>Trẻ em</h2>
-      <p>CHOTTO không yêu cầu tài khoản và không thu thập thông tin định danh như họ tên thật, email hay số điện thoại của bất kỳ ai, kể cả trẻ em. Phòng chat chỉ lưu những gì bạn tự gõ, như mô tả ở trên.</p>
+      <p>CHOTTO không yêu cầu tài khoản và không hỏi họ tên thật, email hay số điện thoại của bất kỳ ai, kể cả trẻ em. Tuy vậy, người dùng vẫn có thể tự gõ những thông tin này vào câu hỏi AI (gửi tới nhà cung cấp AI như mô tả ở trên) hoặc vào tin nhắn phòng chat (hiển thị công khai). Đừng nhập thông tin cá nhân; phụ huynh nên nhắc trẻ điều này. Nếu bạn hoặc con bạn lỡ đăng thông tin cá nhân trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> để chúng tôi xóa.</p>
     </div>
 
     <div class="blk">
       <h2>Liên hệ</h2>
-      <p>Câu hỏi về quyền riêng tư, hoặc yêu cầu xóa một tin trong phòng chat: gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> hoặc mở issue tại <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+      <p>Câu hỏi về quyền riêng tư và yêu cầu xóa dữ liệu (ví dụ một tin trong phòng chat): gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a>. Đừng gửi những yêu cầu này qua GitHub issue, vì issue hiển thị công khai. Góp ý chung về ứng dụng: <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
     </div>
   </section>
 
@@ -125,13 +136,14 @@
     <div class="blk">
       <h2>Data that stays on your device</h2>
       <ul>
-      <li>Links you click are analysed locally. The decision log, settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded. You can clear the log in the app; uninstalling removes everything.</li>
+      <li>Links you click are analysed locally. The decision log (domain, risk level, your choice), settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded.</li>
+      <li>The diagnostic log <i>chotto.log</i> (rotating, about 4 MB at most) records app activity and errors for troubleshooting. While “Activity log” is on, it also records the domain of each link received (never the path or parameters). It is never uploaded.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
       <li>To know where a link came from (for example Zalo), CHOTTO checks the name of the program that opened it on your device. This is used locally only and never sent. CHOTTO does not read your messages.</li>
       <li>Custom character images, if you pick them, are copied into CHOTTO's data folder and never uploaded.</li>
-      <li>In Settings &gt; Privacy you can turn off the online domain-age lookup and the activity log.</li>
+      <li>In Settings &gt; Privacy you can turn off the online domain-age lookup and the activity log. With “Activity log” off, domains are no longer written to either the decision log or chotto.log. The “Clear activity log” button in the Activity tab clears the decision log only; chotto.log is overwritten over time and deleted when you uninstall.</li>
     </ul>
     </div>
 
@@ -173,8 +185,9 @@
     <div class="blk">
       <h2>Community chat room (website)</h2>
       <ul>
-      <li>Messages and the name you choose are public to everyone viewing the page; the latest 1,000 messages are kept.</li>
-      <li>To stop spam, the server keeps a <i>hash</i> of your IP address (never the IP itself) for up to 24 hours. Each message is stored with a hash of a random guest ID created by your browser, kept for as long as the message stays among the latest 1,000 (and in the review copy if it is reported). When you report a message, that IP hash is kept with the message until 7 days after its last report (so one person cannot report twice).</li>
+      <li>Messages and the name you choose are public to everyone viewing the page. The server keeps the latest 1,000 messages in Upstash Redis (a third-party storage service, connected through Vercel).</li>
+      <li>Your browser remembers your nickname and a random guest ID (localStorage). The guest ID is sent when you post; the server only stores and shows a <i>hash</i> of it, so readers can tell messages from the same person apart without knowing who you are. Some messages posted before this change may still hold the original guest ID; they are replaced over time as new messages arrive.</li>
+      <li>To stop spam, the server keeps a <i>hash</i> of your IP address (never the IP itself) for up to 24 hours. The guest ID hash is kept for as long as the message stays among the latest 1,000 (and in the review copy if it is reported). When you report a message, that IP hash is kept with the message until 7 days after its last report (so one person cannot report twice).</li>
       <li>Messages with links, profanity or fake moderator names are refused. Messages reported by several people are hidden from the room; a copy (the latest 500 at most) is kept until a moderator deletes it or newer ones replace it.</li>
       <li>Our hosting provider (Vercel) may keep standard server request logs.</li>
     </ul>
@@ -182,17 +195,26 @@
 
     <div class="blk">
       <h2>Your choices</h2>
-      <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Log tab at any time. Uninstalling removes everything (Windows/Microsoft Store). On macOS, CHOTTO cleans up when it notices the app was deleted; if you delete it while CHOTTO is not running, remove the items named CHOTTO or vn.chotto.app in ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) and (if you entered your own API key) the “vn.chotto.mascot-byok” item in Keychain Access. To have a chat message you posted removed, contact us at the address below.</p>
+      <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Activity tab at any time.</p>
+      <p>When you uninstall, app data is removed as follows:</p>
+      <ul>
+      <li><b>Windows (installer):</b> the data folder inside the install folder (settings, logs, chotto.log, PIN, API key), Local AI models and any older copy in %APPDATA%\CHOTTO are deleted.</li>
+      <li><b>Microsoft Store:</b> Windows deletes all of the app package's data.</li>
+      <li><b>Android, browser extension:</b> the system deletes the app's or extension's data.</li>
+      <li><b>Website:</b> clear the site data for chotto.id.vn in your browser settings.</li>
+      </ul>
+      <p>On macOS, CHOTTO cleans up when it notices the app was deleted; if you delete it while CHOTTO is not running, remove the items named CHOTTO or vn.chotto.app in ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) and (if you entered your own API key) the “vn.chotto.mascot-byok” item in Keychain Access. </p>
+      <p>CSV files you export from the Activity tab are saved where you choose, outside the app's data, so uninstalling does not remove them; delete them yourself if you no longer need them. To have a chat message you posted removed, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a>.</p>
     </div>
 
     <div class="blk">
       <h2>Children</h2>
-      <p>CHOTTO requires no account and does not collect identifying information such as real names, email addresses or phone numbers from anyone, including children. The chat room only stores what you type, as described above.</p>
+      <p>CHOTTO requires no account and does not ask anyone, including children, for real names, email addresses or phone numbers. Users can still type such details into an AI question (sent to the AI provider as described above) or a chat message (shown publicly). Please do not enter personal information; parents should remind children of this. If you or your child posted personal information in the chat room, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> and we will remove it.</p>
     </div>
 
     <div class="blk">
       <h2>Contact</h2>
-      <p>Privacy questions, or a request to remove a chat message: email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> or open an issue at <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+      <p>Privacy questions and data removal requests (for example a chat message): email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a>. Please do not send these through GitHub issues, which are public. General feedback about the app: <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
     </div>
   </section>
 </main>

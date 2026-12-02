@@ -236,7 +236,11 @@ def main(argv: list[str]) -> int:
         if not load_config().get("agent_enabled", True):
             return 0
         target = "agent"
-    _LOG.info("KHOI DONG lệnh=%s", host_for_log(target) if target and get_scheme(target) else target)
+    if target and get_scheme(target):
+        shown: str | None = host_for_log(target) if load_config().get("log_decisions", True) else "<ẩn>"
+    else:
+        shown = target
+    _LOG.info("KHOI DONG lệnh=%s", shown)
     try:
         return _run_command(target, args.argument, args.force, args.gui)
     except Exception as exc:
