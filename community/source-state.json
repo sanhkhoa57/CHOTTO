@@ -4,13 +4,13 @@
   "count": 391338,
   "hash": "6c1c23a8b268006b0eeaceb271998443455e3228b34294553951075225424215",
   "ok": 1,
-  "updated": 1790955028
+  "updated": 1796055998
  },
  "malware-filter": {
-  "changed": 1796145865,
-  "count": 16010,
-  "hash": "0bc3a12505f29f7298616e31ac60fb2d7311f6d2b13c507fc71b4580050c3b3e",
+  "changed": 1796251422,
+  "count": 16002,
+  "hash": "2766a13303d06b9708293deb93d30a0118607ac4c791312f24a90042359ead81",
   "ok": 1,
-  "updated": 1796126545
+  "updated": 1796212970
  }
 }
