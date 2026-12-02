@@ -18,6 +18,7 @@
     <span class="msg"><a id="internal" href="/conversation/123">Mở cuộc trò chuyện</a></span>
     <span class="msg"><span id="spanlink"><a id="nested" href="https://momo-hoantien.vip/nhan-qua" target="_blank"><b id="nested-inner">Nhận quà MoMo</b></a></span></span>
     <span class="msg"><button id="jsopen" type="button">Xem ảnh (window.open)</button></span>
+    <span class="msg"><button id="iframeopen" type="button">Mở link kiểu Zalo thật (iframeOpen)</button></span>
     <span class="msg"><button id="jsopen-auto" type="button" style="display:none">auto</button></span>
     <form class="msg" id="form" action="https://bidv-smartbanking.com/xac-thuc" method="get" target="_blank">
       <button id="formsubmit" type="submit">Gửi form ra tab mới (lưới an toàn)</button>
@@ -32,6 +33,18 @@
     });
     document.getElementById("jsopen").addEventListener("click", () => {
       window.open("https://vietc0mbank.com.vn/otp", "_blank");
+    });
+    // Chép từ bundle Zalo Web (iframeOpen): gọi window.open CỦA một iframe ẩn vừa tạo.
+    document.getElementById("iframeopen").addEventListener("click", () => {
+      const a = document.createElement("iframe");
+      a.style.display = "none";
+      document.body.appendChild(a);
+      const i = a.contentDocument || a.contentWindow.document;
+      const o = i.createElement("script");
+      o.text = 'window.parent = null; window.top = null;window.frameElement = null; var child = window.open("https://vietc0mbank.com.vn/iframe", "_blank");if (child) { child.opener = null }';
+      i.body.appendChild(o);
+      window.__iframeChild = a.contentWindow.child;
+      document.body.removeChild(a);
     });
     window.__autoOpen = () => window.open("https://momo-hoantien.vip/spam", "_blank");
   </script>

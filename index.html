@@ -9,22 +9,23 @@
 <link rel="stylesheet" href="chotto/web/fonts/fonts.css">
 <script>try{var t=localStorage.getItem('chotto-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(localStorage.getItem('chotto-sakura')==='1'){document.documentElement.setAttribute('data-sakura','')}document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
-/* Bảng màu: mặc định = tối (vàng đồng); data-theme="light" = sáng như app Windows (chotto/web/app.html). */
-:root{color-scheme:dark;--k0:#0c0a08;--k1:#c9a45a;--k2:rgba(201,164,90,.32);--k3:#fffaf2;--k4:rgba(244,239,231,.14);--k5:rgba(244,239,231,.26);--k6:#f4efe7;--k7:#17110a;--k8:#d8b874;--k9:rgba(201,164,90,.18);--k10:rgba(201,164,90,.55);--k11:#1f1b16;--k12:#332c24;--k13:#6b5d49;--k14:rgba(255,255,255,.16);--k15:rgba(255,255,255,.4);--k16:rgba(24,20,16,.66);--k17:rgba(255,255,255,.08);--k18:rgba(0,0,0,.85);--k19:rgba(201,164,90,.25);--k20:rgba(28,24,19,.8);--k21:#a89f92;--k22:rgba(255,255,255,.06);--k23:#e8e1d6;--k24:rgba(255,255,255,.11);--k25:rgba(22,19,16,.96);--k26:rgba(255,255,255,.09);--k27:rgba(0,0,0,.9);--k28:#c9bfb1;--k29:rgba(255,255,255,.07);--k30:#15120f;--k31:#2a241d;--k32:rgba(201,164,90,.13);--k33:rgba(216,184,116,.9);--k34:#241f19;--k35:#17130f;--k36:rgba(255,255,255,.12);--k37:rgba(0,0,0,.6);--k38:#3a332a;--k39:#080605;--k40:rgba(255,255,255,.65);--k41:#6b5530;--k42:rgba(201,164,90,.6);--k43:#221d17;--k44:#15110d;--k45:#d6cdbf;--k46:#272119;--k47:#8f8578;--k48:rgba(120,84,32,.85);--k49:#fff1d6;--k50:rgba(140,100,40,.85);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(0,0,0,.25);--k54:#cdc4b6;--k55:#998f82;--k56:rgba(201,164,90,.4);--k57:rgba(22,19,16,.94);--k58:rgba(0,0,0,.95);--k59:#261d10;--k60:#140b09;--k61:rgba(229,72,77,.28);--k62:#2a0f0d;--k63:#1a0b09;--k64:#ff9c8f;--k65:#e5484d;--k66:#cdb4ab;--k67:#857b6e;--k68:#1e1810;--k69:rgba(224,168,74,.16);--k70:#f0c47a;--k71:rgba(201,164,90,.14);--k72:#7fc8a0;--k73:rgba(229,72,77,.12);--k74:rgba(127,200,160,.1);--k75:rgba(229,72,77,.3);--k76:rgba(127,200,160,.28);}
-:root[data-theme="light"]{color-scheme:light;--k0:#fbf6f1;--k1:#f28a3a;--k2:rgba(242,138,58,.28);--k3:#2a1a35;--k4:rgba(58,37,71,.2);--k5:rgba(58,37,71,.3);--k6:#3a2547;--k7:#2b1400;--k8:#d96a1c;--k9:rgba(242,138,58,.18);--k10:rgba(242,138,58,.5);--k11:#f5ece6;--k12:#e8dcd2;--k13:#f28a3a;--k14:rgba(58,37,71,.22);--k15:rgba(58,37,71,.45);--k16:rgba(255,255,255,.72);--k17:rgba(58,37,71,.08);--k18:rgba(90,50,80,.2);--k19:rgba(242,138,58,.25);--k20:rgba(255,255,255,.88);--k21:#675a69;--k22:rgba(58,37,71,.05);--k23:#4d3a56;--k24:rgba(58,37,71,.08);--k25:rgba(255,255,255,.97);--k26:rgba(58,37,71,.09);--k27:rgba(90,50,80,.22);--k28:#5b4a63;--k29:rgba(58,37,71,.06);--k30:#ffffff;--k31:#ece2da;--k32:rgba(205,191,240,.4);--k33:rgba(242,138,58,.85);--k34:#ffffff;--k35:#f5ece6;--k36:rgba(255,255,255,.9);--k37:rgba(90,50,80,.15);--k38:#e3d6cc;--k39:#e3d6cc;--k40:rgba(242,138,58,.45);--k41:#f6b98a;--k42:rgba(242,138,58,.55);--k43:#ffffff;--k44:#f5ece6;--k45:#5b4a63;--k46:#ebe0d7;--k47:#7a6b7c;--k48:rgba(205,191,240,.95);--k49:#ffffff;--k50:rgba(255,201,162,.95);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(0,0,0,.04);--k54:#5b4a63;--k55:#675a69;--k56:rgba(205,191,240,.75);--k57:rgba(255,255,255,.94);--k58:rgba(90,50,80,.25);--k59:#fde6d3;--k60:#fff6f4;--k61:rgba(224,64,72,.3);--k62:#fde3e1;--k63:#fff4f2;--k64:#b3262d;--k65:#e04048;--k66:#7a3a36;--k67:#7a6b7c;--k68:#fff1e4;--k69:#ffeccb;--k70:#8a5300;--k71:#fde6d3;--k72:#1f8a56;--k73:#fde3e1;--k74:#dff3e8;--k75:rgba(224,64,72,.3);--k76:rgba(31,138,86,.28);}
+/* Bảng màu: theo bảng màu sáng/tối của app (chotto/web/app.html & appearance.css). Mặc định = tối (xanh đêm, nhấn xanh thép); data-theme="light" = sáng (xám lạnh, nhấn xanh dương). */
+:root{color-scheme:dark;--k0:#131b25;--k1:#4e7299;--k2:rgba(135,165,197,.28);--k3:#ffffff;--k4:rgba(237,241,247,.16);--k5:rgba(237,241,247,.28);--k6:#edf1f7;--k7:#ffffff;--k8:#87a5c5;--k9:rgba(78,114,153,.22);--k10:rgba(78,114,153,.55);--k11:#232e3a;--k12:#34414f;--k13:#617184;--k14:rgba(237,241,247,.18);--k15:rgba(237,241,247,.42);--k16:rgba(23,32,41,.76);--k17:rgba(237,241,247,.08);--k18:rgba(0,0,0,.55);--k19:rgba(78,114,153,.24);--k20:rgba(27,37,49,.88);--k21:#a5b4c5;--k22:rgba(237,241,247,.06);--k23:#c5cfdb;--k24:rgba(237,241,247,.11);--k25:rgba(27,37,49,.96);--k26:rgba(237,241,247,.1);--k27:rgba(0,0,0,.7);--k28:#c5cfdb;--k29:rgba(237,241,247,.07);--k30:#1b2531;--k31:#34414f;--k32:rgba(78,114,153,.18);--k33:rgba(135,165,197,.85);--k34:#232e3a;--k35:#172029;--k36:rgba(237,241,247,.12);--k37:rgba(0,0,0,.55);--k38:#34414f;--k39:#0e151e;--k40:rgba(135,165,197,.55);--k41:#4e7299;--k42:rgba(78,114,153,.55);--k43:#232e3a;--k44:#172029;--k45:#c5cfdb;--k46:#34414f;--k47:#8797aa;--k48:rgba(53,74,97,.85);--k49:#edf1f7;--k50:rgba(78,114,153,.85);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(0,0,0,.25);--k54:#c5cfdb;--k55:#a5b4c5;--k56:rgba(78,114,153,.38);--k57:rgba(27,37,49,.94);--k58:rgba(0,0,0,.75);--k59:#263648;--k60:#131b25;--k61:rgba(219,87,89,.35);--k62:#42272c;--k63:#1b1419;--k64:#ffb2ae;--k65:#db5759;--k66:#c5cfdb;--k67:#8797aa;--k68:#263648;--k69:#392f21;--k70:#f2ce87;--k71:#354a61;--k72:#85dcb0;--k73:#42272c;--k74:#19392f;--k75:#694048;--k76:#345947;}
+:root[data-theme="light"]{color-scheme:light;--k0:#f5f6f8;--k1:#1d6ae5;--k2:rgba(29,106,229,.22);--k3:#16181d;--k4:rgba(22,26,35,.16);--k5:rgba(22,26,35,.28);--k6:#16181d;--k7:#ffffff;--k8:#1450b8;--k9:rgba(29,106,229,.18);--k10:rgba(29,106,229,.45);--k11:#f4f5f7;--k12:#cdd2d9;--k13:#1d6ae5;--k14:#cdd2d9;--k15:#686e79;--k16:rgba(255,255,255,.78);--k17:#e7e9ed;--k18:rgba(22,26,35,.12);--k19:rgba(29,106,229,.18);--k20:rgba(255,255,255,.92);--k21:#686e79;--k22:rgba(22,26,35,.04);--k23:#464b55;--k24:rgba(22,26,35,.08);--k25:rgba(255,255,255,.97);--k26:#e7e9ed;--k27:rgba(22,26,35,.18);--k28:#464b55;--k29:rgba(22,26,35,.05);--k30:#ffffff;--k31:#e7e9ed;--k32:rgba(219,231,253,.55);--k33:rgba(29,106,229,.75);--k34:#ffffff;--k35:#f4f5f7;--k36:rgba(255,255,255,.95);--k37:rgba(22,26,35,.14);--k38:#cdd2d9;--k39:#e4e6ea;--k40:rgba(29,106,229,.4);--k41:#4a8af0;--k42:rgba(29,106,229,.45);--k43:#ffffff;--k44:#f4f5f7;--k45:#464b55;--k46:#e7e9ed;--k47:#8a909a;--k48:rgba(219,231,253,.95);--k49:#ffffff;--k50:rgba(143,203,245,.9);--k51:rgba(255,255,255,.35);--k52:rgba(255,255,255,0);--k53:rgba(22,26,35,.04);--k54:#464b55;--k55:#686e79;--k56:rgba(219,231,253,.85);--k57:rgba(255,255,255,.96);--k58:rgba(22,26,35,.18);--k59:#eef4ff;--k60:#ffffff;--k61:#f5c7c2;--k62:#fdecea;--k63:#fff8f7;--k64:#b42318;--k65:#d92d20;--k66:#464b55;--k67:#8a909a;--k68:#eef4ff;--k69:#fff6e5;--k70:#8a5a00;--k71:#dbe7fd;--k72:#157f45;--k73:#fdecea;--k74:#e8f7ee;--k75:#f5c7c2;--k76:#c4ead3;}
 :root[data-theme="light"] h1,:root[data-theme="light"] h2{font-family:"Onest","Segoe UI",system-ui,sans-serif!important;font-weight:800!important;letter-spacing:-.03em!important}
-:root[data-theme="light"] .dl{background:radial-gradient(90% 900px at 100% 0%,#ffe3cf,transparent 60%),radial-gradient(80% 900px at 0% 0%,#ebe3fb,transparent 62%),#fbf6f1!important}
-:root[data-theme="light"] .card{box-shadow:inset 0 0 0 1px rgba(58,37,71,.07),0 14px 34px -18px rgba(90,50,80,.28)}
-:root[data-theme="light"] .btn-w{box-shadow:0 12px 24px -12px rgba(242,138,58,.8)}
+:root[data-theme="light"] .dl{background:radial-gradient(90% 900px at 100% 0%,#dbe7fd,transparent 60%),radial-gradient(80% 900px at 0% 0%,#eef4ff,transparent 62%),#f5f6f8!important}
+:root[data-theme="light"] .card{box-shadow:inset 0 0 0 1px rgba(22,26,35,.06),0 14px 34px -18px rgba(22,26,35,.16)}
+:root[data-theme="light"] .btn-w{box-shadow:0 12px 24px -12px rgba(29,106,229,.65)}
+:root:not([data-theme="light"]):not([data-sakura]) .btn-w:hover{color:#0e151e}
 :root[data-theme="light"] .beam s{opacity:.55}
-/* Công tắc sáng/tối: bầu trời đêm có sao + mặt trăng (tối) <-> trời chiều có mây + mặt trời (sáng). */
+/* Công tắc sáng/tối: bầu trời đêm có sao + mặt trăng (tối) <-> trời xanh có mây + mặt trời (sáng), đồng bộ với app. */
 .themebtn{--spring:cubic-bezier(.3,1.3,.5,1);position:relative;width:64px;height:32px;padding:0;border:0;border-radius:999px;cursor:pointer;overflow:hidden;isolation:isolate;
-  background:linear-gradient(160deg,#211c16,#2e271e);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px rgba(244,239,231,.07);transition:background .8s ease}
+  background:linear-gradient(160deg,#1b2531,#263648);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px rgba(237,241,247,.12);transition:background .8s ease}
 .themebtn:hover .tt-knob{transform:translateY(-1px) scale(1.04)}
 .themebtn:focus-visible{outline:2px solid var(--k1);outline-offset:3px}
 .tt-sky{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
-.tt-sky::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#d6cbf4,#ffdcc4);opacity:0;transition:opacity .8s ease}
-.tt-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#f0d9a6;box-shadow:0 0 5px rgba(240,217,166,.6);animation:twinkle 2.6s ease-in-out infinite;transition:transform .8s var(--spring),opacity .6s}
+.tt-sky::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#c3e6fc,#8fcbf5);opacity:0;transition:opacity .8s ease}
+.tt-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#dbe7fd;box-shadow:0 0 5px rgba(219,231,253,.6);animation:twinkle 2.6s ease-in-out infinite;transition:transform .8s var(--spring),opacity .6s}
 .tt-star:nth-child(2){animation-delay:.9s}.tt-star:nth-child(3){animation-delay:1.7s}
 .tt-cloud{position:absolute;width:22px;height:9px;border-radius:9px;background:rgba(255,255,255,.95);opacity:0;transform:translateY(14px);transition:transform .9s var(--spring),opacity .6s}
 :root[data-theme="light"] .tt-sky{animation:drift 6s ease-in-out infinite}
@@ -32,16 +33,16 @@
 @keyframes drift{50%{transform:translateX(-2px)}}
 .tt-cloud::before,.tt-cloud::after{content:"";position:absolute;bottom:3px;border-radius:50%;background:inherit}
 .tt-cloud::before{left:3px;width:10px;height:10px}.tt-cloud::after{left:9px;width:12px;height:12px}
-.tt-knob{position:absolute;top:5px;left:37px;width:22px;height:22px;border-radius:50%;background:#efe8dc;overflow:hidden;
-  box-shadow:inset -2px -2px 3px rgba(120,100,80,.25),0 2px 6px -1px rgba(0,0,0,.3);transition:left .9s var(--spring),transform .4s var(--spring),background .8s,box-shadow .8s}
-.tt-knob i{position:absolute;border-radius:50%;background:#d6ccbb;transition:transform .6s ease,opacity .5s}
+.tt-knob{position:absolute;top:5px;left:37px;width:22px;height:22px;border-radius:50%;background:#e4ebf3;overflow:hidden;
+  box-shadow:inset -2px -2px 3px rgba(80,100,130,.25),0 2px 6px -1px rgba(0,0,0,.3);transition:left .9s var(--spring),transform .4s var(--spring),background .8s,box-shadow .8s}
+.tt-knob i{position:absolute;border-radius:50%;background:#c5cfdb;transition:transform .6s ease,opacity .5s}
 .tt-knob i:nth-child(1){left:5px;top:4px;width:7px;height:7px}.tt-knob i:nth-child(2){left:13px;top:11px;width:5px;height:5px}.tt-knob i:nth-child(3){left:6px;top:14px;width:3px;height:3px}
-:root[data-theme="light"] .themebtn{background:#ddd2f4;box-shadow:inset 0 1px 2px rgba(90,50,80,.1),inset 0 0 0 1px rgba(58,37,71,.06)}
+:root[data-theme="light"] .themebtn{background:#c3e6fc;box-shadow:inset 0 1px 2px rgba(35,83,119,.12),inset 0 0 0 1px rgba(35,83,119,.08)}
 :root[data-theme="light"] .tt-sky::before{opacity:1}
 :root[data-theme="light"] .tt-star{animation:none;opacity:0;transform:translateY(-12px) scale(.3)!important}
 :root[data-theme="light"] .tt-cloud{opacity:1;transform:none}
 :root[data-theme="light"] .tt-cloud:nth-of-type(5){transform:scale(.8)}
-:root[data-theme="light"] .tt-knob{left:5px;background:#f8a75a;box-shadow:inset -2px -2px 3px rgba(196,90,20,.25),0 0 0 4px rgba(255,222,180,.4),0 2px 6px -1px rgba(242,138,58,.4)}
+:root[data-theme="light"] .tt-knob{left:5px;background:#f9cf5a;box-shadow:inset -2px -2px 3px rgba(190,130,20,.25),0 0 0 4px rgba(255,240,190,.45),0 2px 6px -1px rgba(168,116,30,.35)}
 :root[data-theme="light"] .tt-knob i{opacity:0;transform:scale(.2)}
 /* Công tắc ngôn ngữ EN/VI: một viên nền trượt nhẹ dưới chữ đang chọn. */
 .langtog{--spring:cubic-bezier(.3,1.3,.5,1);position:relative;display:inline-grid;grid-template-columns:1fr 1fr;align-items:center;width:68px;height:32px;padding:4px;border:0;border-radius:999px;cursor:pointer;
@@ -93,9 +94,10 @@
 @keyframes ma-wave{50%{transform:translateX(-50%) rotate(-1.6deg)}}
 @media (prefers-reduced-motion:reduce){.mastage *{animation:none!important}.ma-chip,.mastate::before{transition:none}}
 /* Viền mực nhẹ quanh các thành phần (theo nét truyện tranh): đen tím ở giao diện sáng, kem mờ ở giao diện tối. */
-:root{--edge:rgba(244,239,231,.2);--hot:#fff}                    /* --hot: chữ nhấn/hover: trắng ở tối, đen tím ở sáng */
-:root[data-theme="light"]{--edge:rgba(43,25,56,.55);--hot:#2b1938}
-.card,.btn,.bar,.langtog,.key,figure[role="img"],.cap{outline:1.5px solid var(--edge);outline-offset:-1.5px}
+:root{--edge:rgba(237,241,247,.22);--hot:#fff}                    /* --hot: chữ nhấn/hover: trắng ở tối, xám đen ở sáng */
+:root[data-theme="light"]{--edge:rgba(22,26,35,.22);--hot:#16181d}
+.card,.btn,.bar,.langtog,.cap{outline:1.5px solid var(--edge);outline-offset:-1.5px}
+:root[data-sakura] .key,:root[data-sakura] figure[role="img"]{outline:1.5px solid var(--edge);outline-offset:-1.5px}
 .btn:focus-visible,.langtog:focus-visible,.themebtn:focus-visible,.cap:focus-visible{outline:2px solid var(--k1);outline-offset:3px}
 /* Nút sáng/tối có nền trời + nút tròn nằm đè lên viền outline, nên vẽ viền bằng lớp phủ nằm trên cùng. */
 .themebtn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--edge);pointer-events:none;z-index:5}
@@ -154,7 +156,28 @@ a{color:var(--k6);text-decoration:none}a:hover{color:var(--k3)}
 .cap::before{content:"";position:absolute;inset:-4px;z-index:-1;border-radius:20px;padding:2px;opacity:0;background:var(--k3);box-shadow:0 0 30px 6px var(--k40);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;transition:opacity .4s ease}
 .cap:active,.cap.down{transform:translateY(8px);box-shadow:inset 0 1px 0 var(--k17),inset 0 -1px 0 var(--k37),0 0 0 1px var(--k41),0 2px 0 -1px var(--k31),0 6px 24px -6px var(--k42);transition:transform .08s cubic-bezier(.3,0,.5,1),box-shadow .08s cubic-bezier(.3,0,.5,1)}
 .cap:active::before,.cap.down::before{opacity:1}
-.key{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:linear-gradient(180deg,var(--k43),var(--k44));box-shadow:inset 0 0 0 1px var(--k38),inset 0 -1px 0 var(--k0);font-size:12px;color:var(--k45);font-weight:500}
+.key{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;background:linear-gradient(180deg,var(--k43),var(--k44));box-shadow:inset 0 0 0 1px var(--k38),inset 0 -1px 0 var(--k18);font-size:11.5px;color:var(--k45);font-weight:600}
+/* Bảng kiểm tra link ở hero: gọn, sắc nét theo app (không khoảng trắng rỗng, không chấm neon). */
+.mock{margin:0;border-radius:16px;background:var(--k30);box-shadow:inset 0 0 0 1px var(--k31),0 24px 56px -22px var(--k58),0 4px 14px -4px var(--k18);overflow:hidden;text-align:left}
+.mock-head{height:58px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--k31);background:var(--k30)}
+.mock-url{flex:1;min-width:0;font:500 15.5px/1.3 "Onest","Segoe UI",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k6);letter-spacing:-.01em}
+.mock-url .u-dim{color:var(--k47)}
+.mock-url .u-decoy{color:var(--k47);text-decoration:line-through;text-decoration-color:var(--k65);text-decoration-thickness:1.5px}
+.mock-url .u-bad{color:var(--k64);font-weight:700}
+.mock-url .u-ok{color:var(--k6);font-weight:700}
+.mock-src{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--k11);box-shadow:inset 0 0 0 1px var(--k31);font-size:12px;font-weight:600;color:var(--k23)}
+.mock-body{padding:12px 14px 14px;display:grid;gap:6px}
+.mock-lbl{padding:2px 8px 4px;font-size:12px;font-weight:600;color:var(--k47);letter-spacing:.02em}
+.mock-row{display:flex;align-items:center;gap:12px;height:42px;padding:0 10px;border-radius:10px;background:var(--k22);transition:opacity .22s cubic-bezier(.23,1,.32,1),transform .22s cubic-bezier(.23,1,.32,1)}
+.mock-row.is-wait{opacity:.42;transform:translateY(3px)}
+.mock-ico{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center}
+.mock-ico svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.mock-k{color:var(--k21);font-size:13.5px;width:142px;flex:none}
+.mock-v{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:var(--k6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock-verdict{display:flex;align-items:center;gap:10px;height:46px;margin-top:4px;padding:0 12px;border-radius:10px;transition:opacity .24s cubic-bezier(.23,1,.32,1),transform .24s cubic-bezier(.23,1,.32,1),background .2s,box-shadow .2s}
+.mock-verdict.is-wait{opacity:.45;transform:translateY(3px)}
+.mock-foot{height:42px;display:flex;align-items:center;gap:10px;padding:0 18px;border-top:1px solid var(--k31);background:var(--k11);font-size:12.5px;color:var(--k55)}
+@media (max-width:560px){.mock-k{width:112px;font-size:13px}.mock-v{font-size:13.5px}.mock-url{font-size:14px}}
 
 details{border-top:1px solid var(--k46)}
 details:last-of-type{border-bottom:1px solid var(--k46)}
@@ -171,8 +194,8 @@ html:has(.guide-dialog[open]){overflow:hidden}
   background:var(--k0);color:var(--k6);box-shadow:0 24px 80px -24px var(--k27)
 }
 .guide-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
-.guide-dialog::backdrop{background:rgb(10 8 6 / .68);backdrop-filter:blur(6px)}
-:root[data-theme="light"] .guide-dialog::backdrop{background:rgb(43 25 56 / .42)}
+.guide-dialog::backdrop{background:rgb(14 21 30 / .68);backdrop-filter:blur(6px)}
+:root[data-theme="light"] .guide-dialog::backdrop{background:rgb(22 26 35 / .38)}
 @media (prefers-reduced-motion:no-preference){
   .guide-dialog[open]{animation:guide-enter 250ms cubic-bezier(.23,1,.32,1) both}
   .guide-dialog[open]::backdrop{animation:guide-backdrop-enter 250ms cubic-bezier(.23,1,.32,1) both}
@@ -237,8 +260,8 @@ html:has(.guide-dialog[open]){overflow:hidden}
 .bar{gap:8px!important;padding:0 6px 0 14px!important}.bar>div:first-child{flex:0 0 auto!important}.bar>div:last-child{flex:1 1 auto!important;gap:6px!important;min-width:0}
 .bar .btn{display:none!important}.bar #logo{font-size:15px!important;gap:7px!important}}
 /* Mascot hỏi đáp (góc phải màn hình): bong bóng thoại kiểu truyện tranh, trắng viền đen, bóng chấm bi. Luôn trắng/đen ở cả hai giao diện. */
-.mx{--mx-dot:rgba(244,239,231,.4);position:fixed;right:16px;bottom:16px;z-index:60;width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
-:root[data-theme="light"] .mx{--mx-dot:rgba(43,25,56,.55)}
+.mx{--mx-dot:rgba(237,241,247,.35);position:fixed;right:16px;bottom:16px;z-index:60;width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+:root[data-theme="light"] .mx{--mx-dot:rgba(22,26,35,.38)}
 .mx>*{pointer-events:auto}
 .mx-bub{position:relative;box-sizing:border-box;min-width:min(280px,100%);max-width:100%;padding:22px 26px 42px;color:#15101a;font:700 16px/1.45 "Onest","Segoe UI",system-ui,sans-serif;transform-origin:88% 100%}
 .mx-bub[hidden]{display:none}
@@ -419,27 +442,26 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       <p class="fade mono" style="margin: 6px 0 0; font-size: 13px; animation-delay: .8s"><a href="#tai-xuong" style="color: var(--k55); text-decoration: underline; text-underline-offset: 3px">Windows · macOS · Android (beta) · Chrome</a><a class="navl community-mobile" href="community/" data-t="navCommunity">Cộng đồng</a></p>
     </div>
 
-    <div class="wrap" style="position: relative; z-index: 2; margin-top: 76px">
-      <div class="lift" style="position: relative; max-width: 760px; margin: 0 auto">
-        <div aria-hidden="true" style="position: absolute; inset: 10% 0 -10%; background: radial-gradient(closest-side, var(--k56), transparent); filter: blur(60px); z-index: -1"></div>
-        <figure role="img" data-ta="aria-label:mockAria" style="margin: 0; border-radius: 16px; background: var(--k57); box-shadow: inset 0 0 0 1px var(--k38), inset 0 1px 0 var(--k22), 0 50px 120px -30px var(--k58); overflow: hidden; text-align: left">
-          <div style="height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 20px; box-shadow: inset 0 -1px 0 var(--k31)">
-            <img src="icon.png?v=2" alt="" width="30" height="30" style="border-radius:22%;display:block">
-            <span style="flex: 1; min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span id="typed" style="color: var(--k6)"></span><i style="display: inline-block; width: 2px; height: 20px; margin-left: 2px; vertical-align: -4px; background: var(--k8); animation: caret 1s steps(1) infinite"></i></span>
-            <span class="key">Zalo</span>
+    <div class="wrap" style="position: relative; z-index: 2; margin-top: 72px">
+      <div class="lift" style="position: relative; max-width: 740px; margin: 0 auto">
+        <figure class="mock" role="img" data-ta="aria-label:mockAria">
+          <div class="mock-head">
+            <img src="icon.png?v=2" alt="" width="28" height="28" style="border-radius:22%;display:block;flex:none">
+            <span class="mock-url"><span id="typed"></span><i id="typedCaret" style="display: inline-block; width: 1.5px; height: 17px; margin-left: 2px; vertical-align: -3px; background: var(--k1); animation: caret 1s steps(1) infinite"></i></span>
+            <span class="mock-src">Zalo</span>
           </div>
-          <div style="padding: 8px; min-height: 236px">
-            <div data-t="resultsLbl" style="padding: 8px 12px 6px; font-size: 12px; font-weight: 500; color: var(--k47); letter-spacing: .3px"></div>
-            <div id="rows"></div>
-            <div id="verdictBox">
-              <span id="verdictDot"></span>
-              <span id="verdict" style="flex: 1; font-size: 15px; font-weight: 600"></span>
-              <span id="score" style="font-size: 13px; color: var(--k55); font-variant-numeric: tabular-nums"></span>
+          <div class="mock-body">
+            <div class="mock-lbl" data-t="resultsLbl"></div>
+            <div id="rows" style="display:grid;gap:6px"></div>
+            <div id="verdictBox" class="mock-verdict">
+              <span id="verdictDot" class="mock-ico"></span>
+              <span id="verdict" style="flex: 1; font-size: 14.5px; font-weight: 600"></span>
+              <span id="score" class="mono" style="font-size: 12.5px; font-weight: 600; color: var(--k55)"></span>
               <span class="key">⏎</span>
             </div>
           </div>
-          <div style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--k31); font-size: 13px; color: var(--k55)">
-            <span style="margin-right: auto">Chotto</span>
+          <div class="mock-foot">
+            <span style="margin-right: auto; font-weight: 600; color: var(--k23)">Chotto</span>
             <span data-t="openLink"></span><span class="key">⏎</span><span style="width: 1px; height: 14px; background: var(--k38)"></span><span data-t="close"></span><span class="key">Esc</span>
           </div>
         </figure>
@@ -619,7 +641,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         fmt: 'Format', req: 'Requires', size: 'App size', beta: 'Beta',
         linuxNote: 'On Linux or iPhone? Chotto isn’t available there yet. The Android app is a beta: it works, but has been tested on only a few phones.',
         plat: {
-          win: { name: 'Windows', desc: 'Protects links opened from the Zalo app on PC.', format: '.zip (installer + guide)', req: 'Windows 10 or later, 64-bit', size: '64 MB', cta: 'Download for Windows', href: 'downloads/CHOTTO-Windows.zip' },
+          win: { name: 'Windows', desc: 'Protects links opened from the Zalo app on PC.', format: '.zip (installer + guide)', req: 'Windows 10 or later, 64-bit', size: '160 MB', cta: 'Download for Windows', href: 'downloads/CHOTTO-Windows.zip' },
           mac: { name: 'macOS', desc: 'For Macs with Apple silicon (M1 and later).', format: '.zip (disk image + guide)', req: 'macOS 12+, Apple silicon', size: '76 MB', cta: 'Download for macOS', href: 'downloads/CHOTTO-macOS.zip' },
           ext: { name: 'Browser extension', desc: 'For Zalo Web on Chrome and Edge.', format: '.zip, manual install', req: 'Latest Chrome or Edge', size: '0.9 MB', cta: 'Download extension', href: 'downloads/chotto-extension-chrome.zip' },
           android: { name: 'Android', desc: 'Checks links you tap in the Zalo app on your phone.', format: '.zip (APK + guide)', req: 'Android 8.0+, Chrome installed', size: '1.9 MB', cta: 'Download for Android', href: 'downloads/CHOTTO-Android.zip' }
@@ -705,7 +727,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       fmt: 'Định dạng', req: 'Yêu cầu', size: 'Dung lượng app', beta: 'Beta',
       linuxNote: 'Dùng Linux hoặc iPhone? Chotto chưa có bản cho các nền tảng này. Bản Android là bản beta: đã chạy được nhưng mới thử trên ít máy.',
       plat: {
-        win: { name: 'Windows', desc: 'Bảo vệ link mở từ ứng dụng Zalo trên PC.', format: '.zip (bộ cài + hướng dẫn)', req: 'Windows 10 trở lên, 64-bit', size: '64 MB', cta: 'Tải cho Windows', href: 'downloads/CHOTTO-Windows.zip' },
+        win: { name: 'Windows', desc: 'Bảo vệ link mở từ ứng dụng Zalo trên PC.', format: '.zip (bộ cài + hướng dẫn)', req: 'Windows 10 trở lên, 64-bit', size: '160 MB', cta: 'Tải cho Windows', href: 'downloads/CHOTTO-Windows.zip' },
         mac: { name: 'macOS', desc: 'Cho máy Mac chip Apple (M1 trở lên).', format: '.zip (ảnh đĩa + hướng dẫn)', req: 'macOS 12+, chip Apple', size: '76 MB', cta: 'Tải cho macOS', href: 'downloads/CHOTTO-macOS.zip' },
         ext: { name: 'Tiện ích trình duyệt', desc: 'Cho Zalo Web trên Chrome và Edge.', format: '.zip, cài thủ công', req: 'Chrome hoặc Edge mới nhất', size: '0.9 MB', cta: 'Tải tiện ích', href: 'downloads/chotto-extension-chrome.zip' },
         android: { name: 'Android', desc: 'Kiểm tra link bạn bấm trong ứng dụng Zalo trên điện thoại.', format: '.zip (APK + hướng dẫn)', req: 'Android 8.0+, có Chrome', size: '1.9 MB', cta: 'Tải cho Android', href: 'downloads/CHOTTO-Android.zip' }
@@ -765,7 +787,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
     'https://vnexpress.net/the-thao',
     'https://shopee-khuyenmai247.com/qua-tang'
   ];
-  var st = { faq: 0, sec: '', lang: 'en', s: 0, ch: 0, t: 0 };
+  var st = { faq: 0, sec: '', lang: 'en', s: 0, ch: URLS[0].length, t: 40 };
   try { var saved = localStorage.getItem('chotto-lang'); if (saved === 'en' || saved === 'vi') st.lang = saved; } catch (e) {}
   var T = dict(st.lang);
 
@@ -940,8 +962,8 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   // Một vòng tròn tròn xoe mở ra từ công tắc: mép cắt gọn, viền mực đậm, hai vòng màu phẳng và một dải chấm bi phía sau.
   // Không có ảnh động dựng sẵn hay nhiễu: toàn bộ chỉ là radial-gradient tính lại mỗi khung hình nên rất nhẹ.
   var COMIC = {
-    light: { line: '#2b1938', a: '#f28a3a', b: '#cdbff0', dot: 'rgba(242,138,58,.55)' },
-    dark: { line: '#f4efe7', a: '#c9a45a', b: '#6b5530', dot: 'rgba(201,164,90,.5)' },
+    light: { line: '#16181d', a: '#1d6ae5', b: '#dbe7fd', dot: 'rgba(29,106,229,.45)' },
+    dark: { line: '#edf1f7', a: '#4e7299', b: '#263648', dot: 'rgba(135,165,197,.45)' },
     sakura: { line: '#7a1f48', a: '#ff8fb5', b: '#ffe1ec', dot: 'rgba(255,92,151,.45)' },
     sakuraNight: { line: '#ffc2d8', a: '#ff7fae', b: '#3a1a3a', dot: 'rgba(255,143,184,.45)' }
   };
@@ -1135,35 +1157,76 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   });
 
   // ---------- hero: cửa sổ gõ link ----------
-  var col = { bad: 'var(--k65)', ok: 'var(--k72)' };
+  var ICO_BAD = '<svg viewBox="0 0 16 16"><path d="M8 4.5v4M8 11.2h.01"/></svg>';
+  var ICO_OK = '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5"/></svg>';
+  var ICO_WAIT = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/></svg>';
   var rowEls = [];
   for (var r = 0; r < 3; r++) {
     var row = document.createElement('div');
-    row.innerHTML = '<span></span><span style="color: var(--k21); font-size: 15px; width: 150px; flex: none"></span><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"></span>';
+    row.className = 'mock-row';
+    row.innerHTML = '<span class="mock-ico"></span><span class="mock-k"></span><span class="mock-v"></span>';
     $('#rows').appendChild(row);
     rowEls.push(row);
   }
-  // Chỉ ghi DOM khi giá trị thật sự đổi (trước đây ghi lại toàn bộ style + chữ 25 lần/giây dù không có gì đổi).
   function setA(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function setT(el, v) { if (el.textContent !== v) el.textContent = v; }
+  function setH(el, v) { if (el.innerHTML !== v) el.innerHTML = v; }
+  function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function formatMockUrl(url, realDomain, bad) {
+    var idx = url.indexOf(realDomain);
+    if (idx < 0) return escHtml(url);
+    var pre = url.slice(0, idx), rest = url.slice(idx + realDomain.length);
+    var schemeEnd = pre.indexOf('://');
+    var scheme = schemeEnd >= 0 ? pre.slice(0, schemeEnd + 3) : '';
+    var decoy = schemeEnd >= 0 ? pre.slice(schemeEnd + 3) : pre;
+    return '<span class="u-dim">' + escHtml(scheme) + '</span>'
+      + (decoy ? '<span class="' + (bad ? 'u-decoy' : 'u-dim') + '">' + escHtml(decoy) + '</span>' : '')
+      + '<span class="' + (bad ? 'u-bad' : 'u-ok') + '">' + escHtml(realDomain) + '</span>'
+      + '<span class="u-dim">' + escHtml(rest) + '</span>';
+  }
   function renderDemo() {
     var smp = T.samples[st.s];
     var url = URLS[st.s];
     var typingDone = st.ch >= url.length;
-    var shownRows = typingDone ? Math.min(3, Math.floor(st.t / 7)) : 0;
-    var showVerdict = typingDone && st.t >= 28;
-    setT($('#typed'), url.slice(0, st.ch));
+    var shownRows = typingDone ? Math.min(3, Math.floor(st.t / 5) + 1) : 0;
+    var showVerdict = typingDone && st.t >= 18;
+    var typedEl = $('#typed'), caretEl = $('#typedCaret');
+    if (typingDone) {
+      setH(typedEl, formatMockUrl(url, smp.rows[0][1], smp.bad));
+      if (caretEl) caretEl.style.opacity = '0';
+    } else {
+      setT(typedEl, url.slice(0, st.ch));
+      if (caretEl) caretEl.style.opacity = '1';
+    }
     smp.rows.forEach(function (rw, i) {
-      var el = rowEls[i];
-      setA(el, 'style', 'display:flex; align-items:center; gap:12px; height:44px; padding:0 12px; border-radius:8px; transition: opacity .35s, transform .35s, filter .35s;' + (i < shownRows ? 'opacity:1; transform:none; filter:none' : 'opacity:0; transform: translateY(6px); filter: blur(4px)'));
-      setA(el.children[0], 'style', 'width:8px; height:8px; border-radius:50%; flex:none; background:' + col[rw[2]] + '; box-shadow: 0 0 10px ' + col[rw[2]]);
+      var el = rowEls[i], ready = i < shownRows, bad = rw[2] === 'bad';
+      el.className = 'mock-row' + (ready ? '' : ' is-wait');
+      var ico = el.children[0];
+      if (ready) {
+        setA(ico, 'style', 'background:' + (bad ? 'var(--k73)' : 'var(--k74)') + ';color:' + (bad ? 'var(--k65)' : 'var(--k72)'));
+        setH(ico, bad ? ICO_BAD : ICO_OK);
+      } else {
+        setA(ico, 'style', 'background:var(--k22);color:var(--k47)');
+        setH(ico, ICO_WAIT);
+      }
       setT(el.children[1], rw[0]);
-      setT(el.children[2], rw[1]);
+      setT(el.children[2], ready ? rw[1] : '···');
     });
-    setT($('#verdict'), smp.verdict);
-    setT($('#score'), smp.score);
-    setA($('#verdictBox'), 'style', 'display:flex; align-items:center; gap:12px; height:48px; margin-top:4px; padding:0 12px; border-radius:8px; transition: opacity .4s, transform .4s; background:' + (smp.bad ? 'var(--k73)' : 'var(--k74)') + '; box-shadow: inset 0 0 0 1px ' + (smp.bad ? 'var(--k75)' : 'var(--k76)') + ';' + (showVerdict ? 'opacity:1; transform:none' : 'opacity:0; transform: translateY(6px)'));
-    setA($('#verdictDot'), 'style', 'width:10px; height:10px; border-radius:50%; flex:none; background:' + (smp.bad ? 'var(--k65)' : 'var(--k72)'));
+    var vbox = $('#verdictBox'), vdot = $('#verdictDot');
+    vbox.className = 'mock-verdict' + (showVerdict ? '' : ' is-wait');
+    if (showVerdict) {
+      setT($('#verdict'), smp.verdict);
+      setT($('#score'), smp.score);
+      setA(vbox, 'style', 'background:' + (smp.bad ? 'var(--k73)' : 'var(--k74)') + ';box-shadow:inset 0 0 0 1px ' + (smp.bad ? 'var(--k75)' : 'var(--k76)'));
+      setA(vdot, 'style', 'background:' + (smp.bad ? 'var(--k65)' : 'var(--k72)') + ';color:var(--k7)');
+      setH(vdot, smp.bad ? ICO_BAD : ICO_OK);
+    } else {
+      setT($('#verdict'), '···');
+      setT($('#score'), '');
+      setA(vbox, 'style', 'background:var(--k22);box-shadow:inset 0 0 0 1px var(--k31)');
+      setA(vdot, 'style', 'background:var(--k22);color:var(--k47)');
+      setH(vdot, ICO_WAIT);
+    }
   }
   // Demo dừng khi khuất màn hình hoặc tab bị ẩn (trước đây chạy mãi, tốn CPU dù không ai xem).
   var demoSeen = true, demoBox = $('#rows').closest('figure');
@@ -1171,8 +1234,8 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   setInterval(function () {
     if (!demoSeen || document.hidden || document.documentElement.classList.contains('idle')) return;
     var url = URLS[st.s];
-    if (st.ch < url.length) st.ch = Math.min(url.length, st.ch + 2);
-    else if (st.t < 110) st.t += 1;
+    if (st.ch < url.length) st.ch = Math.min(url.length, st.ch + 3);
+    else if (st.t < 96) st.t += 1;
     else { st.s = (st.s + 1) % URLS.length; st.ch = 0; st.t = 0; }
     renderDemo();
   }, 40);

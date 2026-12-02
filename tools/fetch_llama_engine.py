@@ -14,6 +14,7 @@ import hashlib
 import os
 import shutil
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -37,6 +38,17 @@ def _download(url: str, dest: Path) -> None:
     request = urllib.request.Request(url, headers={"User-Agent": "CHOTTO-build"})
     with urllib.request.urlopen(request, timeout=120) as response, dest.open("wb") as out:  # noqa: S310 - https cố định
         shutil.copyfileobj(response, out, 1 << 20)
+
+
+def _move_dir(src: Path, dst: Path) -> None:
+    """Đổi tên thư mục; Windows Defender hay khóa tạm file .exe/.dll vừa giải nén nên thử lại, cuối cùng chép."""
+    for _ in range(10):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            time.sleep(1)
+    shutil.copytree(src, dst)
 
 
 def main() -> int:
@@ -66,7 +78,7 @@ def main() -> int:
         _download(LICENSE_URL, license_cache)
     if DEST.exists():
         shutil.rmtree(DEST)                        # bị khóa (llama-server đang chạy) thì báo lỗi, không lồng bản mới vào bản cũ
-    os.replace(exe.parent, DEST)
+    _move_dir(exe.parent, DEST)
     shutil.rmtree(staging, ignore_errors=True)
     if not (DEST / "LICENSE").is_file():
         shutil.copy2(license_cache, DEST / "LICENSE")
