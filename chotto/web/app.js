@@ -874,7 +874,6 @@
     { sel: "#gdGroup", key: "guardianCard", tab: "guardian" },
     { sel: '[data-tab="mascot"]', key: "mascot" },
     { sel: "#buddy > .opt", key: "mascotOn", tab: "mascot" },
-    { sel: "#buddyAi", key: "mascotAi", tab: "mascot" },
     { sel: ".buddy-look", key: "mascotLook", tab: "mascot" },
     { sel: '[data-tab="settings"]', key: "settings" },
     { sel: "#setInstall", key: "setInstall", tab: "settings" },

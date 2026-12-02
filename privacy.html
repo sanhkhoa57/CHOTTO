@@ -40,7 +40,7 @@
 
   <section id="vi" lang="vi">
     <h1>Chính sách quyền riêng tư</h1>
-    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 02/12/2026.</p>
+    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS, Android), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 02/12/2026.</p>
     <p class="lead">CHOTTO không có tài khoản, không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn.</p>
 
     <div class="blk">
@@ -50,14 +50,17 @@
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
+      <li>Để biết link đến từ đâu (ví dụ Zalo), CHOTTO xem tên chương trình vừa mở link trên máy. Thông tin này chỉ dùng tại chỗ, không gửi đi. CHOTTO không đọc nội dung tin nhắn.</li>
+      <li>Ảnh nhân vật tự tạo (nếu bạn chọn) được chép vào thư mục dữ liệu của CHOTTO, không tải lên đâu cả.</li>
+      <li>Trong Cài đặt &gt; Quyền riêng tư, bạn tắt được việc tra tuổi tên miền trực tuyến và việc ghi nhật ký.</li>
     </ul>
     </div>
 
     <div class="blk">
       <h2>Những gì được gửi ra ngoài</h2>
       <ul>
-      <li><b>Tuổi tên miền:</b> với link chưa rõ, CHOTTO gửi <i>tên miền</i> (không phải cả đường link) tới máy chủ RDAP/WHOIS công khai để biết ngày đăng ký. Như mọi yêu cầu web, các máy chủ này thấy địa chỉ IP của bạn.</li>
-      <li><b>Danh sách link lừa đảo:</b> CHOTTO tải danh sách từ ChongLuaDao, Phishing.Database và PhishTank. Chỉ là yêu cầu tải về (máy chủ thấy địa chỉ IP như mọi yêu cầu web), không gửi dữ liệu nào khác.</li>
+      <li><b>Tuổi tên miền (Tầng 3):</b> với link chưa rõ, CHOTTO gửi <i>tên miền</i> (không phải cả đường link) tới máy chủ RDAP/WHOIS công khai để biết ngày đăng ký. Như mọi yêu cầu web, các máy chủ này thấy địa chỉ IP của bạn.</li>
+      <li><b>Danh sách link lừa đảo (Tầng 1):</b> CHOTTO tải danh sách từ ChongLuaDao, Phishing.Database và PhishTank. Chỉ là yêu cầu tải về (máy chủ thấy địa chỉ IP như mọi yêu cầu web), không gửi dữ liệu nào khác.</li>
       <li><b>Hỏi Chotto (chế độ Miễn phí):</b> câu bạn gõ được gửi tới máy chủ chotto.id.vn, rồi chuyển tới Google Gemini (dự phòng: DeepSeek) để trả lời. Máy chủ của CHOTTO không lưu câu hỏi (nhật ký lỗi chỉ ghi mã lỗi của nhà cung cấp). Nhà cung cấp AI xử lý theo chính sách của họ.</li>
       <li><b>Hỏi Chotto (API riêng):</b> câu hỏi gửi thẳng tới nhà cung cấp bạn chọn, bằng khóa của bạn.</li>
       <li><b>AI Local:</b> chỉ tải file model từ Hugging Face khi bạn bấm tải. Bản Windows có sẵn bộ chạy llama.cpp; bản macOS tải bộ chạy này từ trang phát hành llama.cpp trên GitHub ở lần tải đầu.</li>
@@ -65,6 +68,29 @@
     </ul>
     </div>
 
+    <div class="blk">
+      <h2>Tiện ích trình duyệt</h2>
+      <ul>
+      <li>Tiện ích chỉ chạy trên Zalo Web (chat.zalo.me) và chỉ xem link khi bạn bấm vào; không đọc nội dung tin nhắn. Kiểm tra link, tra tuổi tên miền và tải danh sách link lừa đảo giống như ứng dụng ở trên.</li>
+      <li>Cài đặt và nhật ký nằm trong bộ nhớ của trình duyệt; gỡ tiện ích là xóa hết.</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h2>Ứng dụng Android (bản thử nghiệm)</h2>
+      <ul>
+      <li>CHOTTO trên Android hoạt động như trình duyệt mặc định: nhận link bạn bấm, kiểm tra ngay trên điện thoại rồi chuyển sang trình duyệt thật (ví dụ Chrome). Ứng dụng không đọc tin nhắn Zalo và không xin quyền nào ngoài truy cập Internet.</li>
+      <li>Tra tuổi tên miền (Tầng 3) và tải danh sách link lừa đảo (Tầng 1) giống như ứng dụng máy tính ở trên. Bản Android không có Hỏi Chotto/AI.</li>
+      <li>Nhật ký và cài đặt chỉ nằm trên điện thoại; ứng dụng tắt sao lưu đám mây và chuyển dữ liệu sang máy mới, nên gỡ ứng dụng là xóa hết.</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h2>Trang web chotto.id.vn</h2>
+      <ul>
+      <li>Trang không dùng cookie, quảng cáo hay công cụ đo lường. Trình duyệt chỉ nhớ lựa chọn giao diện, ngôn ngữ và số lượt hỏi trong ngày (localStorage), không gửi đi.</li>
+      <li>Hỏi Chotto trên trang: câu bạn gõ được xử lý như chế độ Miễn phí của ứng dụng (mô tả ở trên).</li>
+      <li>Nhà cung cấp hosting (Vercel) có thể lưu nhật ký truy cập thông thường của máy chủ (như địa chỉ IP, thời gian).</li>
+      </ul>
+    </div>
     <div class="blk">
       <h2>Phòng chat cộng đồng (trang web)</h2>
       <ul>
@@ -93,7 +119,7 @@
 
   <section id="en" lang="en">
     <h1>Privacy Policy</h1>
-    <p class="meta">Applies to the CHOTTO app (Windows, macOS), the browser extension and chotto.id.vn. Updated: 2 December 2026.</p>
+    <p class="meta">Applies to the CHOTTO app (Windows, macOS, Android), the browser extension and chotto.id.vn. Updated: 2 December 2026.</p>
     <p class="lead">CHOTTO has no accounts, no ads, and no tracking or analytics. Links are checked on your own device.</p>
 
     <div class="blk">
@@ -103,14 +129,17 @@
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
+      <li>To know where a link came from (for example Zalo), CHOTTO checks the name of the program that opened it on your device. This is used locally only and never sent. CHOTTO does not read your messages.</li>
+      <li>Custom character images, if you pick them, are copied into CHOTTO's data folder and never uploaded.</li>
+      <li>In Settings &gt; Privacy you can turn off the online domain-age lookup and the activity log.</li>
     </ul>
     </div>
 
     <div class="blk">
       <h2>What is sent over the network</h2>
       <ul>
-      <li><b>Domain age:</b> for unknown links, CHOTTO sends the <i>domain name</i> (not the full link) to public RDAP/WHOIS servers to read its registration date. Like any web request, these servers see your IP address.</li>
-      <li><b>Scam link lists:</b> CHOTTO downloads lists from ChongLuaDao, Phishing.Database and PhishTank. Only a download request is made (the servers see your IP address, as with any web request); nothing else is sent.</li>
+      <li><b>Domain age (Tier 3):</b> for unknown links, CHOTTO sends the <i>domain name</i> (not the full link) to public RDAP/WHOIS servers to read its registration date. Like any web request, these servers see your IP address.</li>
+      <li><b>Scam link lists (Tier 1):</b> CHOTTO downloads lists from ChongLuaDao, Phishing.Database and PhishTank. Only a download request is made (the servers see your IP address, as with any web request); nothing else is sent.</li>
       <li><b>Ask Chotto (Free mode):</b> the question you type goes to the chotto.id.vn server, which forwards it to Google Gemini (fallback: DeepSeek) for an answer. CHOTTO's server does not store questions (error logs keep only the provider's error code). The AI provider handles it under its own policy.</li>
       <li><b>Ask Chotto (own API key):</b> the question goes directly to the provider you chose, using your key.</li>
       <li><b>Local AI:</b> model files are downloaded from Hugging Face only when you start the download. The Windows app ships the llama.cpp runtime; the macOS app downloads it from the llama.cpp releases on GitHub the first time.</li>
@@ -118,6 +147,29 @@
     </ul>
     </div>
 
+    <div class="blk">
+      <h2>Browser extension</h2>
+      <ul>
+      <li>The extension only runs on Zalo Web (chat.zalo.me) and only looks at a link when you click it; it does not read your messages. Link checks, domain-age lookups and scam list downloads work as described for the app above.</li>
+      <li>Settings and the log are kept in the browser's storage; removing the extension deletes them.</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h2>Android app (beta)</h2>
+      <ul>
+      <li>On Android, CHOTTO works as the default browser: it receives the link you tap, checks it on your phone, then hands it to your real browser (for example Chrome). It does not read Zalo messages and asks for no permission other than Internet access.</li>
+      <li>Domain-age lookups (Tier 3) and scam list downloads (Tier 1) work as described for the desktop app above. The Android app has no Ask Chotto/AI.</li>
+      <li>The log and settings stay on your phone; cloud backup and device-to-device transfer are turned off, so uninstalling removes everything.</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h2>The chotto.id.vn website</h2>
+      <ul>
+      <li>The site uses no cookies, ads or analytics. Your browser only remembers your theme, language and daily question count (localStorage); these are not sent anywhere.</li>
+      <li>Ask Chotto on the site: your question is handled like the app's Free mode (described above).</li>
+      <li>Our hosting provider (Vercel) may keep standard server request logs (such as IP address and time).</li>
+      </ul>
+    </div>
     <div class="blk">
       <h2>Community chat room (website)</h2>
       <ul>

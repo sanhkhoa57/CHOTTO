@@ -56,6 +56,7 @@ _APP_MIN_W: Final[int] = 860                       # nhỏ nhất khi kéo giãn
 _APP_MIN_H: Final[int] = 560
 _SITE_PAGES: Final[Mapping[str, str]] = {
     "home": "https://chotto.id.vn/", "community": "https://chotto.id.vn/community/",
+    "privacy": "https://chotto.id.vn/privacy",
     # Báo cáo câu trả lời AI không phù hợp (chính sách Store 11.16).
     "report": "https://github.com/sanhkhoa57/CHOTTO/issues/new?labels=ai-report&title=%5BAI+report%5D+",
 }
