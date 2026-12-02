@@ -5,41 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHOTTO – Chính sách quyền riêng tư / Privacy Policy</title>
 <link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/chotto/web/fonts/fonts.css">
+<script>try{var t=localStorage.getItem('chotto-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
-  :root { color-scheme: light dark; --bg: #f4f5f7; --card: #fff; --ink: #16181d; --muted: #5b6270; --line: #e7e9ed; --accent: #1d6ae5; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --card: #1b1c20; --ink: #ecedf0; --muted: #a2a8b4; --line: #2a2c33; --accent: #6f9be8; } }
+  :root { color-scheme: dark; --bg:#0c0a08; --card:#15120f; --ink:#f4efe7; --muted:#a89f92; --line:#2a241d; --accent:#c9a45a; --accent-2:#d8b874; --soft:rgba(201,164,90,.13); }
+  :root[data-theme="light"] { color-scheme: light; --bg:#fbf6f1; --card:#fff; --ink:#3a2547; --muted:#675a69; --line:#e8dcd2; --accent:#d96a1c; --accent-2:#d96a1c; --soft:rgba(242,138,58,.12); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
-  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 4px; }
-  h2 { font-size: 1.15rem; margin: 32px 0 8px; }
-  p, li { color: var(--ink); }
-  .meta { color: var(--muted); margin: 0 0 24px; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 24px 20px; margin-bottom: 24px; }
-  ul { padding-left: 1.2em; }
-  a { color: var(--accent); }
-  nav a { margin-right: 16px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { margin: 0; background: radial-gradient(900px 420px at 50% -120px, var(--soft), transparent 70%), var(--bg); background-repeat: no-repeat; color: var(--ink); font: 16px/1.75 "Onest", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  nav { max-width: 760px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 6px; }
+  nav .brand { font: italic 400 1.35rem/1 "Newsreader", Georgia, serif; color: var(--ink); text-decoration: none; margin-right: auto; letter-spacing: -.01em; }
+  nav a.pill { font-size: .85rem; color: var(--muted); text-decoration: none; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; transition: color .2s, border-color .2s, background .2s; }
+  nav a.pill:hover { color: var(--ink); border-color: var(--accent); background: var(--soft); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 20px 40px; }
+  section { margin-bottom: 72px; }
+  h1 { font: 400 clamp(2.2rem, 6vw, 3.2rem)/1.08 "Newsreader", Georgia, serif; letter-spacing: -.02em; margin: 0 0 12px; }
+  h2 { font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  .meta { color: var(--muted); margin: 0 0 20px; font-size: .92rem; }
+  .lead { font-size: 1.12rem; margin: 0 0 32px; padding-left: 16px; border-left: 2px solid var(--accent); }
+  .blk { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 26px; margin-bottom: 16px; }
+  .blk p, .blk ul { margin: 0; }
+  ul { padding-left: 1.1em; }
+  li { margin: 8px 0; }
+  li::marker { color: var(--accent); }
+  b { font-weight: 600; }
+  a { color: var(--accent-2); text-underline-offset: 3px; }
+  footer { max-width: 760px; margin: 0 auto; padding: 24px 20px 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
 </style>
 </head>
 <body>
+<header><nav><a class="brand" href="/">CHOTTO</a><a class="pill" href="#vi">Tiếng Việt</a><a class="pill" href="#en">English</a></nav></header>
 <main>
-  <nav><a href="/">CHOTTO</a><a href="#vi">Tiếng Việt</a><a href="#en">English</a></nav>
 
   <section id="vi" lang="vi">
     <h1>Chính sách quyền riêng tư</h1>
     <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 02/12/2026.</p>
-    <p>CHOTTO không có tài khoản, không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn.</p>
+    <p class="lead">CHOTTO không có tài khoản, không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn.</p>
 
-    <h2>Dữ liệu chỉ nằm trên máy bạn</h2>
-    <ul>
+    <div class="blk">
+      <h2>Dữ liệu chỉ nằm trên máy bạn</h2>
+      <ul>
       <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định, cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi. Bạn xóa được nhật ký trong ứng dụng; gỡ ứng dụng là xóa hết.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
     </ul>
+    </div>
 
-    <h2>Những gì được gửi ra ngoài</h2>
-    <ul>
+    <div class="blk">
+      <h2>Những gì được gửi ra ngoài</h2>
+      <ul>
       <li><b>Tuổi tên miền:</b> với link chưa rõ, CHOTTO gửi <i>tên miền</i> (không phải cả đường link) tới máy chủ RDAP/WHOIS công khai để biết ngày đăng ký. Như mọi yêu cầu web, các máy chủ này thấy địa chỉ IP của bạn.</li>
       <li><b>Danh sách link lừa đảo:</b> CHOTTO tải danh sách từ ChongLuaDao, Phishing.Database và PhishTank. Chỉ là yêu cầu tải về (máy chủ thấy địa chỉ IP như mọi yêu cầu web), không gửi dữ liệu nào khác.</li>
       <li><b>Hỏi Chotto (chế độ Miễn phí):</b> câu bạn gõ được gửi tới máy chủ chotto.id.vn, rồi chuyển tới Google Gemini (dự phòng: DeepSeek) để trả lời. Máy chủ của CHOTTO không lưu câu hỏi (nhật ký lỗi chỉ ghi mã lỗi của nhà cung cấp). Nhà cung cấp AI xử lý theo chính sách của họ.</li>
@@ -47,40 +63,52 @@
       <li><b>AI Local:</b> chỉ tải file model từ Hugging Face khi bạn bấm tải. Bản Windows có sẵn bộ chạy llama.cpp; bản macOS tải bộ chạy này từ trang phát hành llama.cpp trên GitHub ở lần tải đầu.</li>
       <li><b>Báo cáo câu trả lời AI:</b> khi bạn chọn báo cáo, CHOTTO chép câu hỏi và câu trả lời vào clipboard rồi mở trang báo cáo trên GitHub (trống). Nội dung chỉ được đăng (công khai) nếu bạn tự dán vào và bấm gửi.</li>
     </ul>
+    </div>
 
-    <h2>Phòng chat cộng đồng (trang web)</h2>
-    <ul>
+    <div class="blk">
+      <h2>Phòng chat cộng đồng (trang web)</h2>
+      <ul>
       <li>Tin nhắn và tên bạn đặt hiển thị công khai cho mọi người xem trang, lưu tối đa 1.000 tin gần nhất.</li>
       <li>Để chống spam, máy chủ lưu <i>mã băm</i> của địa chỉ IP (không lưu IP gốc) trong tối đa 24 giờ. Mỗi tin nhắn được lưu kèm mã băm của định danh khách ngẫu nhiên do trình duyệt tạo, giữ chừng nào tin còn trong 1.000 tin gần nhất (và trong bản sao xem xét nếu bị báo cáo). Khi bạn báo cáo một tin, mã băm IP được giữ cùng tin đó tới 7 ngày sau lần báo cáo cuối cùng của tin (để một người không báo cáo hai lần).</li>
       <li>Tin có link, từ thô tục hay tên giả quản trị bị từ chối. Tin bị nhiều người báo cáo sẽ ẩn khỏi phòng; bản sao (chỉ 500 tin mới nhất) được giữ tới khi quản trị xóa hoặc bị tin mới hơn thay thế.</li>
       <li>Nhà cung cấp hosting (Vercel) có thể lưu nhật ký truy cập thông thường của máy chủ.</li>
     </ul>
+    </div>
 
-    <h2>Quyền của bạn</h2>
-    <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký. Gỡ ứng dụng là xóa sạch (Windows/Microsoft Store). Trên macOS, CHOTTO tự dọn khi phát hiện ứng dụng bị xóa; nếu xóa lúc CHOTTO không chạy, hãy xóa các mục mang tên CHOTTO hoặc vn.chotto.app trong ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) và (nếu đã nhập khóa API riêng) mục “vn.chotto.mascot-byok” trong ứng dụng Truy cập Chuỗi khóa. Muốn xóa một tin bạn đã gửi trong phòng chat, hãy liên hệ theo địa chỉ bên dưới.</p>
+    <div class="blk">
+      <h2>Quyền của bạn</h2>
+      <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký. Gỡ ứng dụng là xóa sạch (Windows/Microsoft Store). Trên macOS, CHOTTO tự dọn khi phát hiện ứng dụng bị xóa; nếu xóa lúc CHOTTO không chạy, hãy xóa các mục mang tên CHOTTO hoặc vn.chotto.app trong ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) và (nếu đã nhập khóa API riêng) mục “vn.chotto.mascot-byok” trong ứng dụng Truy cập Chuỗi khóa. Muốn xóa một tin bạn đã gửi trong phòng chat, hãy liên hệ theo địa chỉ bên dưới.</p>
+    </div>
 
-    <h2>Trẻ em</h2>
-    <p>CHOTTO không yêu cầu tài khoản và không thu thập thông tin định danh như họ tên thật, email hay số điện thoại của bất kỳ ai, kể cả trẻ em. Phòng chat chỉ lưu những gì bạn tự gõ, như mô tả ở trên.</p>
+    <div class="blk">
+      <h2>Trẻ em</h2>
+      <p>CHOTTO không yêu cầu tài khoản và không thu thập thông tin định danh như họ tên thật, email hay số điện thoại của bất kỳ ai, kể cả trẻ em. Phòng chat chỉ lưu những gì bạn tự gõ, như mô tả ở trên.</p>
+    </div>
 
-    <h2>Liên hệ</h2>
-    <p>Câu hỏi về quyền riêng tư: mở issue tại <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+    <div class="blk">
+      <h2>Liên hệ</h2>
+      <p>Câu hỏi về quyền riêng tư: mở issue tại <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+    </div>
   </section>
 
   <section id="en" lang="en">
     <h1>Privacy Policy</h1>
     <p class="meta">Applies to the CHOTTO app (Windows, macOS), the browser extension and chotto.id.vn. Updated: 2 December 2026.</p>
-    <p>CHOTTO has no accounts, no ads, and no tracking or analytics. Links are checked on your own device.</p>
+    <p class="lead">CHOTTO has no accounts, no ads, and no tracking or analytics. Links are checked on your own device.</p>
 
-    <h2>Data that stays on your device</h2>
-    <ul>
+    <div class="blk">
+      <h2>Data that stays on your device</h2>
+      <ul>
       <li>Links you click are analysed locally. The decision log, settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded. You can clear the log in the app; uninstalling removes everything.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
     </ul>
+    </div>
 
-    <h2>What is sent over the network</h2>
-    <ul>
+    <div class="blk">
+      <h2>What is sent over the network</h2>
+      <ul>
       <li><b>Domain age:</b> for unknown links, CHOTTO sends the <i>domain name</i> (not the full link) to public RDAP/WHOIS servers to read its registration date. Like any web request, these servers see your IP address.</li>
       <li><b>Scam link lists:</b> CHOTTO downloads lists from ChongLuaDao, Phishing.Database and PhishTank. Only a download request is made (the servers see your IP address, as with any web request); nothing else is sent.</li>
       <li><b>Ask Chotto (Free mode):</b> the question you type goes to the chotto.id.vn server, which forwards it to Google Gemini (fallback: DeepSeek) for an answer. CHOTTO's server does not store questions (error logs keep only the provider's error code). The AI provider handles it under its own policy.</li>
@@ -88,24 +116,34 @@
       <li><b>Local AI:</b> model files are downloaded from Hugging Face only when you start the download. The Windows app ships the llama.cpp runtime; the macOS app downloads it from the llama.cpp releases on GitHub the first time.</li>
       <li><b>Reporting an AI answer:</b> CHOTTO copies the question and answer to your clipboard and opens an empty report page on GitHub. Nothing is posted (publicly) unless you paste it there and submit.</li>
     </ul>
+    </div>
 
-    <h2>Community chat room (website)</h2>
-    <ul>
+    <div class="blk">
+      <h2>Community chat room (website)</h2>
+      <ul>
       <li>Messages and the name you choose are public to everyone viewing the page; the latest 1,000 messages are kept.</li>
       <li>To stop spam, the server keeps a <i>hash</i> of your IP address (never the IP itself) for up to 24 hours. Each message is stored with a hash of a random guest ID created by your browser, kept for as long as the message stays among the latest 1,000 (and in the review copy if it is reported). When you report a message, that IP hash is kept with the message until 7 days after its last report (so one person cannot report twice).</li>
       <li>Messages with links, profanity or fake moderator names are refused. Messages reported by several people are hidden from the room; a copy (the latest 500 at most) is kept until a moderator deletes it or newer ones replace it.</li>
       <li>Our hosting provider (Vercel) may keep standard server request logs.</li>
     </ul>
+    </div>
 
-    <h2>Your choices</h2>
-    <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Log tab at any time. Uninstalling removes everything (Windows/Microsoft Store). On macOS, CHOTTO cleans up when it notices the app was deleted; if you delete it while CHOTTO is not running, remove the items named CHOTTO or vn.chotto.app in ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) and (if you entered your own API key) the “vn.chotto.mascot-byok” item in Keychain Access. To have a chat message you posted removed, contact us at the address below.</p>
+    <div class="blk">
+      <h2>Your choices</h2>
+      <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Log tab at any time. Uninstalling removes everything (Windows/Microsoft Store). On macOS, CHOTTO cleans up when it notices the app was deleted; if you delete it while CHOTTO is not running, remove the items named CHOTTO or vn.chotto.app in ~/Library (Application Support, Caches, Preferences, WebKit, HTTPStorages, Saved Application State) and (if you entered your own API key) the “vn.chotto.mascot-byok” item in Keychain Access. To have a chat message you posted removed, contact us at the address below.</p>
+    </div>
 
-    <h2>Children</h2>
-    <p>CHOTTO requires no account and does not collect identifying information such as real names, email addresses or phone numbers from anyone, including children. The chat room only stores what you type, as described above.</p>
+    <div class="blk">
+      <h2>Children</h2>
+      <p>CHOTTO requires no account and does not collect identifying information such as real names, email addresses or phone numbers from anyone, including children. The chat room only stores what you type, as described above.</p>
+    </div>
 
-    <h2>Contact</h2>
-    <p>Privacy questions: open an issue at <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+    <div class="blk">
+      <h2>Contact</h2>
+      <p>Privacy questions: open an issue at <a href="https://github.com/sanhkhoa57/CHOTTO/issues">github.com/sanhkhoa57/CHOTTO</a>.</p>
+    </div>
   </section>
 </main>
+<footer>© CHOTTO · <a href="/">chotto.id.vn</a></footer>
 </body>
 </html>

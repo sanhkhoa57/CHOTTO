@@ -269,8 +269,12 @@ html:has(.guide-dialog[open]){overflow:hidden}
 .mx-show img{width:52px;height:auto;margin-top:4px;user-select:none;-webkit-user-drag:none}
 .mx-hide:focus-visible,.mx-show:focus-visible{outline:2px solid var(--k1);outline-offset:3px}
 .mx-show[hidden],.mx.off>:not(.mx-show){display:none!important}
+.mx.off{right:0;bottom:24px;width:auto}
+.mx.off .mx-show{width:34px;height:52px;border-radius:26px 0 0 26px;box-shadow:-2px 0 0 #15101a,-2px 3px 0 #15101a;justify-items:start;transition:width .2s}
+.mx.off .mx-show:hover,.mx.off .mx-show:focus-visible{width:44px}
+.mx.off .mx-show img{width:44px;margin-left:-4px}
 .mx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:600px){.mx{right:10px;bottom:10px;width:calc(100vw - 20px)}.mx-who img{height:96px}.mx-bub{font-size:15px}}
+@media (max-width:600px){.mx{right:10px;bottom:10px;width:calc(100vw - 20px)}.mx.off{right:0;bottom:16px;width:auto}.mx-who img{height:96px}.mx-bub{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.mx-bub.pop{animation:none}}
 /* ===== Giao diện Sakura (hoa anh đào): data-sakura trên <html>, chạy cùng data-theme="light" (ban ngày) hoặc "dark" (đêm hoa anh đào).
    Hiệu ứng ở sakura/sakura.js. Font M PLUS Rounded 1c (OFL, sakura/fonts) chỉ tải khi bật Sakura. ===== */
