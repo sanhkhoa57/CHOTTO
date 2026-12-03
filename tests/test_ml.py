@@ -54,7 +54,7 @@ class NoBlacklist:
 
 
 def engine(model: UrlModel | None, **cfg: object) -> Engine:
-    return Engine(dict(DEFAULTS, tier3_enabled=False, **cfg), RULES, blacklist=NoBlacklist(),  # type: ignore[arg-type]
+    return Engine(dict(DEFAULTS, **{"tier3_enabled": False, **cfg}), RULES, blacklist=NoBlacklist(),  # type: ignore[arg-type]
                   age_lookup=lambda h: None, model=model)
 
 
@@ -187,6 +187,26 @@ class ScoringTest(unittest.TestCase):
     def test_messaging_id_links_are_not_scored(self) -> None:
         for url in ("https://wa.me/84901234567", "https://discord.gg/abcxyz", "https://t.me/abc123"):
             self.assertNotIn("ml", codes(engine(FakeModel(0.99)).inspect(url)), url)
+
+    def test_tier3_eligibility_uses_rule_score_only(self) -> None:
+        def fast(model: UrlModel | None, url: str, **cfg: object) -> tuple[int, bool]:
+            result, job = engine(model, tier3_enabled=True, **cfg).inspect_fast(url)
+            return result.score, job is not None
+
+        risky = "https://abcshop.xyz/"   # luật cho 18 điểm (nằm trong khoảng Tầng 3)
+        base_score, base_job = fast(None, risky, ml_enabled=False)
+        self.assertTrue(10 <= base_score <= 50 and base_job)
+        score, job = fast(FakeModel(0.95), risky)   # model +45 đẩy điểm cuối lên 63 nhưng vẫn tra tuổi
+        self.assertEqual(score, base_score + DEFAULTS["ml_points_strong"])
+        self.assertTrue(job)
+
+        plain = "https://quanbanhmi.com/"   # luật cho 0 điểm: không tra tuổi, có model "soft" +15 cũng vậy
+        self.assertEqual(fast(None, plain, ml_enabled=False), (0, False))
+        score, job = fast(FakeModel(0.6), plain, ml_host_only_mode="soft")
+        self.assertEqual((score, job), (DEFAULTS["ml_points_host_only_soft"], False))
+
+        for url in (risky, plain, risky + "tai-khoan/xac-nhan"):   # tắt model: như trước khi có model
+            self.assertEqual(fast(FakeModel(0.95), url, ml_enabled=False), fast(None, url, ml_enabled=False))
 
     def test_invalid_host_only_mode_falls_back_to_default(self) -> None:
         from chotto.config import validate_config  # noqa: PLC0415

@@ -319,6 +319,10 @@ class Engine:
         step2, dropped = self._step2(t2)
         t2_signals = tuple(s for s in t2.signals if s.code not in dropped)
         score = max(0, min(100, sum(s.points for s in t2_signals) + sum(int(s["points"]) for s in step2)))
+        # Tầng 3 chọn link theo điểm LUẬT (không tính điểm model): model không được đẩy link ra khỏi khoảng tra tuổi
+        # (mất điểm trừ cho tên miền lâu năm) hay kéo thêm link vào (thêm truy vấn mạng, thêm báo nhầm với web mới).
+        ml_points = sum(int(s["points"]) for s in step2 if s["code"] == "ml")
+        rule_score = max(0, min(100, sum(s.points for s in t2_signals) + sum(int(s["points"]) for s in step2) - ml_points))
         job = Tier3Job(
             url=url,
             open_url=original.href,
@@ -334,7 +338,7 @@ class Engine:
             and not t2.final.is_ip
             and not is_private_suffix_host(t2.final.host)
             and not any(s.code == "shortener" for s in t2.signals)
-            and float(thresholds["tier3_low"]) <= score <= float(thresholds["tier3_high"])
+            and float(thresholds["tier3_low"]) <= rule_score <= float(thresholds["tier3_high"])
         )
         preliminary = self._finalize(job, tier=2, extra=None, age_days=None, degraded=list(degraded))
         return preliminary, (job if eligible else None)
