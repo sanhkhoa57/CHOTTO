@@ -206,7 +206,7 @@ test("Pipeline: Tầng 3 cộng điểm tên miền mới, lời khuyên tắt k
       },
     }),
   });
-  const ig = (target) => `https://l.instagram.com/?u=https%3A%2F%2F${target}%2F%3Ffbclid%3DPAZXh0bgNhZW0&e=AT0aBcDeFg-0123456789_xyz`;
+  const ig = (/** @type {string} */ target) => `https://l.instagram.com/?u=https%3A%2F%2F${target}%2F%3Ffbclid%3DPAZXh0bgNhZW0&e=AT0aBcDeFg-0123456789_xyz`;
   const clean = await wrapperEngine.inspect(ig("chotto.id.vn"));
   assert.equal(clean.finalUrl.split("?")[0], "https://chotto.id.vn/");
   assert.equal(clean.level, "SAFE");
@@ -240,4 +240,13 @@ test("Tầng 3: máy chủ nhà đăng ký lỗi CORS thì thử rdap.org", asyn
     now: () => Date.UTC(2026, 9, 21) });
   assert.equal(info?.ageDays, 20);
   assert.deepEqual(seen, ["https://rdap.nic.top/domain/x.top", "https://rdap.org/domain/x.top"]);
+});
+
+test("Tầng 1: đoạn rỗng trong đường dẫn và mục trên tên miền được bảo vệ (khớp tier1.py)", () => {
+  assert.equal(entryKey("https://phish.example/a//b/"), "phish.example/a/b");
+  assert.deepEqual(candidateKeys("phish.example", "/a//b").includes("phish.example/a/b"), true);
+  const { keys } = keysFromLines(
+    ["google.com", "accounts.google.com", "facebook.com/login", "sites.google.com/view/trang-lua-dao", "phish.example"],
+    ["google.com", "facebook.com"]);
+  assert.deepEqual([...keys].sort(), ["phish.example", "sites.google.com/view/trang-lua-dao"]);
 });

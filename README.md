@@ -34,6 +34,7 @@ CHOTTO/
 ├── chotto/
 │   ├── engine.py             ghép 3 tầng, tính điểm và quyết định mức cảnh báo
 │   ├── tier1.py              Tầng 1: danh sách đen offline (dấu vân tay 64-bit trong RAM, SQLite làm gốc, cập nhật theo ETag)
+│   ├── ml/                   Tầng 2.5: AI chấm link offline (LightGBM + CNN ký tự, ONNX; model ở data/ml, xem docs/ML-MODEL.md)
 │   ├── tier2.py              Tầng 2: heuristics tiếng Việt (thương hiệu giả, TLD rủi ro, từ khóa dụ dỗ...)
 │   ├── tier3.py              Tầng 3: tuổi tên miền (RDAP theo IANA bootstrap ‖ WHOIS), cache SQLite 48h, timeout 1,8s
 │   ├── advisor.py            AI's Advices: lời khuyên cục bộ theo tổ hợp dấu hiệu, rồi từng dấu hiệu

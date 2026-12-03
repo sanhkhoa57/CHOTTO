@@ -155,3 +155,26 @@ test("Cập nhật: ETag/304, nguồn lỗi dùng bản sao, chống đầu đ�
   assert.ok(shrunk.log.some((line) => line.includes("nhỏ bất thường")));
   await store.close();
 });
+
+test("Cập nhật: dựng lại hỏng thì lần sau vẫn dựng lại dù nguồn trả 304 (khớp tier1.py)", async () => {
+  const store = freshStore();
+  let status = 200;
+  const fetchImpl = fakeFetch({
+    "https://a.example/list": () => (status === 304
+      ? new Response(null, { status: 304 })
+      : new Response("evil-one.top\nevil-two.top\n", { status: 200, headers: { etag: '"v1"' } })),
+  });
+  const rules = { ...data.rules, blacklist_sources: [{ name: "A", url: "https://a.example/list", min_entries: 2 }] };
+  const put = store.putBlacklist.bind(store);
+  store.putBlacklist = async () => { throw new Error("đĩa đầy"); };
+  await assert.rejects(updateFromSources({ rules, store, seed: data.seed, fetchImpl, now: () => 1000 }));
+  store.putBlacklist = put;
+  await ensureSeeded(store, data.seed, rules, () => 500);       // danh sách đang dùng cũ hơn bản sao nguồn
+  status = 304;
+  const retry = await updateFromSources({ rules, store, seed: data.seed, fetchImpl, now: () => 2000 });
+  assert.equal(retry.replaced, true, retry.log.join("\n"));
+  const fp = Fingerprints.fromBuffer(/** @type {ArrayBuffer} */ ((await store.getBlacklist())?.fingerprints));
+  assert.equal(await fp.lookup("evil-one.top", "/"), "evil-one.top");
+  const again = await updateFromSources({ rules, store, seed: data.seed, fetchImpl, now: () => 3000 });
+  assert.equal(again.replaced, false, "đã dựng xong: 304 thì giữ nguyên");
+});

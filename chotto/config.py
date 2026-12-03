@@ -61,6 +61,13 @@ MASCOT_BYOK_PROVIDERS: Final[tuple[str, ...]] = ("gemini", "openai", "deepseek",
 MASCOT_LOCAL_MODELS: Final[tuple[str, ...]] = ("qwen2.5-0.5b", "qwen2.5-1.5b", "qwen2.5-3b", "gemma-2-2b")
 _MAX_TEXT_SETTING: Final[int] = 200
 _BASE_URL: Final[re.Pattern[str]] = re.compile(r"^(https://[^\s/?#]+|http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?)(/[^\s?#]*)?$")
+# URL chỉ có host (path rỗng/"/", không query) mà model chấm ở vùng giữa [ngưỡng FPR 1%, ngưỡng FPR 0,1%):
+#   "normal"     cộng ml_points_moderate như URL có path
+#   "soft"       cộng ml_points_host_only_soft (một mình không tới WARN, cộng với dấu hiệu Tầng 2 thì có thể)
+#   "strict"     không cộng
+#   "strict_sub" không cộng nếu host có subdomain khác www; tên miền gốc và www như "normal"
+HostOnlyMode = Literal["normal", "soft", "strict", "strict_sub"]
+HOST_ONLY_MODES: Final[tuple[str, ...]] = ("normal", "soft", "strict", "strict_sub")
 
 
 class Config(TypedDict):
@@ -101,6 +108,12 @@ class Config(TypedDict):
     mascot_byok_base_url: str
     mascot_byok_model: str
     mascot_local_model: str
+    ml_enabled: bool
+    ml_points_strong: int
+    ml_points_moderate: int
+    ml_platform_rule: bool
+    ml_host_only_mode: HostOnlyMode
+    ml_points_host_only_soft: int
 
 
 DEFAULTS: Final[Config] = {
@@ -139,13 +152,19 @@ DEFAULTS: Final[Config] = {
     "mascot_byok_base_url": "",     # Chỉ dùng khi provider = custom (OpenAI-compatible, https hoặc http://localhost)
     "mascot_byok_model": "",        # Rỗng = model mặc định của nhà cung cấp. Khóa API KHÔNG nằm ở đây (DPAPI, file riêng)
     "mascot_local_model": "qwen2.5-3b",
+    "ml_enabled": True,             # Tầng 2.5: model ML offline (cần onnxruntime + file model; thiếu thì tự bỏ qua)
+    "ml_points_strong": 45,         # Điểm cộng khi model vượt ngưỡng FPR 0,1% (một mình đủ WARN, thêm 1 dấu hiệu là HIGH)
+    "ml_points_moderate": 30,       # Điểm cộng khi model vượt ngưỡng FPR 1% (một mình chạm WARN)
+    "ml_platform_rule": True,       # Luật trang tự dựng trên nền tảng uy tín (sites.google.com, forms...)
+    "ml_host_only_mode": "soft",    # URL chỉ có host, model ở vùng giữa (ngưỡng 1%..0,1%): xem HOST_ONLY_MODES
+    "ml_points_host_only_soft": 15,  # Chế độ "soft": điểm cộng ở vùng giữa (một mình không tới WARN)
 }
 
 _MAX_CONTACT: Final[int] = 80
 
 # Các khóa người dùng được xem và sửa từ cửa sổ ứng dụng / cài đặt (các khóa khác như trình duyệt đã lưu thì không).
 SETTINGS_KEYS: Final[tuple[str, ...]] = (
-    "tier3_enabled", "ai_advice", "log_decisions", "unknown_caller_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
+    "tier3_enabled", "ml_enabled", "ai_advice", "log_decisions", "unknown_caller_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
     "guardian_enabled", "guardian_warn_policy", "guardian_contact",
     "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_custom", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
     "mascot_ai_mode", "mascot_byok_provider", "mascot_byok_base_url", "mascot_byok_model", "mascot_local_model",
@@ -154,7 +173,9 @@ SETTINGS_KEYS: Final[tuple[str, ...]] = (
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
 _INT_RANGES: Final[dict[str, tuple[int, int]]] = {"friction_seconds": (3, 15), "log_retention_days": (1, 3650),
                                                   "mascot_fps": MASCOT_FPS_RANGE,
-                                                  "mascot_sleep_s": MASCOT_SLEEP_RANGE, "mascot_run_s": MASCOT_RUN_RANGE}
+                                                  "mascot_sleep_s": MASCOT_SLEEP_RANGE, "mascot_run_s": MASCOT_RUN_RANGE,
+                                                  "ml_points_strong": (0, 100), "ml_points_moderate": (0, 100),
+                                                  "ml_points_host_only_soft": (0, 100)}
 _FLOAT_RANGES: Final[dict[str, tuple[float, float]]] = {
     "tier3_timeout": (0.5, 3.0), "cache_ttl_hours": (24.0, 72.0), "mascot_pos": (0.0, 1.0),
 }
@@ -371,6 +392,8 @@ def validate_config(raw: Mapping[str, Any]) -> Config:
         elif key == "mascot_byok_model":
             if isinstance(value, str) and len(value) <= _MAX_TEXT_SETTING and not any(c.isspace() for c in value.strip()):
                 accepted = value.strip()
+        elif key == "ml_host_only_mode":
+            accepted = value if value in HOST_ONLY_MODES else None
         elif isinstance(default, str):
             accepted = value if isinstance(value, str) else None
         if accepted is None:

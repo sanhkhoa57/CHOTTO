@@ -8,7 +8,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from chotto.tier1 import Blacklist, Fingerprints, entry_keys, update_due, update_from_sources
+from chotto.tier1 import Blacklist, BlacklistError, Fingerprints, entry_keys, update_due, update_from_sources
 
 
 class Tier1Tests(unittest.TestCase):
@@ -186,6 +186,46 @@ class Tier1Tests(unittest.TestCase):
         self.assertTrue(update_due(now=1_000_000 + 86400 + 1))
         (self.data_path / "blacklist_update.json").write_text("rác", "utf-8")
         self.assertTrue(update_due(now=1_000_000))
+
+    def test_protected_domain_keeps_specific_page_entries_only(self):
+        blacklist = Blacklist()
+        blacklist.rebuild(["google.com", "accounts.google.com", "facebook.com/login",
+                           "sites.google.com/view/trang-lua-dao", "phish.example"],
+                          protected=["google.com", "facebook.com"])
+        self.assertFalse(blacklist.contains("google.com"))                       # chặn cả tên miền: bỏ
+        self.assertFalse(blacklist.contains("accounts.google.com"))
+        self.assertFalse(blacklist.contains("facebook.com", "/login"))           # đường dẫn 1 đoạn: bỏ (chặn oan)
+        self.assertTrue(blacklist.contains("sites.google.com", "/view/trang-lua-dao"))   # đúng một trang: giữ
+        self.assertFalse(blacklist.contains("sites.google.com", "/view/trang-khac"))
+        self.assertTrue(blacklist.contains("phish.example"))
+
+    def test_entry_with_empty_path_segments_still_matches(self):
+        self.assertEqual(entry_keys("https://phish.example/a//b/"), ("phish.example", "/a/b"))
+        blacklist = Blacklist()
+        blacklist.rebuild(["phish.example/a//b"])
+        self.assertTrue(blacklist.contains("phish.example", "/a//b"))
+
+    def test_rebuild_after_failure_even_when_sources_return_304(self):
+        rules = {"blacklist_sources": [{"name": "A", "url": "https://a.test/list"}]}
+        urlopen, _ = self._fake_urlopen([(200, b"a1.example\n", {"ETag": '"v1"'}), (304, b"", {})])
+        with patch("chotto.tier1.urllib.request.urlopen", side_effect=urlopen):
+            with patch.object(Blacklist, "rebuild", side_effect=BlacklistError("đĩa đầy")), \
+                    self.assertRaises(BlacklistError):
+                update_from_sources(rules, log=lambda *_: None)
+            self.assertGreaterEqual(update_from_sources(rules, log=lambda *_: None), 1)   # 304 nhưng vẫn dựng lại
+        self.assertTrue(Blacklist().contains("a1.example"))
+        self.assertFalse((self.data_path / "blacklist_rebuild.pending").exists())
+
+    def test_failed_rebuild_is_not_recorded_as_success(self):
+        rules = {"blacklist_sources": [{"name": "A", "url": "https://a.test/list"}]}
+        urlopen, _ = self._fake_urlopen([(200, b"a1.example\n", {})])
+        with patch("chotto.tier1.urllib.request.urlopen", side_effect=urlopen), \
+                patch("chotto.tier1.time.time", return_value=1_000_000), \
+                patch.object(Blacklist, "rebuild", side_effect=BlacklistError("đĩa đầy")):
+            with self.assertRaises(BlacklistError):
+                update_from_sources(rules, log=lambda *_: None)
+        self.assertFalse(update_due(now=1_000_000 + 60))              # vừa thử: chưa thử lại ngay
+        self.assertTrue(update_due(now=1_000_000 + 3600 + 1))         # sau 1 giờ thử lại, KHÔNG chờ 24 giờ
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,7 +24,7 @@ class Tiers(private val inspector: LinkInspector, private val blacklistLookup: (
         if (hit != null) {
             val sig = LinkInspector.Signal("blacklist", 100, "Tên miền nằm trong danh sách lừa đảo đã được cộng đồng báo cáo")
             return LinkInspector.Result(
-                raw, a.final.href, hit.host, inspector.registeredDomain(hit.host), 100,
+                raw, hit.href, hit.host, inspector.registeredDomain(hit.host), 100,   // URL bị chặn (có thể là URL nhúng), khớp engine.py
                 LinkInspector.Level.BLOCKED, listOf(sig), openUrl = original.href, tier = 1,
             ) to null
         }

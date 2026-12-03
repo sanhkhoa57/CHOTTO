@@ -21,6 +21,7 @@ def load_tool(root: Path) -> ModuleType:
     spec = importlib.util.spec_from_file_location("build_community_leaves", TOOL)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclass cần module có trong sys.modules (Python 3.14)
     spec.loader.exec_module(module)
     setattr(module, "ROOT", root)
     setattr(module, "OUT_DIR", root / "leaves")

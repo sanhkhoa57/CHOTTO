@@ -967,6 +967,20 @@ def _edge_chromium_available() -> bool:
     return str(getattr(winforms, "renderer", "edgechromium")) == "edgechromium"
 
 
+def _preload_ml_runtime() -> None:
+    """Nạp sẵn numpy + onnxruntime trên luồng chính, TRƯỚC ``webview.start``.
+
+    Tầng 2.5 nạp chúng lười ở lần "Kiểm tra link" đầu tiên, tức trên luồng gọi API của pywebview. Trên Windows,
+    nạp DLL của numpy ở luồng đó trong lúc luồng chính chạy vòng lặp WinForms có thể khóa chết cả ui-host
+    (đã gặp 2026-12-03: kẹt trong ``numpy/_core/multiarray`` -> cửa sổ "Not Responding"). Thiếu gói = bỏ qua.
+    """
+    try:
+        import numpy  # noqa: F401, PLC0415 - chỉ để nạp DLL sớm
+        import onnxruntime  # noqa: F401, PLC0415
+    except Exception:  # noqa: BLE001 - không có/không nạp được: Tầng 2.5 tự bỏ qua như cũ
+        _LOG.debug("Không nạp sẵn được runtime ML", exc_info=True)
+
+
 def run_host() -> int:
     """Điểm vào của ``main.py ui-host``.
 
@@ -992,6 +1006,7 @@ def run_host() -> int:
         # Windows 10 thiếu WebView2: pywebview tự lùi về MSHTML (IE), không chạy nổi giao diện này -> agent dùng Tk.
         _LOG.warning("Không có Microsoft Edge WebView2: agent dùng giao diện Tk")
         return 3
+    _preload_ml_runtime()
     host = Host(Wire(proto_out), webview, sys.stdin.readline)
     try:
         return host.run()

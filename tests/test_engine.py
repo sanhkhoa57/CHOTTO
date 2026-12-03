@@ -28,7 +28,7 @@ def tearDownModule() -> None:
 
 def engine(age: Callable[[str], AgeInfo | None] | None = None, tier3: bool = True,
            blacklist: Blacklist | None = None) -> Engine:
-    cfg = dict(DEFAULTS, tier3_enabled=tier3)
+    cfg = dict(DEFAULTS, tier3_enabled=tier3, ml_enabled=False)  # luật Tầng 1-3; Tầng 2.5 (ML) kiểm ở test_ml
     return Engine(cfg, RULES, blacklist=blacklist, age_lookup=age or (lambda h: None))
 
 
@@ -71,6 +71,13 @@ class WrapperBlacklistTests(unittest.TestCase):
     def test_double_wrapped_phishing_is_still_blocked(self) -> None:
         url = "https://href.li/?https://l.instagram.com/?u=https%3A%2F%2Fevil-phish.top%2Fotp"
         self.assertEqual(engine(blacklist=SetBlacklist(self.BL)).inspect(url).level, "BLOCKED")
+
+    def test_embedded_blacklist_hit_shows_the_blocked_url(self) -> None:
+        """URL nhúng bị chặn: tên miền và đường dẫn hiển thị cùng một URL; link mở vẫn là link gốc."""
+        url = "https://docs.google.com/viewer?url=https%3A%2F%2Fevil-phish.top%2Fotp"
+        result = engine(blacklist=SetBlacklist(self.BL)).inspect(url)
+        self.assertEqual((result.level, result.host, result.final_url), ("BLOCKED", "evil-phish.top", "https://evil-phish.top/otp"))
+        self.assertEqual(result.open_url, url)
 
     def test_blacklisted_wrapper_that_cannot_unwrap_is_still_blocked(self) -> None:
         result = engine(blacklist=SetBlacklist(self.BL)).inspect("https://l.instagram.com/?u=khong-phai-url")

@@ -76,9 +76,12 @@ object BlacklistEntry {
         if (!text.contains("://")) text = "http://$text"
         val url = Url.parse(text) ?: return null
         if (!url.isIp && !url.host.contains('.')) return null
-        val path = url.path.trimEnd('/').lowercase()
-        return url.host to path.ifEmpty { null }
+        // Đoạn rỗng (`/a//b`, `/a/`) bỏ như lúc tra (tách theo đoạn khác rỗng), kẻo mục không bao giờ khớp.
+        val segments = url.path.lowercase().split('/').filter { it.isNotEmpty() }
+        return url.host to (if (segments.isEmpty()) null else "/" + segments.joinToString("/"))
     }
+
+    private const val PROTECTED_MIN_SEGMENTS = 2
 
     fun key(host: String, path: String?): String = if (path == null) host else host + path
 
@@ -89,7 +92,9 @@ object BlacklistEntry {
     fun acceptedKey(line: String, rules: Rules, protectedDomains: List<String>): String? {
         val (host, path) = keys(line) ?: return null
         if (!Url.isIpHost(host) && rules.psl.lookup(host).registrable == null) return null
-        if (protectedDomains.any { LinkInspector.inDomain(host, it) }) return null
+        // Tên miền được bảo vệ: chỉ giữ mục trỏ đúng một trang (đường dẫn >= 2 đoạn); khớp tier1.py / tier1.js.
+        val specificPage = path != null && path.count { it == '/' } >= PROTECTED_MIN_SEGMENTS
+        if (!specificPage && protectedDomains.any { LinkInspector.inDomain(host, it) }) return null
         return key(host, path)
     }
 }

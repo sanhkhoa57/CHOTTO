@@ -164,13 +164,13 @@ export class Engine {
   /**
    * Tra Tầng 1 cho mọi URL.
    * @param {ParsedURL[]} urls
-   * @returns {Promise<string | null>} Host khớp đầu tiên.
+   * @returns {Promise<ParsedURL | null>} URL khớp đầu tiên (có thể là URL nhúng, không phải đích cuối).
    * @throws {Error} Danh sách đen không dùng được.
    */
   async tier1(urls) {
     if (this.openBlacklist === null) return null;
     const blacklist = await this.openBlacklist();
-    for (const item of urls) if ((await blacklist.lookup(item.host, item.path)) !== null) return item.host;
+    for (const item of urls) if ((await blacklist.lookup(item.host, item.path)) !== null) return item;
     return null;
   }
 
@@ -201,20 +201,22 @@ export class Engine {
     // đen hay liệt kê (l.instagram.com, href.li...) vì bị lợi dụng chuyển hướng: tra chúng sẽ chặn nhầm link sạch.
     const toCheck = [final];
     for (const item of unwrapped.chain) toCheck.push(...tier2.embeddedUrls(item));
-    /** @type {string | null} */
-    let hitHost = null;
+    /** @type {ParsedURL | null} */
+    let hit = null;
     try {
-      hitHost = await this.tier1(toCheck);
+      hit = await this.tier1(toCheck);
     } catch (error) {
       console.error("CHOTTO: Tầng 1 không dùng được, tiếp tục với Tầng 2", error);
       degraded.push("tier1");
     }
-    if (hitHost !== null) {
+    if (hit !== null) {
+      // Hiển thị/chép đúng URL bị chặn (có thể nhúng trong link khác), khớp engine.py.
+      const hitHost = hit.host;
       const reason = "Tên miền nằm trong danh sách lừa đảo đã được cộng đồng báo cáo";
       return {
         result: {
           url,
-          finalUrl: final.href,
+          finalUrl: hit.href,
           host: hitHost,
           score: 100,
           level: Level.BLOCKED,

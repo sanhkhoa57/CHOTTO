@@ -41,6 +41,9 @@ TIPS: Final[dict[str, str]] = {
     "free_hosting": "Trang được dựng trên nền tảng miễn phí, ngân hàng và cơ quan nhà nước không dùng loại địa chỉ này.",
     "age": "Tên miền vừa được đăng ký gần đây; trang lừa đảo thường chỉ sống vài ngày.",
     "unparseable": "Liên kết có định dạng bất thường. Hãy hỏi lại người gửi trước khi mở.",
+    "ml": "Link có nhiều đặc điểm giống các link lừa đảo đã biết. Đừng nhập mật khẩu hay OTP; hãy tự mở ứng dụng chính thức.",
+    "platform_abuse": "Ai cũng có thể dựng trang trên Google Sites hay biểu mẫu miễn phí. Ngân hàng và dịch vụ thật "
+                      "không bao giờ dùng loại trang này để xác minh tài khoản.",
 }
 _IMPERSONATION: Final[frozenset[str]] = frozenset({"combosquat", "homoglyph", "typosquat"})
 _REDIRECTS: Final[frozenset[str]] = frozenset({"redirect_via_trusted", "nested_redirect"})
@@ -94,6 +97,9 @@ TIPS_EN: Final[dict[str, str]] = {
     "free_hosting": "The page is built on a free platform; banks and government agencies never use addresses like this.",
     "age": "The domain was registered very recently; scam pages usually live only a few days.",
     "unparseable": "The link has an unusual format. Ask the sender before opening it.",
+    "ml": "This link shares many traits with known scam links. Don't enter passwords or OTP codes; open the official app yourself.",
+    "platform_abuse": "Anyone can build a page on Google Sites or a free form. Real banks and services never use pages "
+                      "like this to verify your account.",
 }
 _COMBOS_EN_TEXT: Final[tuple[str, ...]] = (
     "A fake {brand} page on a domain registered a few days ago: almost certainly a scam. Never sign in or enter an OTP code.",

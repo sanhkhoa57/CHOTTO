@@ -101,6 +101,10 @@ _REASONS_EN: Final[dict[str, Callable[[Mapping[str, Any], str], str]]] = {
     "raw_ip": _fill("Uses an IP address instead of a domain name", ""),
     "redirect_via_trusted": _fill("Goes through {0} to redirect to {1}", r"Đi qua (\S+) để chuyển hướng sang (\S+)"),
     "age": _fill("Domain registered only {0} day(s) ago", r"(\d+) ngày", "Domain registered very recently"),
+    "ml": _fill("Chotto's offline AI model rates this link as resembling a scam ({0}%)", r"\((\d+)%\)",
+                "Chotto's offline AI model rates this link as resembling a scam"),
+    "platform_abuse": _fill("A self-made page on {0} poses as a brand or uses scam keywords", r"trên (\S+)",
+                            "A self-made page on a trusted platform poses as a brand or uses scam keywords"),
 }
 
 

@@ -106,7 +106,18 @@ Giao tiếp với người dùng bằng **tiếng Việt**. Đọc `README.md` �
 - **Mica/Acrylic (nền mờ Windows 11):** thử 4 cách với pywebview + WinForms đều không ra hiệu ứng (WinForms tô nền đè lên). Người dùng đồng ý bỏ qua.
 - Thư mục `design/` (bản demo nháp + mã hiệu ứng chép từ skill taste) và `.taste-skill/` đã vào `.gitignore`; **đừng commit** `design/assets` vì chưa rõ giấy phép.
 
-## Lệnh hay dùng (Windows, venv `.venv`, Python 3.15 qua uv)
+## Lệnh hay dùng (Windows, venv `.venv`, Python 3.14 qua uv)
+Từ 2026-12-03 dự án dùng Python 3.14 (để cài được `onnxruntime` cho AI chấm URL); các ghi chú nhắc 3.15 ở trên đã cũ, Mac chưa thử lại trên 3.14.
+
+## Tầng 2.5: AI chấm link (2026-12-03, từ nhánh `feat/ml-url-model` của TranAdam999, chưa commit)
+- Người dùng chọn gọi là **Tầng 2.5** vì nó chạy SAU Tầng 2 (KHÔNG đánh số lại: `tier2.py`, khóa `tier3_*`, `tier_reached` giữ nguyên). Nhánh gốc gọi là "bước 2" (`_step2`), nay là `Engine._tier25`.
+- Tầng 2.5 CHỈ CỘNG điểm, không bao giờ bỏ dấu hiệu Tầng 2 (người dùng quyết 2026-12-03). Nhánh gốc có `ml_overrides_free_hosting` cho model xóa `free_hosting` → trang blogspot/github.io AI chấm sạch thành SAFE mở thẳng; ĐÃ GỠ, đừng đưa lại.
+- `chotto/ml` + model `chotto/data/ml` (v6, ~14,8 MB), `Engine._tier25` chấm SAU Tầng 2 (cần URL đích Tầng 2 đã chọn) rồi cộng điểm chung. Chi tiết: `docs/ML-MODEL.md`.
+- Tầng 3 được tra khi điểm Tầng 2 HOẶC tổng điểm nằm trong `tier3_low..tier3_high` (điểm AI không được làm mất lượt tra tuổi tên miền).
+- Màn cảnh báo HTML lỗi bất kỳ (không chỉ `WebUIError`) → lùi về Tk; `view_of` chịu được `rules.json` hỏng.
+- Agent nạp sẵn model trên luồng nền lúc khởi động (`service/app._warm_ml_model`; nạp lười mất ~1,1 giây ở link đầu), mỗi link sau ~10 ms.
+- Khóa `ml_enabled` (công tắc "Tầng 2.5 · AI chấm link" trong Cài đặt + Tk; tắt khi giám hộ cần PIN). Thiếu onnxruntime/model = âm thầm bỏ qua.
+- Chỉ desktop. Extension/Android chỉ có câu chữ. Chưa làm: kiểm bộ cài/MSIX có model + onnxruntime, Mac, THIRD_PARTY_NOTICES, giấy phép dữ liệu train.
 ```
 .venv\Scripts\python.exe -m unittest discover -s tests      # 450 bài (2026-12-02), phải qua hết
 .venv\Scripts\mypy.exe --strict main.py chotto              # phải sạch
@@ -135,6 +146,9 @@ Giao tiếp với người dùng bằng **tiếng Việt**. Đọc `README.md` �
 - **Lọc câu hỏi mascot hai lớp (2026-11-24):** lớp 1 từ khóa/blacklist (ba bản, `test_speech.py` so khớp; blacklist khớp theo từ nguyên vẹn với mục ASCII ngắn); lớp 2 AI đọc ý định, thấy lách luật thì chỉ trả `#OFF` (tiết kiệm token) và server thay bằng câu từ chối có sẵn (`refused:true`). Câu hỏi bọc trong `<hoi>…</hoi>` để model coi là dữ liệu.
 - Bong bóng thoại kiểu comic/manga (viền 4 px, đường sáng ngoài viền, hai dải screentone, bóng chấm bi, đuôi cong); `speech._shape`/`render_bubble` và `shape()/draw()` trong `index.html` phải khớp.
 - Cài đặt nhân vật: chỉ còn 2 chế độ khởi động (Khi đăng nhập / Khi mở Zalo). Hàng nút `.seg` xuống dòng thì giãn trọn hàng; chú thích `.tip` tự dịch trái (`--tip-dx`, `fitTip` trong `app.js`) khi gần mép phải.
+- Tầng 1 lọc mục đụng tên miền tin cậy/thương hiệu (`_is_protected`), NHƯNG giữ mục có đường dẫn ≥2 đoạn (`sites.google.com/view/<trang>`; tra theo tiền tố nên 1 đoạn như `facebook.com/login` vẫn bỏ). Khóa mục bỏ đoạn rỗng (`/a//b` = `/a/b`). Quy tắc này có ở BA bản: `tier1.py`, extension `engine/tier1.js`, Android `Blacklist.kt` (2026-12-03).
+- Cập nhật danh sách đen: `last_success` chỉ ghi sau khi `rebuild` xong; tệp `blacklist_rebuild.pending` (ghi TRƯỚC khi lưu ETag mới) buộc dựng lại dù nguồn trả 304. Extension so `storedAt` của nguồn với `builtAt` của danh sách. Danh sách co rút bị từ chối = chưa thành công (thử lại sau 1 giờ).
+- Tầng 1 trúng URL NHÚNG: `final_url` = URL bị chặn (hiển thị/chép), `open_url` vẫn là link gốc (cả 3 bản).
 - Tầng 1: `blacklist.db` dựng lại hoàn toàn mỗi lần cập nhật (không cộng dồn, ~439k mục, ~16 MB, `.fp` ~3,5 MB); mục tự thêm vào DB sẽ mất. Từng bàn danh sách riêng `my_blacklist.txt` nhưng người dùng chưa làm.
 - CHƯA làm: triển khai lại Vercel (trang tải + `api/mascot-chat.js` mới) khi đẩy lên.
 - Ảnh gốc nhân vật có lỗ trong suốt li ti giữa mặt/tóc (viền tối lấp vào thành "chấm đen"): `python tools/fix_mascot_holes.py` vá tại chỗ `assets/pose_*.png` (chạy lại sau `tools/extract_mascot.py`, rồi `tools/make_web_mascot.py`). Ảnh web dựng gấp 3 chiều cao hiển thị (`TARGET_SCALE`) cho nét trên màn hình DPI cao.

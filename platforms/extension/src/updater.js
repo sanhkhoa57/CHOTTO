@@ -130,6 +130,7 @@ export async function updateFromSources({ rules, store, seed, fetchImpl = fetch,
   let changed = 0;
   let unchanged = 0;
   let lost = 0;
+  let newestStored = 0;   // bản sao nguồn mới nhất được dùng lại (304): mới hơn danh sách đang dùng = lần dựng trước hỏng
   for (const source of sources) {
     const name = String(source.name ?? "?");
     const url = String(source.url ?? "");
@@ -142,6 +143,7 @@ export async function updateFromSources({ rules, store, seed, fetchImpl = fetch,
       if (fetched.body === null) {
         if (!previous) throw new Error("máy chủ báo không đổi nhưng mất bản sao cục bộ");
         collected.push(...previous.entries);
+        newestStored = Math.max(newestStored, Number(previous.storedAt) || 0);
         unchanged += 1;
         log.push(`[OK] ${name}: không đổi (${previous.entries.length} mục)`);
         continue;
@@ -163,13 +165,15 @@ export async function updateFromSources({ rules, store, seed, fetchImpl = fetch,
     }
   }
   const succeeded = changed + unchanged > 0;
-  if (!changed) {
+  const existing = await store.getBlacklist();
+  // Nguồn trả 304 nhưng bản sao của nó lưu SAU lần dựng cuối: lần dựng đó hỏng, phải dựng lại (khớp tier1.py).
+  const stale = Boolean(existing) && newestStored > Number(existing?.builtAt ?? 0);
+  if (!changed && !stale) {
     log.push("Không có dữ liệu mới, giữ nguyên danh sách hiện tại.");
     return { count: 0, replaced: false, succeeded, log };
   }
   const { keys, skipped } = keysFromLines([...collected, ...seed], protectedDomains(rules));
   if (skipped) log.push(`Đã loại ${skipped} mục trùng tên miền tin cậy/hậu tố công cộng.`);
-  const existing = await store.getBlacklist();
   const existingCount = existing?.count ?? 0;
   let fingerprints = await Fingerprints.fromKeys(keys);
   if (lost && existing) {
@@ -177,7 +181,7 @@ export async function updateFromSources({ rules, store, seed, fetchImpl = fetch,
     fingerprints = new Fingerprints(unionSorted(fingerprints.values, Fingerprints.fromBuffer(existing.fingerprints).values));
   } else if (existingCount >= SHRINK_GUARD_MIN_EXISTING && keys.size < SHRINK_GUARD_RATIO * existingCount) {
     log.push(`Danh sách mới (${keys.size} mục) nhỏ bất thường so với hiện tại (${existingCount}), giữ nguyên danh sách cũ.`);
-    return { count: 0, replaced: false, succeeded, log };
+    return { count: 0, replaced: false, succeeded: false, log };
   }
   await store.putBlacklist({ fingerprints: fingerprints.toBuffer(), count: fingerprints.size, builtAt: now(), origin: "update" });
   log.push(`Đã cập nhật danh sách đen: ${fingerprints.size} mục.`);

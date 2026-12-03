@@ -76,23 +76,54 @@
    * @param {string} url
    */
   async function fallbackFriction(url) {
-    /** @type {any} */ (globalThis).ChottoFriction.show({
-      view: {
-        level: "WARN",
-        title: "Khoan đã! CHOTTO chưa kiểm tra được liên kết này",
-        domainLine: `Trang sẽ mở: ${new URL(url).hostname}`,
-        url,
-        score: 0,
-        tierText: "Không kết nối được bộ kiểm tra (hãy tải lại trang Zalo)",
-        reasons: ["Tiện ích vừa được cập nhật hoặc tạm dừng, chưa thẩm định được liên kết."],
-        advice: "",
+    let host = url;
+    let rest = "";
+    try {
+      const parsed = new URL(url);
+      host = parsed.hostname;
+      rest = parsed.pathname === "/" ? "" : parsed.pathname;
+    } catch {
+      // giữ nguyên chuỗi gốc để hiển thị
+    }
+    const reason = "Tiện ích vừa được cập nhật hoặc tạm dừng, chưa thẩm định được liên kết.";
+    // Đủ các trường của ShieldView (shield.js đọc labels/domain/actions/details): thiếu một trường là hộp thoại lỗi
+    // trước khi hiện, cú bấm gốc đã bị chặn nên người dùng không thấy gì.
+    const view = {
+      level: "WARN",
+      levelLabel: "Chưa kiểm tra được",
+      headline: "Khoan đã! CHOTTO chưa kiểm tra được liên kết này",
+      reasonShort: "Không kết nối được bộ kiểm tra (hãy tải lại trang Zalo).",
+      domain: { userinfo: "", prefix: "", decoyPrefix: false, registered: host, rest, hit: "", punycode: "",
+        isIp: false, brand: "", official: "" },
+      officialLine: "",
+      details: [{ icon: "warn", text: reason }],
+      checking: false,
+      actions: {
+        back: "Quay lại an toàn", proceed: "Vẫn mở link", copy: "Sao chép địa chỉ", report: "Báo cho người gửi",
+        copied: "Đã sao chép địa chỉ", reported: "Đã chép lời nhắn, hãy dán vào Zalo", hint: "Nhấn Esc để quay lại",
+        copyText: url, reportText: "",
       },
-      lockMs: 5000,
-      decide: async (/** @type {string} */ choice) => {
-        if (choice === "proceed") window.open(url, "_blank", "noopener,noreferrer");
-        return { ok: true };
+      labels: {
+        caption: "Link này thật sự dẫn tới", why: "Xem vì sao", checking: "Đang kiểm tra…",
+        proceedWait: "Vẫn mở link (mở khóa sau {n} giây)", decoy: "phần ngụy trang", ip: "dãy số, không phải tên trang",
       },
-    });
+    };
+    try {
+      /** @type {any} */ (globalThis).ChottoFriction.show({
+        view,
+        lockMs: 5000,
+        decide: async (/** @type {string} */ choice) => {
+          if (choice === "proceed") window.open(url, "_blank", "noopener,noreferrer");
+          return { ok: true };
+        },
+      });
+    } catch (error) {
+      // Hộp thoại không dựng được: vẫn hỏi người dùng (không mở thẳng, không im lặng).
+      console.error("CHOTTO: không hiện được cảnh báo dự phòng", error);
+      if (window.confirm(`CHOTTO chưa kiểm tra được liên kết này:\n${url}\n\nVẫn mở?`)) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    }
   }
 
   /**

@@ -60,6 +60,8 @@ _FP_HEADER: Final = struct.Struct(">4sBQ32s32s")   # magic, version, số mục,
 _SCHEMA_VERSION: Final[str] = "2"
 _SOURCES_DIR: Final[str] = "sources"
 _UPDATE_STATE: Final[str] = "blacklist_update.json"
+# Có mặt = bản sao nguồn (và ETag) mới hơn danh sách đang dùng: lần sau phải dựng lại kể cả khi mọi nguồn trả 304.
+_REBUILD_PENDING: Final[str] = "blacklist_rebuild.pending"
 _USER_AGENT: Final[str] = f"CHOTTO/{__version__}"
 _LOCK_TIMEOUT_S: Final[float] = 30.0
 _REPLACE_RETRIES: Final[int] = 20
@@ -175,8 +177,9 @@ def entry_keys(entry: object) -> tuple[str, str | None] | None:
     host = parsed.host
     if not is_ip(host) and "." not in host:
         return None
-    path = parsed.path.rstrip("/").lower()
-    return host, (path or None)
+    # Đoạn rỗng (``/a//b``, ``/a/``) bỏ như lúc tra (``lookup`` tách theo đoạn khác rỗng), kẻo mục không bao giờ khớp.
+    segments = [s for s in parsed.path.lower().split("/") if s]
+    return host, ("/" + "/".join(segments) if segments else None)
 
 
 def _entry_to_key(host: str, path: str | None) -> str:
@@ -184,8 +187,19 @@ def _entry_to_key(host: str, path: str | None) -> str:
     return host if path is None else host + path
 
 
-def _is_protected(host: str, protected: Iterable[str]) -> bool:
-    """``True`` nếu ``host`` thuộc một tên miền được bảo vệ (tên miền tin cậy/chính thức)."""
+# Mục có đường dẫn trên tên miền được bảo vệ chỉ được giữ khi có ít nhất chừng này đoạn: tra cứu khớp theo TIỀN TỐ,
+# nên ``facebook.com/login`` sẽ chặn oan trang thật, còn ``sites.google.com/view/<tên-trang>`` chỉ trúng một trang.
+_PROTECTED_MIN_SEGMENTS: Final[int] = 2
+
+
+def _is_protected(host: str, protected: Iterable[str], path: str | None = None) -> bool:
+    """``True`` nếu mục ``host``/``path`` phải bỏ vì đụng tên miền được bảo vệ (tin cậy/chính thức).
+
+    Mục chặn cả tên miền (hoặc đường dẫn quá ngắn) thì bỏ; mục trỏ đúng một trang tự dựng trên nền tảng uy tín
+    (ví dụ ``sites.google.com/view/trang-lua-dao``) thì giữ.
+    """
+    if path is not None and len([s for s in path.split("/") if s]) >= _PROTECTED_MIN_SEGMENTS:
+        return False
     return any(in_domain(host, domain) for domain in protected)
 
 
@@ -460,7 +474,7 @@ class Blacklist:
             if not is_ip(host) and psl.lookup(host).registrable is None:
                 skipped += 1           # mục là hậu tố công cộng (com.vn, web.app...): sẽ chặn cả nghìn trang
                 continue
-            if protected_set and _is_protected(host, protected_set):
+            if protected_set and _is_protected(host, protected_set, path):
                 skipped += 1
                 continue
             keys.add(_entry_to_key(host, path))
@@ -710,6 +724,7 @@ def update_from_sources(rules: dict[str, Any], timeout: float = 30.0, log: LogFn
     sources = [s for s in rules.get("blacklist_sources", []) if isinstance(s, dict)]
     max_bytes = int(rules.get("blacklist_max_bytes", _DEFAULT_MAX_BYTES))
     cache = _SourceCache(data_dir() / _SOURCES_DIR)
+    pending = data_dir() / _REBUILD_PENDING
     collected: list[str] = []
     changed = 0
     unchanged = 0
@@ -741,12 +756,16 @@ def update_from_sources(rules: dict[str, Any], timeout: float = 30.0, log: LogFn
             else:
                 lost += 1
             continue
+        try:
+            atomic_write_text(pending, "1")     # TRƯỚC khi lưu ETag mới: dựng lại hỏng thì lần sau không bị 304 lừa
+        except OSError:
+            _LOG.warning("Không ghi được %s", pending, exc_info=True)
         cache.store(url, entries, fetched.etag, fetched.last_modified)
         collected.extend(entries)
         changed += 1
         log(f"  [OK] {name}: {len(entries)} mục")
-    _record_update(changed + unchanged > 0)
-    if not changed:
+    if not changed and not pending.exists():
+        _record_update(unchanged > 0)       # mọi nguồn báo không đổi: danh sách hiện tại vẫn mới nhất
         log("Không có dữ liệu mới, giữ nguyên danh sách hiện tại.")
         return 0
 
@@ -761,6 +780,15 @@ def update_from_sources(rules: dict[str, Any], timeout: float = 30.0, log: LogFn
     ):
         log(f"Danh sách mới ({len(set(collected))} mục) nhỏ bất thường so với hiện tại ({len(existing)}), "
             "giữ nguyên danh sách cũ.")
+        _record_update(False)
         return 0
     collected.extend(blacklist.read_seed())
-    return blacklist.rebuild(collected, protected=_protected_domains(rules))
+    try:
+        count = blacklist.rebuild(collected, protected=_protected_domains(rules))
+    except BlacklistError:
+        _record_update(False)               # chỉ ghi "đã thử": danh sách vẫn cũ, lần sau thử lại sớm
+        raise
+    _record_update(True)                    # chỉ ghi thành công khi danh sách mới đã thay xong
+    with contextlib.suppress(OSError):
+        pending.unlink(missing_ok=True)
+    return count

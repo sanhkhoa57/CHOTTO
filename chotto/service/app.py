@@ -248,7 +248,10 @@ def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None,
         from ..shield import shield_view
 
         if not rules:
-            rules.update(load_rules())
+            try:
+                rules.update(load_rules())
+            except Exception:  # noqa: BLE001 - rules.json hỏng: vẫn dựng được cảnh báo (chỉ thiếu tên miền chính thức)
+                _LOG.exception("Không đọc được bộ luật khi dựng màn hình cảnh báo")
         # Điểm rủi ro chỉ hiện ở Desktop (to, nhìn là hiểu); view dùng chung với tiện ích không có khóa này.
         view = {**shield_view(result, checking, rules, cfg["ui_language"]), "score": max(0, min(100, int(result.score)))}
         info = guard_of(result.level, cfg["ui_language"])
@@ -264,6 +267,8 @@ def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None,
                 return web.present(view_of, result, seconds_for, pending, _pump(root), on_pin=offer)
             except WebUIError:
                 _LOG.warning("Giao diện HTML không dùng được, chuyển sang Tk", exc_info=True)
+            except Exception:  # noqa: BLE001 - lỗi bất ngờ khi dựng cảnh báo HTML: vẫn phải hiện cảnh báo Tk, không mở thẳng
+                _LOG.exception("Giao diện HTML lỗi ngoài dự kiến, chuyển sang Tk")
         if root is None:
             raise RuntimeError("Không có giao diện Tk")
         return ui.show_friction(root, result, seconds_for, pending, guard_of=guard_of, on_pin=offer)
@@ -484,6 +489,23 @@ class _HandlerCache:
         return self.get().cfg
 
 
+def _warm_ml_model() -> None:
+    """Nạp sẵn model Tầng 2.5 trên luồng nền (~1 giây), để link đầu tiên sau khi bật máy không phải chờ.
+
+    Model có khóa riêng: link đến giữa lúc đang nạp chỉ chờ phần còn lại, không nạp hai lần. Lỗi nào cũng bỏ qua.
+    """
+    def work() -> None:
+        try:
+            if load_config()["ml_enabled"]:
+                from ..ml import url_model  # noqa: PLC0415 - chỉ cần khi bật Tầng 2.5
+
+                url_model.default_model().available
+        except Exception:  # noqa: BLE001 - nạp sẵn chỉ để nhanh hơn, không được làm hỏng agent
+            _LOG.debug("Nạp sẵn model Tầng 2.5 lỗi (bỏ qua)", exc_info=True)
+
+    threading.Thread(target=work, name="chotto-ml-warmup", daemon=True).start()
+
+
 def _start_mascot(open_app: Callable[[], None], web: WebUI | None,
                   open_link: Callable[[str], None] | None = None, main_root: Any = None) -> MascotRunner | None:
     """Nhân vật taskbar (tự ẩn/hiện theo ``mascot_enabled``) trên luồng Tk riêng; lỗi bất kỳ chỉ ghi log, agent chạy tiếp.
@@ -564,6 +586,7 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     web = make_webui()
     if web is not None:
         web.start()                    # giữ sẵn: màn hình đệm sau hiện trong khoảng 0,2 giây
+    _warm_ml_model()
     state: dict[str, Any] = {"busy": False, "handled": False, "settings": None}
     overflow: list[agent_mod.LinkRequest] = []     # macOS: link Apple Event đến khi agent đang tắt (drain xử lý trước khi tắt)
     open_flag = threading.Event()                  # nhân vật (luồng Tk riêng) xin mở ứng dụng: luồng chính tự xử lý ở drain

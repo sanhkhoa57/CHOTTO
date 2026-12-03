@@ -220,8 +220,12 @@ def parse_feed(text: str) -> dict[str, str]:
 # ---------------------------------------------------------------------------------------------
 
 def make_engine(rules: dict[str, Any]) -> Engine:
-    """Engine với Tầng 1 và Tầng 3 tắt: chỉ còn Tầng 2 (không mạng, không blacklist)."""
-    cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=False)
+    """Engine với Tầng 1 và Tầng 3 tắt: chỉ còn Tầng 2 (không mạng, không blacklist).
+
+    Tầng 2.5 (model ML) tắt tường minh: số đo khoảng trống zero-day là của luật Tầng 2, không được đổi
+    theo việc máy có cài model hay không.
+    """
+    cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=False, ml_enabled=False)
     return Engine(cfg, rules, blacklist=NoBlacklist(), age_lookup=lambda host: None)
 
 

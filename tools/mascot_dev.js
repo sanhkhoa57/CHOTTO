@@ -11,7 +11,7 @@ const handler = require(path.join(ROOT, 'api', 'mascot-chat.js'));
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.mp4': 'video/mp4',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.json': 'application/json', '.zip': 'application/zip' };
-const PUBLIC = /^\/(index\.html|favicon\.png|icon\.png|chotto\/web\/fonts\/[\w.-]+|chotto\/mascot\/assets\/pose_\d\.png)$/;   // chỉ phục vụ file trang cần, như vercel.json
+const PUBLIC = /^\/(index\.html|favicon\.png|icon\.png|chotto\/web\/fonts\/[\w.-]+|chotto\/mascot\/assets\/web\/pose_\d\.png|sakura\/[\w-]+\.js|sakura\/fonts\/[\w.-]+|chotto_anime_promo_voiced\.mp4)$/;   // chỉ phục vụ file trang cần, như vercel.json
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');

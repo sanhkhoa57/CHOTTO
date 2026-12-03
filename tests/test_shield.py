@@ -26,7 +26,8 @@ VIETNAMESE_ONLY = "[ạảấầẩẫậắằẳẵặẹẻẽếềểễệ
 
 
 def inspect(url: str) -> Result:
-    return Engine(dict(DEFAULTS), RULES, age_lookup=lambda h: None).inspect(url)
+    # Câu chữ của màn hình chặn được kiểm trên phần luật; Tầng 2.5 (AI) có test riêng trong test_ml.py.
+    return Engine(dict(DEFAULTS, ml_enabled=False), RULES, age_lookup=lambda h: None).inspect(url)
 
 
 def view(url: str, lang: str = "vi", checking: bool = False) -> dict:

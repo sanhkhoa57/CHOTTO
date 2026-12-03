@@ -1,7 +1,8 @@
-"""Pipeline thẩm định 3 tầng.
+"""Pipeline thẩm định: Tầng 1, Tầng 2, Tầng 2.5 (AI), Tầng 3.
 
 Thứ tự: phân tích URL như trình duyệt → bóc link bọc → Tầng 1 (mọi mắt xích và URL nhúng) →
-Tầng 2 → Tầng 3 (chỉ vùng nghi vấn) → mức rủi ro, tối đa 4 lý do, lời khuyên cục bộ.
+Tầng 2 → Tầng 2.5 (AI: model ML offline, chấm trên đích Tầng 2 đã chọn, chỉ cộng điểm) → Tầng 3 (chỉ vùng nghi vấn) → mức rủi ro, tối đa 4 lý do,
+lời khuyên cục bộ.
 
 URL không phân tích được không bao giờ được coi là an toàn: kết quả là WARN kèm lý do
 "không phân tích được" (fail-safe có friction).
@@ -19,12 +20,16 @@ from typing import Any, Final
 from . import advisor, tier2, tier3
 from .config import Config, load_config, load_rules, validate_config
 from .core.url import ParsedURL, URLParseError, parse_url
+from .ml import url_features, url_model
 from .tier1 import Blacklist, BlacklistError
 from .util import is_private_suffix_host, registered_domain, sanitize_for_display
 
 __all__ = ["Engine", "Level", "Result", "Tier3Job", "age_adjustment", "analysis_failed_result", "safe_open_url"]
 
 _LOG = logging.getLogger(__name__)
+
+# Nền tảng tin cậy mà phần sau tên miền là TÊN trang do người dựng tự đặt (model đọc được), khác với mã định danh.
+_NAMED_TENANT_PLATFORMS: Final[frozenset[str]] = frozenset({"sites.google.com"})
 _MAX_REASONS: Final[int] = 4
 _UNSAFE_URL_CHARS: Final[dict[int, str]] = {ord(c): f"%{ord(c):02X}" for c in ' "<>`{}|\\^'}
 
@@ -189,6 +194,7 @@ class Engine:
         rules: dict[str, Any] | None = None,
         blacklist: Blacklist | None = None,
         age_lookup: AgeLookup | None = None,
+        model: url_model.UrlModel | None = None,
     ) -> None:
         """Khởi tạo engine.
 
@@ -197,6 +203,7 @@ class Engine:
             rules: Bộ luật; ``None`` để đọc ``rules.json`` đóng gói kèm.
             blacklist: Danh sách đen; ``None`` để mở lười ở lần dùng đầu.
             age_lookup: Hàm tra tuổi tên miền (thay được khi kiểm thử).
+            model: Model ML của Tầng 2.5; ``None`` để dùng model đóng gói kèm (nạp lười, dùng chung cả tiến trình).
 
         Raises:
             RulesError: ``rules.json`` hỏng.
@@ -205,6 +212,7 @@ class Engine:
         self.rules: dict[str, Any] = rules if rules is not None else load_rules()
         self._blacklist = blacklist
         self.age_lookup: AgeLookup = age_lookup or self._default_age_lookup
+        self._url_model = model
 
     def _default_age_lookup(self, host: str) -> tier3.AgeInfo | None:
         """Tra tuổi tên miền với timeout/TTL theo cấu hình."""
@@ -220,8 +228,8 @@ class Engine:
             self._blacklist = Blacklist()
         return self._blacklist
 
-    def _tier1(self, urls: list[ParsedURL]) -> str | None:
-        """Tra danh sách đen cho mọi URL; trả về host khớp đầu tiên.
+    def _tier1(self, urls: list[ParsedURL]) -> ParsedURL | None:
+        """Tra danh sách đen cho mọi URL; trả về URL khớp đầu tiên (có thể là URL nhúng, không phải đích cuối).
 
         Raises:
             BlacklistError: Danh sách đen không dùng được.
@@ -229,7 +237,7 @@ class Engine:
         blacklist = self._get_blacklist()
         for item in urls:
             if blacklist.lookup(item.host, item.path) is not None:
-                return item.host
+                return item
         return None
 
     def release(self) -> None:
@@ -286,16 +294,18 @@ class Engine:
         for item in unwrapped.chain:
             to_check.extend(tier2.embedded_urls(item))
         try:
-            hit_host = self._tier1(to_check)
+            hit = self._tier1(to_check)
         except BlacklistError:
             _LOG.exception("Tầng 1 không dùng được, tiếp tục với Tầng 2")
             degraded.append("tier1")
-            hit_host = None
-        if hit_host is not None:
+            hit = None
+        if hit is not None:
+            # Hiển thị/chép đúng URL bị chặn (có thể nhúng trong link khác): tên miền và đường dẫn cùng một URL.
+            hit_host = hit.host
             reason = "Tên miền nằm trong danh sách lừa đảo đã được cộng đồng báo cáo"
             return Result(
                 url=url,
-                final_url=final.href,
+                final_url=hit.href,
                 host=hit_host,
                 score=100,
                 level=Level.BLOCKED.value,
@@ -309,14 +319,17 @@ class Engine:
                 degraded=degraded,
             ), None
 
-        # --- Tầng 2 ---
+        # --- Tầng 2 (heuristics) ---
         t2 = tier2.analyze(original, self.rules, unwrapped)
+        # --- Tầng 2.5 (model ML, chấm trên đích mà Tầng 2 đã chọn): chỉ CỘNG điểm, không bỏ dấu hiệu nào của Tầng 2 ---
+        tier25 = self._tier25(t2)
+        score = max(0, min(100, t2.score + sum(int(s["points"]) for s in tier25)))
         job = Tier3Job(
             url=url,
             open_url=original.href,
             scored=t2.final,
-            score=t2.score,
-            signals=tuple(_signal_dict(s) for s in t2.signals),
+            score=score,
+            signals=tuple(_signal_dict(s) for s in t2.signals) + tuple(tier25),
             degraded=tuple(degraded),
             started=started,
         )
@@ -326,10 +339,69 @@ class Engine:
             and not t2.final.is_ip
             and not is_private_suffix_host(t2.final.host)
             and not any(s.code == "shortener" for s in t2.signals)
-            and float(thresholds["tier3_low"]) <= t2.score <= float(thresholds["tier3_high"])
+            # Theo điểm Tầng 2 HOẶC tổng điểm: điểm AI đẩy tổng vượt trần không được làm mất lượt tra tuổi tên miền
+            # (tên miền mới đăng ký +50 có thể đưa link lên HIGH; bỏ lượt tra thì bật AI lại ra mức NHẸ hơn tắt AI).
+            and any(float(thresholds["tier3_low"]) <= s <= float(thresholds["tier3_high"]) for s in (t2.score, score))
         )
         preliminary = self._finalize(job, tier=2, extra=None, age_days=None, degraded=list(degraded))
         return preliminary, (job if eligible else None)
+
+    def _tier25(self, t2: tier2.Tier2Result) -> list[dict[str, Any]]:
+        """Tầng 2.5: điểm model ML và luật trang tự dựng trên nền tảng uy tín. Không bao giờ ném lỗi.
+
+        Tên miền tin cậy/phổ biến chỉ được chấm khi URL là trang tự dựng trên nền tảng (``sites.google.com/view/...``,
+        ``*.blogspot.com``): phần đó do người lạ đặt tên, Tầng 2 không chấm, và đó chính là chỗ model được train để bắt.
+        Link mã định danh trên nền tảng tin cậy (``zalo.me/g/<mã>``, ``t.me/...``, form/drive) và link rút gọn thì
+        KHÔNG chấm: chuỗi không chứa thông tin, model chỉ học được tỉ lệ nền của tập train (chấm ~1,0 cho mọi link).
+
+        Tầng 2.5 chỉ cộng điểm: không bao giờ bỏ dấu hiệu của Tầng 2 (model chấm sót không được làm mất cảnh báo cũ).
+
+        URL chỉ có host (path rỗng hoặc "/", không query) là dạng model đoán kém nhất (ít thông tin, dễ báo nhầm web
+        sạch ít nổi tiếng): ``ml_host_only_mode`` quyết định điểm ở vùng giữa (xem ``config.HOST_ONLY_MODES``).
+
+        Returns:
+            Các dấu hiệu dạng dict như Tầng 2 với mã ``ml``/``platform_abuse``; rỗng khi tắt hoặc không có model.
+        """
+        if not self.cfg["ml_enabled"]:
+            return []
+        href = t2.final.href
+        try:
+            parsed = url_features.parse(href)
+            named_tenant = parsed["platform_kind"] == "subdomain" or parsed["platform"] in _NAMED_TENANT_PLATFORMS
+            host_only = parsed["path"] in ("", "/") and not parsed["query"]
+            subdomain = parsed["host"] not in (parsed["reg"], "www." + parsed["reg"])
+            applicable = url_features.model_applicable(href)   # link mã định danh / rút gọn: không chấm
+            rule = url_features.platform_rule(href) if self.cfg["ml_platform_rule"] else None
+        except Exception:  # noqa: BLE001 - mã feature chép từ notebook, không được làm hỏng thẩm định
+            _LOG.exception("Luật nền tảng lỗi, bỏ qua")
+            named_tenant, host_only, subdomain, rule = False, False, False, None
+            applicable = True
+        signals: list[dict[str, Any]] = []
+        if rule is not None:
+            signals.append({"code": "platform_abuse", "points": int(rule[0]), "reason": rule[1], "brand": ""})
+        if (t2.trusted and not named_tenant) or any(s.code == "shortener" for s in t2.signals) or not applicable:
+            return signals
+        model = self._url_model if self._url_model is not None else url_model.default_model()
+        prob = model.score(href)
+        if prob is None:
+            return signals
+        cut = model.thresholds
+        if "fpr_0.001" in cut and prob >= cut["fpr_0.001"]:
+            points, level = self.cfg["ml_points_strong"], "rất giống"
+        elif "fpr_0.01" in cut and prob >= cut["fpr_0.01"]:
+            mode = self.cfg["ml_host_only_mode"] if host_only else "normal"
+            if mode == "strict_sub":
+                mode = "strict" if subdomain else "normal"
+            if mode == "strict":
+                return signals   # chỉ có host, model ở vùng giữa: không cộng điểm
+            points = self.cfg["ml_points_host_only_soft"] if mode == "soft" else self.cfg["ml_points_moderate"]
+            level = "có nét giống"
+        else:
+            return signals   # model thấy sạch: không cộng, dấu hiệu Tầng 2 giữ nguyên
+        if points > 0:
+            reason = f"Mô hình AI offline của CHOTTO thấy link này {level} link lừa đảo ({round(prob * 100)}%)"
+            signals.append({"code": "ml", "points": points, "reason": reason, "brand": ""})
+        return signals
 
     def complete(self, job: Tier3Job) -> Result:
         """Chạy Tầng 3 cho ``job`` và trả về kết quả cuối. Không bao giờ ném lỗi.

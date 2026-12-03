@@ -48,7 +48,8 @@ class FrictionWindowTests(unittest.TestCase):
         self.root.after(ms, close)
 
     def test_updates_in_place_when_tier3_finishes(self) -> None:
-        engine = Engine(dict(DEFAULTS), load_rules(), age_lookup=lambda h: (time.sleep(0.3), AgeInfo(2))[1])
+        engine = Engine(dict(DEFAULTS, ml_enabled=False), load_rules(),  # type: ignore[arg-type]
+                        age_lookup=lambda h: (time.sleep(0.3), AgeInfo(2))[1])
         preliminary, job = engine.inspect_fast("https://vcb-digibank.com/")
         assert job is not None
         self.assertEqual(preliminary.level, "WARN")

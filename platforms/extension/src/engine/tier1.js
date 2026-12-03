@@ -161,8 +161,9 @@ export function entryKey(entry) {
   try {
     const parsed = parseUrl(text);
     if (!isIp(parsed.host) && !parsed.host.includes(".")) return null;
-    const path = parsed.path.replace(/\/+$/, "").toLowerCase();
-    return path ? parsed.host + path : parsed.host;
+    // Đoạn rỗng (``/a//b``, ``/a/``) bỏ như lúc tra (``candidateKeys``), kẻo mục không bao giờ khớp.
+    const segments = parsed.path.toLowerCase().split("/").filter(Boolean);
+    return segments.length ? `${parsed.host}/${segments.join("/")}` : parsed.host;
   } catch (error) {
     if (!(error instanceof URLParseError)) console.warn("CHOTTO: dòng danh sách đen lỗi bất thường", error);
     return null;
@@ -270,6 +271,9 @@ export function protectedDomains(rules) {
   return domains;
 }
 
+/** Số đoạn đường dẫn tối thiểu để mục trên tên miền được bảo vệ được giữ (khớp ``_PROTECTED_MIN_SEGMENTS``). */
+const PROTECTED_MIN_SEGMENTS = 2;
+
 /**
  * Chuẩn hóa các dòng thành tập khóa, loại mục là hậu tố công cộng (``com.vn``, ``web.app``: sẽ chặn cả
  * nghìn trang) và mục trùng tên miền được bảo vệ (chống đầu độc danh sách).
@@ -286,8 +290,11 @@ export function keysFromLines(lines, protectedList) {
     const key = entryKey(line);
     if (key === null) continue;
     const host = key.split("/", 1)[0];
+    // Tên miền được bảo vệ: chỉ giữ mục trỏ đúng một trang (đường dẫn >= 2 đoạn, vd ``sites.google.com/view/<trang>``);
+    // tra theo tiền tố nên mục cả tên miền hay 1 đoạn (``facebook.com/login``) sẽ chặn oan trang thật. Khớp tier1.py.
+    const specificPage = key.split("/").length - 1 >= PROTECTED_MIN_SEGMENTS;
     if ((!isIp(host) && psl.lookup(host).registrable === null)
-        || protectedList.some((domain) => inDomain(host, domain))) {
+        || (!specificPage && protectedList.some((domain) => inDomain(host, domain)))) {
       skipped += 1;
       continue;
     }

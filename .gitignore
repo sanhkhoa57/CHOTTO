@@ -33,3 +33,19 @@ CHOTTO.spec
 .env.*
 !.env.example
 .dev.vars
+
+# Guardian mode: KHÔNG bao giờ commit khóa bí mật / secret của người giám hộ
+*.pem
+*.key
+guardian-keys/
+guardian.keys.json
+.chotto-guardian/
+CHOTTO-Guardian/
+*.guardian-secret
+
+# Model ML (bước 2): chỉ track đúng bản đang dùng (v6); bản khác sinh từ notebook Kaggle thì không commit. Xem docs/ML-MODEL.md
+chotto/data/ml/*.onnx
+chotto/data/ml/chotto_url_meta.json
+!chotto/data/ml/chotto_url_lgbm.onnx
+!chotto/data/ml/chotto_url_charcnn_int8.onnx
+!chotto/data/ml/chotto_url_meta.json

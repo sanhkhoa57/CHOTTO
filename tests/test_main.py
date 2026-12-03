@@ -54,7 +54,7 @@ class Harness:
         def factory() -> Engine:
             if self.engine_error:
                 raise RuntimeError("engine hỏng")
-            return Engine(cfg, rules, age_lookup=self.age)  # type: ignore[arg-type]
+            return Engine(dict(cfg, ml_enabled=False), rules, age_lookup=self.age)  # type: ignore[call-overload, arg-type]
         return factory
 
     def present(self, result: Result, seconds_for: Callable[[str], int],

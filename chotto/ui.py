@@ -151,6 +151,8 @@ def tier_text(result: Result) -> str:
         return "Tầng 3 – Tuổi tên miền (sau khi chấm điểm ở Tầng 2)"
     if tier == 3:
         return "Tầng 2 – Phân tích tên miền (Tầng 3 đã thử nhưng không tra được)"
+    if any(s.get("code") in ("ml", "platform_abuse") for s in result.signals):
+        return "Tầng 2 – Phân tích tên miền + Tầng 2.5 – AI chấm link"
     return "Tầng 2 – Phân tích tên miền"
 
 
@@ -353,6 +355,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
              font=(ui_font, 10)).pack(anchor="w", pady=(0, 12))
 
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
+    var_ml = tk.BooleanVar(value=bool(working["ml_enabled"]))
     var_advice = tk.BooleanVar(value=bool(working["ai_advice"]))
     var_log = tk.BooleanVar(value=bool(working["log_decisions"]))
     var_unknown = tk.BooleanVar(value=working["unknown_caller_policy"] == "inspect")
@@ -362,6 +365,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         return tk.Checkbutton(frame, text=text, variable=variable, bg=BG, fg=FG, selectcolor=PANEL,
                               activebackground=BG, activeforeground=FG, anchor="w", font=(ui_font, 10))
 
+    checkbox(tr("set.tier25", language), var_ml).pack(fill="x")
     checkbox(tr("set.tier3", language), var_tier3).pack(fill="x")
     checkbox(tr("set.advice", language), var_advice).pack(fill="x")
     checkbox(tr("set.unknown", language), var_unknown).pack(fill="x")
@@ -387,7 +391,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
             return
         var_seconds.set(seconds)
         # Chỉ gửi đúng các khóa cửa sổ này sửa: gửi cả bản chụp lúc mở là ghi đè Guardian Mode / nhân vật vừa đổi ở nơi khác.
-        edited: dict[str, Any] = {"tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
+        edited: dict[str, Any] = {"tier3_enabled": var_tier3.get(), "ml_enabled": var_ml.get(), "ai_advice": var_advice.get(),
                                   "log_decisions": var_log.get(),
                                   "unknown_caller_policy": "inspect" if var_unknown.get() else "forward",
                                   "friction_seconds": seconds}

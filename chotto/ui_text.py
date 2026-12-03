@@ -9,6 +9,7 @@ TEXT: Final[dict[str, dict[str, str]]] = {
     "en": {
         "settings.title": "CHOTTO – Settings", "settings.tagline": "Hold on! Check Zalo links before they open.",
         "set.tier3": "Look up domain age online (Tier 3). Off = fully private",
+        "set.tier25": "AI link check on this computer (Tier 2.5)",
         "set.advice": "Show local advice when the domain age can't be looked up",
         "set.unknown": "Also check links whose source can't be identified",
         "set.log": "Keep a local activity log (domain names only)",
@@ -34,6 +35,7 @@ TEXT: Final[dict[str, dict[str, str]]] = {
     "vi": {
         "settings.title": "CHOTTO – Cài đặt", "settings.tagline": "Khoan đã! Kiểm tra link Zalo trước khi mở.",
         "set.tier3": "Tra tuổi tên miền qua mạng (Tầng 3). Tắt = riêng tư 100%",
+        "set.tier25": "AI chấm link ngay trên máy (Tầng 2.5)",
         "set.advice": "Hiện lời khuyên cục bộ khi không tra được tuổi tên miền",
         "set.unknown": "Kiểm tra cả link không xác định được nguồn gọi",
         "set.log": "Ghi nhật ký cục bộ (chỉ lưu tên miền) để thống kê",

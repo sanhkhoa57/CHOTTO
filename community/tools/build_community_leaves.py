@@ -177,6 +177,8 @@ def check() -> int:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows + Python 3.14: ống dẫn mặc định cp1252, không in được tiếng Việt
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--download", action="store_true", help="tải mới thay vì dùng bản app đã tải")
     parser.add_argument("--check", action="store_true", help="chỉ kiểm nguồn đứng yên (cho workflow)")
