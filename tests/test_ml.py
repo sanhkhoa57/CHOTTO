@@ -152,9 +152,46 @@ class ScoringTest(unittest.TestCase):
         self.assertNotEqual(result.level, "SAFE")
 
     def test_moderate_and_low_scores(self) -> None:
+        url = self.URL + "tai-khoan/xac-nhan"
+        base = engine(None, ml_enabled=False).inspect(url)
+        self.assertEqual(engine(FakeModel(0.6)).inspect(url).score, base.score + DEFAULTS["ml_points_moderate"])
+        self.assertEqual(engine(FakeModel(0.1)).inspect(url).score, base.score)
+
+    def test_host_only_url_needs_strong_score_when_strict(self) -> None:
         base = engine(None, ml_enabled=False).inspect(self.URL)
-        self.assertEqual(engine(FakeModel(0.6)).inspect(self.URL).score, base.score + DEFAULTS["ml_points_moderate"])
-        self.assertEqual(engine(FakeModel(0.1)).inspect(self.URL).score, base.score)
+        self.assertEqual(engine(FakeModel(0.6), ml_host_only_mode="strict").inspect(self.URL).score, base.score)
+        self.assertEqual(engine(FakeModel(0.6), ml_host_only_mode="normal").inspect(self.URL).score,
+                         base.score + DEFAULTS["ml_points_moderate"])
+        self.assertEqual(engine(FakeModel(0.95), ml_host_only_mode="strict").inspect(self.URL).score,
+                         min(100, base.score + DEFAULTS["ml_points_strong"]))
+        with_query = self.URL + "?id=1"   # có query thì không còn là "chỉ host"
+        self.assertIn("ml", codes(engine(FakeModel(0.6), ml_host_only_mode="strict").inspect(with_query)))
+
+    def test_host_only_soft_mode_adds_small_points(self) -> None:
+        base = engine(None, ml_enabled=False).inspect(self.URL)
+        self.assertEqual(engine(FakeModel(0.6), ml_host_only_mode="soft").inspect(self.URL).score,
+                         base.score + DEFAULTS["ml_points_host_only_soft"])
+        self.assertEqual(engine(FakeModel(0.95), ml_host_only_mode="soft").inspect(self.URL).score,
+                         min(100, base.score + DEFAULTS["ml_points_strong"]))
+        path = self.URL + "tai-khoan"   # có path: chế độ chỉ-host không áp dụng
+        self.assertEqual(engine(FakeModel(0.6), ml_host_only_mode="soft").inspect(path).score,
+                         engine(None, ml_enabled=False).inspect(path).score + DEFAULTS["ml_points_moderate"])
+
+    def test_host_only_strict_sub_only_cuts_subdomains(self) -> None:
+        for url, cut in (("https://abc-shop.xyz/", False), ("https://www.abc-shop.xyz/", False),
+                         ("https://login.abc-shop.xyz/", True)):
+            base = engine(None, ml_enabled=False).inspect(url).score
+            got = engine(FakeModel(0.6), ml_host_only_mode="strict_sub").inspect(url).score
+            self.assertEqual(got, base if cut else base + DEFAULTS["ml_points_moderate"], url)
+
+    def test_messaging_id_links_are_not_scored(self) -> None:
+        for url in ("https://wa.me/84901234567", "https://discord.gg/abcxyz", "https://t.me/abc123"):
+            self.assertNotIn("ml", codes(engine(FakeModel(0.99)).inspect(url)), url)
+
+    def test_invalid_host_only_mode_falls_back_to_default(self) -> None:
+        from chotto.config import validate_config  # noqa: PLC0415
+        self.assertEqual(validate_config({"ml_host_only_mode": "lung-tung"})["ml_host_only_mode"],
+                         DEFAULTS["ml_host_only_mode"])
 
     def test_points_come_from_config(self) -> None:
         base = engine(None, ml_enabled=False).inspect(self.URL)

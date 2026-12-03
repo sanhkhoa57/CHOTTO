@@ -34,6 +34,13 @@ _LOG = logging.getLogger(__name__)
 UnknownCallerPolicy = Literal["inspect", "forward"]
 UILanguage = Literal["en", "vi"]
 UI_LANGUAGES: Final[tuple[str, ...]] = ("en", "vi")
+# URL chỉ có host (path rỗng/"/", không query) mà model chấm ở vùng giữa [ngưỡng FPR 1%, ngưỡng FPR 0,1%):
+#   "normal"     cộng ml_points_moderate như URL có path
+#   "soft"       cộng ml_points_host_only_soft (một mình không tới WARN, cộng với dấu hiệu Tầng 2 thì có thể)
+#   "strict"     không cộng
+#   "strict_sub" không cộng nếu host có subdomain khác www; tên miền gốc và www như "normal"
+HostOnlyMode = Literal["normal", "soft", "strict", "strict_sub"]
+HOST_ONLY_MODES: Final[tuple[str, ...]] = ("normal", "soft", "strict", "strict_sub")
 
 
 class Config(TypedDict):
@@ -60,6 +67,8 @@ class Config(TypedDict):
     ml_points_moderate: int
     ml_platform_rule: bool
     ml_overrides_free_hosting: bool
+    ml_host_only_mode: HostOnlyMode
+    ml_points_host_only_soft: int
 
 
 DEFAULTS: Final[Config] = {
@@ -84,12 +93,14 @@ DEFAULTS: Final[Config] = {
     "ml_points_moderate": 30,       # Điểm cộng khi model vượt ngưỡng FPR 1% (một mình chạm WARN)
     "ml_platform_rule": True,       # Luật trang tự dựng trên nền tảng uy tín (sites.google.com, forms...)
     "ml_overrides_free_hosting": True,  # Trang trên nền tảng mà model thấy sạch (< ngưỡng FPR 1%): bỏ dấu hiệu free_hosting
+    "ml_host_only_mode": "soft",    # URL chỉ có host, model ở vùng giữa (ngưỡng 1%..0,1%): xem HOST_ONLY_MODES
+    "ml_points_host_only_soft": 15,  # Chế độ "soft": điểm cộng ở vùng giữa (một mình không tới WARN)
 }
 
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
 _INT_RANGES: Final[dict[str, tuple[int, int]]] = {
     "friction_seconds": (3, 15), "log_retention_days": (1, 3650),
-    "ml_points_strong": (0, 100), "ml_points_moderate": (0, 100),
+    "ml_points_strong": (0, 100), "ml_points_moderate": (0, 100), "ml_points_host_only_soft": (0, 100),
 }
 _FLOAT_RANGES: Final[dict[str, tuple[float, float]]] = {"tier3_timeout": (0.5, 3.0), "cache_ttl_hours": (24.0, 72.0)}
 _EXTRA_FRICTION: Final[dict[str, int]] = {"WARN": 0, "HIGH": 3, "BLOCKED": 5}
@@ -208,6 +219,8 @@ def validate_config(raw: Mapping[str, Any]) -> Config:
             accepted = value if value in ("inspect", "forward") else None
         elif key == "ui_language":
             accepted = value if value in UI_LANGUAGES else None
+        elif key == "ml_host_only_mode":
+            accepted = value if value in HOST_ONLY_MODES else None
         elif isinstance(default, str):
             accepted = value if isinstance(value, str) else None
         if accepted is None:

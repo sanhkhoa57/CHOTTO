@@ -351,6 +351,9 @@ class Engine:
         hiệu ``free_hosting`` của Tầng 2 (``ml_overrides_free_hosting``): dấu hiệu đó bắn vào cả trang sạch, model
         phân biệt tốt hơn. Giữ nguyên khi luật nền tảng đã bắt (``platform_abuse``) hoặc không có model.
 
+        URL chỉ có host (path rỗng hoặc "/", không query) là dạng model đoán kém nhất (ít thông tin, dễ báo nhầm web
+        sạch ít nổi tiếng): ``ml_host_only_mode`` quyết định điểm ở vùng giữa (xem ``config.HOST_ONLY_MODES``).
+
         Returns:
             (các dấu hiệu dạng dict như Tầng 2 với mã ``ml``/``platform_abuse``; mã dấu hiệu Tầng 2 cần bỏ).
             Rỗng khi tắt hoặc không có model.
@@ -363,14 +366,18 @@ class Engine:
             parsed = url_features.parse(href)
             on_platform = bool(parsed["platform_kind"])
             named_tenant = parsed["platform_kind"] == "subdomain" or parsed["platform"] in _NAMED_TENANT_PLATFORMS
+            host_only = parsed["path"] in ("", "/") and not parsed["query"]
+            subdomain = parsed["host"] not in (parsed["reg"], "www." + parsed["reg"])
+            applicable = url_features.model_applicable(href)   # link mã định danh / rút gọn: không chấm
             rule = url_features.platform_rule(href) if self.cfg["ml_platform_rule"] else None
         except Exception:  # noqa: BLE001 - mã feature chép từ notebook, không được làm hỏng thẩm định
             _LOG.exception("Luật nền tảng lỗi, bỏ qua")
-            on_platform, named_tenant, rule = False, False, None
+            on_platform, named_tenant, host_only, subdomain, rule = False, False, False, False, None
+            applicable = True
         signals: list[dict[str, Any]] = []
         if rule is not None:
             signals.append({"code": "platform_abuse", "points": int(rule[0]), "reason": rule[1], "brand": ""})
-        if (t2.trusted and not named_tenant) or any(s.code == "shortener" for s in t2.signals):
+        if (t2.trusted and not named_tenant) or any(s.code == "shortener" for s in t2.signals) or not applicable:
             return signals, none
         model = self._url_model if self._url_model is not None else url_model.default_model()
         prob = model.score(href)
@@ -380,7 +387,13 @@ class Engine:
         if "fpr_0.001" in cut and prob >= cut["fpr_0.001"]:
             points, level = self.cfg["ml_points_strong"], "rất giống"
         elif "fpr_0.01" in cut and prob >= cut["fpr_0.01"]:
-            points, level = self.cfg["ml_points_moderate"], "có nét giống"
+            mode = self.cfg["ml_host_only_mode"] if host_only else "normal"
+            if mode == "strict_sub":
+                mode = "strict" if subdomain else "normal"
+            if mode == "strict":
+                return signals, none   # chỉ có host, model ở vùng giữa: không cộng điểm, cũng không bỏ free_hosting
+            points = self.cfg["ml_points_host_only_soft"] if mode == "soft" else self.cfg["ml_points_moderate"]
+            level = "có nét giống"
         else:
             clean_platform = on_platform and rule is None and "fpr_0.01" in cut and self.cfg["ml_overrides_free_hosting"]
             return signals, (frozenset({"free_hosting"}) if clean_platform else none)

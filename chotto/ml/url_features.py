@@ -18,7 +18,7 @@ from urllib.parse import unquote, urlsplit
 FEATURE_VERSION = 2
 
 # Mã hoá ký tự cho char-CNN. Đổi cách mã hoá => tăng CHAR_VERSION và train lại.
-CHAR_VERSION = 1
+CHAR_VERSION = 2   # v2: bỏ "www." đầu và luôn có "/" sau host (chống lệch định dạng)
 CHAR_MAXLEN = 200
 
 # ---------------------------------------------------------------------------
@@ -60,6 +60,17 @@ PATH_PLATFORMS = {
 FORM_HOSTS = {"docs.google.com", "forms.gle", "forms.office.com", "form.jotform.com"}
 SHORTENERS = {"bit.ly", "tinyurl.com", "rb.gy", "cutt.ly", "is.gd", "shorturl.at", "s.id", "t.ly",
               "rebrand.ly", "goo.gl", "ow.ly", "tiny.cc", "shorte.st", "v.gd", "1drv.ms", "page.link"}
+# Link chỉ là mã định danh trên dịch vụ nhắn tin / rút gọn (zalo.me/g/abc123, t.me/xyz, bit.ly/xyz): chuỗi URL
+# không chứa thông tin lừa đảo, model chỉ học tỉ lệ nền. Không chấm model, để luật / tra cứu đích xử lý.
+NO_SCORE_HOSTS = SHORTENERS | {"t.me", "telegram.me", "telegram.dog", "zalo.me", "chat.zalo.me", "m.me", "wa.me",
+                               "discord.gg", "fb.me"}
+
+
+def model_applicable(url: str) -> bool:
+    """False nếu không nên chấm model cho URL này (link mã định danh / rút gọn)."""
+    return parse(url)["host"].removeprefix("www.") not in NO_SCORE_HOSTS
+
+
 RISKY_TLDS = {"xyz", "top", "icu", "cyou", "cfd", "sbs", "click", "link", "shop", "online", "site",
               "store", "live", "buzz", "monster", "rest", "bond", "lol", "quest", "beauty", "hair",
               "tk", "ml", "ga", "cf", "gq", "pw", "cc", "su", "work", "fun", "life", "today", "vip",
@@ -432,13 +443,18 @@ _BRAND_SETS.update({b: set(b) for b in BRANDS})
 def char_encode(url: str, maxlen: int = CHAR_MAXLEN) -> list[int]:
     """Mã hoá URL thành dãy số nguyên cho char-CNN.
 
-    Bỏ scheme (nhiều nguồn không ghi http/https), chữ thường. ASCII in được 32..126 -> 2..96,
+    Bỏ scheme (nhiều nguồn không ghi http/https), bỏ "www." đầu, luôn có "/" sau host, chữ thường. ASCII in được 32..126 -> 2..96,
     ký tự khác -> 1, đệm 0. URL dài hơn maxlen: giữ 3/4 đầu và 1/4 cuối (đuôi file, tham số cuối hay có ích).
     """
     s = str(url).strip()
     if "://" in s[:12]:
         s = s.split("://", 1)[1]
     s = s.lower()
+    if s.startswith("www."):
+        s = s[4:]
+    cut = min([i for i in (s.find("/"), s.find("?"), s.find("#")) if i >= 0], default=len(s))
+    if cut == len(s) or s[cut] != "/":
+        s = s[:cut] + "/" + s[cut:]          # "abc.vn" / "abc.vn?x" -> "abc.vn/" / "abc.vn/?x"
     if len(s) > maxlen:
         head = maxlen * 3 // 4
         s = s[:head] + s[-(maxlen - head):]
