@@ -27,6 +27,9 @@ from .util import is_private_suffix_host, registered_domain, sanitize_for_displa
 __all__ = ["Engine", "Level", "Result", "Tier3Job", "age_adjustment", "analysis_failed_result", "safe_open_url"]
 
 _LOG = logging.getLogger(__name__)
+
+# Nền tảng tin cậy mà phần sau tên miền là TÊN trang do người dựng tự đặt (model đọc được), khác với mã định danh.
+_NAMED_TENANT_PLATFORMS: Final[frozenset[str]] = frozenset({"sites.google.com"})
 _MAX_REASONS: Final[int] = 4
 _UNSAFE_URL_CHARS: Final[dict[int, str]] = {ord(c): f"%{ord(c):02X}" for c in ' "<>`{}|\\^'}
 
@@ -313,14 +316,15 @@ class Engine:
 
         # --- Tầng 2 (heuristics) + bước 2 (model ML, chấm trên đích mà Tầng 2 đã chọn) ---
         t2 = tier2.analyze(original, self.rules, unwrapped)
-        step2 = self._step2(t2)
-        score = max(0, min(100, t2.score + sum(int(s["points"]) for s in step2)))
+        step2, dropped = self._step2(t2)
+        t2_signals = tuple(s for s in t2.signals if s.code not in dropped)
+        score = max(0, min(100, sum(s.points for s in t2_signals) + sum(int(s["points"]) for s in step2)))
         job = Tier3Job(
             url=url,
             open_url=original.href,
             scored=t2.final,
             score=score,
-            signals=tuple(_signal_dict(s) for s in t2.signals) + tuple(step2),
+            signals=tuple(_signal_dict(s) for s in t2_signals) + tuple(step2),
             degraded=tuple(degraded),
             started=started,
         )
@@ -335,44 +339,55 @@ class Engine:
         preliminary = self._finalize(job, tier=2, extra=None, age_days=None, degraded=list(degraded))
         return preliminary, (job if eligible else None)
 
-    def _step2(self, t2: tier2.Tier2Result) -> list[dict[str, Any]]:
+    def _step2(self, t2: tier2.Tier2Result) -> tuple[list[dict[str, Any]], frozenset[str]]:
         """Bước 2: điểm model ML và luật trang tự dựng trên nền tảng uy tín. Không bao giờ ném lỗi.
 
-        Tên miền tin cậy/phổ biến chỉ được chấm khi URL là trang tự dựng trên nền tảng (``sites.google.com/view/...``):
-        phần đó do người lạ đặt tên, Tầng 2 không chấm, và đó chính là chỗ model được train để bắt.
+        Tên miền tin cậy/phổ biến chỉ được chấm khi URL là trang tự dựng trên nền tảng (``sites.google.com/view/...``,
+        ``*.blogspot.com``): phần đó do người lạ đặt tên, Tầng 2 không chấm, và đó chính là chỗ model được train để bắt.
+        Link mã định danh trên nền tảng tin cậy (``zalo.me/g/<mã>``, ``t.me/...``, form/drive) và link rút gọn thì
+        KHÔNG chấm: chuỗi không chứa thông tin, model chỉ học được tỉ lệ nền của tập train (chấm ~1,0 cho mọi link).
+
+        Trang trên nền tảng (blogspot, github.io, sites.google.com...) mà model chấm dưới ngưỡng FPR 1% thì bỏ dấu
+        hiệu ``free_hosting`` của Tầng 2 (``ml_overrides_free_hosting``): dấu hiệu đó bắn vào cả trang sạch, model
+        phân biệt tốt hơn. Giữ nguyên khi luật nền tảng đã bắt (``platform_abuse``) hoặc không có model.
 
         Returns:
-            Các dấu hiệu (dạng dict như Tầng 2) với mã ``ml`` và ``platform_abuse``; rỗng khi tắt hoặc không có model.
+            (các dấu hiệu dạng dict như Tầng 2 với mã ``ml``/``platform_abuse``; mã dấu hiệu Tầng 2 cần bỏ).
+            Rỗng khi tắt hoặc không có model.
         """
+        none: frozenset[str] = frozenset()
         if not self.cfg["ml_enabled"]:
-            return []
+            return [], none
         href = t2.final.href
         try:
-            on_platform = bool(url_features.parse(href)["platform_kind"])
+            parsed = url_features.parse(href)
+            on_platform = bool(parsed["platform_kind"])
+            named_tenant = parsed["platform_kind"] == "subdomain" or parsed["platform"] in _NAMED_TENANT_PLATFORMS
             rule = url_features.platform_rule(href) if self.cfg["ml_platform_rule"] else None
         except Exception:  # noqa: BLE001 - mã feature chép từ notebook, không được làm hỏng thẩm định
             _LOG.exception("Luật nền tảng lỗi, bỏ qua")
-            on_platform, rule = False, None
+            on_platform, named_tenant, rule = False, False, None
         signals: list[dict[str, Any]] = []
         if rule is not None:
             signals.append({"code": "platform_abuse", "points": int(rule[0]), "reason": rule[1], "brand": ""})
-        if t2.trusted and not on_platform:
-            return signals
+        if (t2.trusted and not named_tenant) or any(s.code == "shortener" for s in t2.signals):
+            return signals, none
         model = self._url_model if self._url_model is not None else url_model.default_model()
         prob = model.score(href)
         if prob is None:
-            return signals
+            return signals, none
         cut = model.thresholds
         if "fpr_0.001" in cut and prob >= cut["fpr_0.001"]:
             points, level = self.cfg["ml_points_strong"], "rất giống"
         elif "fpr_0.01" in cut and prob >= cut["fpr_0.01"]:
             points, level = self.cfg["ml_points_moderate"], "có nét giống"
         else:
-            return signals
+            clean_platform = on_platform and rule is None and "fpr_0.01" in cut and self.cfg["ml_overrides_free_hosting"]
+            return signals, (frozenset({"free_hosting"}) if clean_platform else none)
         if points > 0:
             reason = f"Mô hình AI offline của CHOTTO thấy link này {level} link lừa đảo ({round(prob * 100)}%)"
             signals.append({"code": "ml", "points": points, "reason": reason, "brand": ""})
-        return signals
+        return signals, none
 
     def complete(self, job: Tier3Job) -> Result:
         """Chạy Tầng 3 cho ``job`` và trả về kết quả cuối. Không bao giờ ném lỗi.

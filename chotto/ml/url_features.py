@@ -17,6 +17,10 @@ from urllib.parse import unquote, urlsplit
 
 FEATURE_VERSION = 2
 
+# Mã hoá ký tự cho char-CNN. Đổi cách mã hoá => tăng CHAR_VERSION và train lại.
+CHAR_VERSION = 1
+CHAR_MAXLEN = 200
+
 # ---------------------------------------------------------------------------
 # Danh sách tĩnh. Sửa danh sách => tăng FEATURE_VERSION và train lại.
 # ---------------------------------------------------------------------------
@@ -423,3 +427,20 @@ def platform_rule(url: str) -> tuple[int, str] | None:
 
 
 _BRAND_SETS.update({b: set(b) for b in BRANDS})
+
+
+def char_encode(url: str, maxlen: int = CHAR_MAXLEN) -> list[int]:
+    """Mã hoá URL thành dãy số nguyên cho char-CNN.
+
+    Bỏ scheme (nhiều nguồn không ghi http/https), chữ thường. ASCII in được 32..126 -> 2..96,
+    ký tự khác -> 1, đệm 0. URL dài hơn maxlen: giữ 3/4 đầu và 1/4 cuối (đuôi file, tham số cuối hay có ích).
+    """
+    s = str(url).strip()
+    if "://" in s[:12]:
+        s = s.split("://", 1)[1]
+    s = s.lower()
+    if len(s) > maxlen:
+        head = maxlen * 3 // 4
+        s = s[:head] + s[-(maxlen - head):]
+    ids = [(o - 30) if 32 <= (o := ord(c)) <= 126 else 1 for c in s]
+    return ids + [0] * (maxlen - len(ids))

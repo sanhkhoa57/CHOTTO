@@ -36,3 +36,7 @@ guardian.keys.json
 .chotto-guardian/
 CHOTTO-Guardian/
 *.guardian-secret
+
+# Model ML (bước 2): file lớn, sinh từ notebook Kaggle, KHÔNG commit. Cách đặt model: docs/ML-MODEL.md
+chotto/data/ml/*.onnx
+chotto/data/ml/chotto_url_meta.json

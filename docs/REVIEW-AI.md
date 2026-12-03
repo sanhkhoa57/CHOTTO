@@ -43,18 +43,22 @@ Engine **không gọi LLM**. "AI's Advices" là lời khuyên viết sẵn theo 
 - *Sau Tầng 1*: link đã có trong blacklist thì chặn luôn, không tốn thời gian chấm model. Model chỉ có giá trị với link **chưa ai báo cáo**, tức khoảng trống zero-day.
 - *Cộng vào điểm Tầng 2*, không ghi đè: model chỉ là một dấu hiệu (`code = "ml"`) có lý do hiển thị, đi chung hệ điểm, ngưỡng và giao diện. Người dùng vẫn thấy lý do dễ hiểu từ luật.
 - *Trước Tầng 3*: điểm ML đưa link ra khỏi hoặc vào vùng 10–50, nên Tầng 3 (mạng, 1,8 giây) chỉ chạy khi thật sự cần. Link ML chắc chắn là lừa đảo (≥ 50 điểm) thì không phải chờ mạng.
-- Tên miền tin cậy và phổ biến **không chấm model**, trừ trang tự dựng trên nền tảng (sites.google.com, docs.google.com/forms...). Đó đúng là điểm mù số 2 và là phần model được train riêng.
+- Tên miền tin cậy và phổ biến **không chấm model**, trừ trang tự dựng có tên do người dựng đặt (sites.google.com/view/..., *.blogspot.com, *.github.io). Đó đúng là điểm mù số 2 và là phần model được train riêng.
+- Link mã định danh trên nền tảng tin cậy (`zalo.me/g/<mã>`, `t.me/...`, form/drive theo id) và link rút gọn **không chấm model**: chuỗi không mang thông tin, model v3 chấm ~1,0 cho mọi link dạng này (chỉ là tỉ lệ nền của tập train). Tầng 2 vẫn xử lý link rút gọn như cũ.
 
-Quy đổi điểm, cấu hình nằm trong `config.json` và không sửa `rules.json` (`chotto/config.py:81-84`):
+Quy đổi điểm, cấu hình nằm trong `config.json` và không sửa `rules.json` (`chotto/config.py:81-85`):
 
 | Điều kiện | Điểm | Khóa cấu hình |
 |---|---|---|
 | xác suất ≥ ngưỡng FPR 0,1% (`thresholds["fpr_0.001"]` trong meta) | +45 (một mình đủ `WARN`, thêm một dấu hiệu là `HIGH`) | `ml_points_strong` |
-| xác suất ≥ ngưỡng FPR 1% | +20 | `ml_points_moderate` |
+| xác suất ≥ ngưỡng FPR 1% | +30 (một mình chạm `WARN`) | `ml_points_moderate` |
+| trang trên nền tảng, xác suất < ngưỡng FPR 1%, luật nền tảng không khớp | bỏ dấu hiệu `free_hosting` của Tầng 2 | `ml_overrides_free_hosting` |
 | `platform_rule` khớp | điểm do luật trả về (25 / 35 / 60) | `ml_platform_rule` |
 | tắt hẳn bước 2 | — | `ml_enabled` |
 
-Fail-open: thiếu `onnxruntime`/`numpy`, thiếu file, meta hỏng, lệch `feature_version` hoặc lệch danh sách feature thì `score` trả `None` và ghi log một lần (`url_model.py:53-89`, `url_model.py:109`). Nghiên cứu zero-day giữ nguyên số đo nhờ `ml_enabled=False` tường minh (`tools/zero_day_gap.py:228`).
+Model v3 (meta `version` 3) là LightGBM + char-CNN int8, gộp `sigmoid(w·logit(p_lgbm) + (1−w)·z_cnn)` với `w` trong meta. Cách đặt file model: `docs/ML-MODEL.md` (file model không nằm trong git).
+
+Fail-open: thiếu `onnxruntime`/`numpy`, thiếu file, meta hỏng, lệch `feature_version`/`char_version` hoặc lệch danh sách feature thì `score` trả `None` và ghi log một lần (`url_model.py:53-89`, `url_model.py:109`). Nghiên cứu zero-day giữ nguyên số đo nhờ `ml_enabled=False` tường minh (`tools/zero_day_gap.py:228`).
 
 ## 5. Hiệu năng (1.000 URL từ `tests/data/engine_vectors.json`, Windows, Python 3.14, một luồng)
 

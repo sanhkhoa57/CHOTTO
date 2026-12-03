@@ -90,6 +90,29 @@ class FailOpenTest(unittest.TestCase):
             Path(folder, MODEL_FILE).write_bytes(b"not a model")
             self.assertIsNone(UrlModel(Path(folder)).score("https://example.com/"))
 
+    def test_char_version_mismatch_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            meta = {"version": 3, "feature_version": url_features.FEATURE_VERSION,
+                    "char_version": url_features.CHAR_VERSION + 1, "thresholds": THRESHOLDS,
+                    "lgbm": {"file": MODEL_FILE}, "cnn": {"file": "cnn.onnx"}, "ensemble": {"w": 0.5}}
+            Path(folder, META_FILE).write_text(json.dumps(meta), "utf-8")
+            with self.assertLogs("chotto.ml.url_model", "WARNING"):
+                self.assertIsNone(UrlModel(Path(folder)).score("https://example.com/"))
+
+    def test_v3_meta_with_missing_cnn_file_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            meta = {"version": 3, "feature_version": url_features.FEATURE_VERSION,
+                    "char_version": url_features.CHAR_VERSION, "thresholds": THRESHOLDS,
+                    "lgbm": {"file": MODEL_FILE}, "cnn": {"file": "khong-co.onnx"}, "ensemble": {"w": 0.5}}
+            Path(folder, META_FILE).write_text(json.dumps(meta), "utf-8")
+            self.assertIsNone(UrlModel(Path(folder)).score("https://example.com/"))
+
+    def test_char_encode_shape(self) -> None:
+        ids = url_features.char_encode("https://Example.com/" + "a" * 500)
+        self.assertEqual(len(ids), url_features.CHAR_MAXLEN)
+        self.assertEqual(ids[0], ord("e") - 30)
+        self.assertEqual(url_features.char_encode("x.vn")[-1], 0)
+
     def test_env_var_overrides_model_dir(self) -> None:
         old = os.environ.get("CHOTTO_ML_DIR")
         os.environ["CHOTTO_ML_DIR"] = "/khong/ton/tai"
@@ -144,11 +167,29 @@ class ScoringTest(unittest.TestCase):
         engine(model).inspect(CLEAN_SITE)
         self.assertEqual(model.calls, [CLEAN_SITE])
 
+    def test_opaque_id_links_and_shorteners_are_not_scored(self) -> None:
+        model = FakeModel(0.99)
+        for url in ("https://zalo.me/g/abc123", "https://bit.ly/3xYz"):
+            with self.subTest(url=url):
+                self.assertNotIn("ml", codes(engine(model).inspect(url)))
+        self.assertEqual(model.calls, [])
+
     def test_disabled_step_never_calls_model(self) -> None:
         model = FakeModel(0.99)
         result = engine(model, ml_enabled=False).inspect(PHISH_SITE)
         self.assertEqual(model.calls, [])
         self.assertFalse(codes(result) & {"ml", "platform_abuse"})
+
+    def test_clean_platform_page_drops_free_hosting(self) -> None:
+        url = "https://lophoc-toan-10a.blogspot.com/"
+        base = engine(None, ml_enabled=False).inspect(url)
+        self.assertIn("free_hosting", codes(base))
+        clean = engine(FakeModel(0.1)).inspect(url)
+        self.assertNotIn("free_hosting", codes(clean))
+        self.assertLess(clean.score, base.score)
+        self.assertIn("free_hosting", codes(engine(FakeModel(0.6)).inspect(url)))       # model nghi ngờ: giữ
+        self.assertIn("free_hosting", codes(engine(FakeModel(None)).inspect(url)))      # không có model: giữ
+        self.assertIn("free_hosting", codes(engine(FakeModel(0.1), ml_overrides_free_hosting=False).inspect(url)))
 
     def test_zero_day_study_keeps_ml_off(self) -> None:
         self.assertFalse(zero_day_gap.make_engine(RULES).cfg["ml_enabled"])
@@ -160,9 +201,12 @@ _HAS_REAL = (_REAL_DIR / MODEL_FILE).exists() and importlib.util.find_spec("onnx
 
 @unittest.skipUnless(_HAS_REAL, "chưa có model thật trong chotto/data/ml hoặc chưa cài extra 'ml'")
 class RealModelTest(unittest.TestCase):
+    model: UrlModel
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.model = UrlModel(_REAL_DIR)
+        cls.model.available  # noqa: B018 - nạp model để đọc meta
 
     def test_model_loads_and_scores_in_range(self) -> None:
         self.assertTrue(self.model.available)
@@ -174,8 +218,21 @@ class RealModelTest(unittest.TestCase):
     def test_fake_support_page_is_flagged(self) -> None:
         self.assertNotEqual(engine(self.model).inspect(PHISH_SITE).level, "SAFE")
 
+    def test_ensemble_matches_formula(self) -> None:
+        if "cnn" not in self.model.meta:
+            self.skipTest("model v2 (không có char-CNN)")
+        import math  # noqa: PLC0415
+
+        import numpy as np  # noqa: PLC0415
+        url = "https://garena-ff-free-event.blogspot.com/"
+        p = min(1 - 1e-6, max(1e-6, self.model._p_lgbm(url)))
+        z = float(self.model._cnn.run(None, {"chars": np.asarray([url_features.char_encode(url)], np.int64)})[0].reshape(-1)[0])
+        w = self.model.meta["ensemble"]["w"]
+        expected = 1 / (1 + math.exp(-(w * math.log(p / (1 - p)) + (1 - w) * z)))
+        self.assertAlmostEqual(self.model.score(url) or -1.0, expected, places=6)
+
     def test_popular_sites_stay_safe(self) -> None:
-        for url in ("https://www.garena.vn/", "https://vnexpress.net/"):
+        for url in ("https://www.garena.vn/", "https://vnexpress.net/", "https://zalo.me/g/abc123"):
             with self.subTest(url=url):
                 self.assertEqual(engine(self.model).inspect(url).level, "SAFE")
 

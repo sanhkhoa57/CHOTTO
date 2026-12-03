@@ -59,6 +59,7 @@ class Config(TypedDict):
     ml_points_strong: int
     ml_points_moderate: int
     ml_platform_rule: bool
+    ml_overrides_free_hosting: bool
 
 
 DEFAULTS: Final[Config] = {
@@ -80,8 +81,9 @@ DEFAULTS: Final[Config] = {
     "ui_language": "en",            # Ngôn ngữ giao diện HTML: "en" | "vi" (giao diện Tk dự phòng luôn tiếng Việt)
     "ml_enabled": True,             # Bước 2: model ML offline (cần extra "ml" + file model; thiếu thì tự bỏ qua)
     "ml_points_strong": 45,         # Điểm cộng khi model vượt ngưỡng FPR 0,1% (một mình đủ WARN, thêm 1 dấu hiệu là HIGH)
-    "ml_points_moderate": 20,       # Điểm cộng khi model vượt ngưỡng FPR 1%
+    "ml_points_moderate": 30,       # Điểm cộng khi model vượt ngưỡng FPR 1% (một mình chạm WARN)
     "ml_platform_rule": True,       # Luật trang tự dựng trên nền tảng uy tín (sites.google.com, forms...)
+    "ml_overrides_free_hosting": True,  # Trang trên nền tảng mà model thấy sạch (< ngưỡng FPR 1%): bỏ dấu hiệu free_hosting
 }
 
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
