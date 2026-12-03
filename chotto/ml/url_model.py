@@ -10,7 +10,7 @@ Model và feature đi thành cặp: meta ghi ``feature_version`` (và ``char_ver
 ``url_features``. ``url_features.py`` là bản chép NGUYÊN VĂN từ notebook (đừng sửa tay: lệch một dòng là
 model nhận feature khác lúc train mà không báo lỗi).
 
-File model KHÔNG nằm trong git (xem ``docs/ML-MODEL.md``): đặt vào ``chotto/data/ml/`` hoặc trỏ
+Model v6 có sẵn trong ``chotto/data/ml/`` (xem ``docs/ML-MODEL.md``); muốn dùng bản khác thì thay file ở đó hoặc trỏ
 ``CHOTTO_ML_DIR`` tới thư mục chứa chúng.
 
 Fail-open: thiếu ``onnxruntime``/``numpy``, thiếu file model, meta hỏng hoặc lệch phiên bản thì ``score``

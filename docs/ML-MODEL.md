@@ -1,7 +1,9 @@
-# Model ML của bước 2: đặt file model ở đâu
+# Model ML của bước 2
 
-File model **không nằm trong git** (`.gitignore` bỏ `chotto/data/ml/*.onnx` và `chotto/data/ml/chotto_url_meta.json`).
-Thiếu model thì CHOTTO vẫn chạy bình thường, chỉ bỏ qua bước 2 (fail-open).
+**Model v6 đã có sẵn trong nhánh** (`chotto/data/ml/`: `chotto_url_lgbm.onnx`, `chotto_url_charcnn_int8.onnx`,
+`chotto_url_meta.json`, tổng ~14,8 MB). Checkout xong chỉ cần cài extra `ml` (bước 1) là chạy; không phải giải nén gì thêm.
+`.gitignore` chỉ mở đúng ba file này; model khác sinh từ notebook thì không commit.
+Thiếu model hoặc thiếu `onnxruntime` thì CHOTTO vẫn chạy bình thường, chỉ bỏ qua bước 2 (fail-open).
 
 ## 1. Cài phụ thuộc
 
@@ -11,7 +13,7 @@ pip install -e ".[ml]"
 
 Extra `ml` gồm `onnxruntime` và `numpy`.
 
-## 2. Lấy model
+## 2. Lấy model (chỉ khi muốn thay bản khác)
 
 Bản đang dùng: **v6** (notebook Kaggle `chotto_url_train_v6.ipynb`, meta `version: 6`, `char_version: 2`, `w = 0.4`,
 ngưỡng FPR 1% = 0,828, FPR 0,1% = 0,991). Sau khi notebook chạy xong, tải `chotto_url_model.zip` (thư mục `model/`) trong Output.
@@ -26,7 +28,7 @@ Từ v3 trở đi cần ba file:
 Bản v2 chỉ cần `chotto_url_lgbm.onnx` và `chotto_url_meta.json`. Loader nhận mọi meta có khoá `cnn` (v3 trở lên) là bản gộp
 LightGBM + char-CNN; không có `cnn` thì là v2.
 
-## 3. Đặt model
+## 3. Đặt model (chỉ khi muốn thay bản khác)
 
 Chọn một trong hai cách:
 
