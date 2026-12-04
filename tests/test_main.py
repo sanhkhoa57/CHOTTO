@@ -39,7 +39,7 @@ class Harness:
         self.record_error = record_error
         self.open_ok = open_ok
         self.engine_error = engine_error
-        cfg = validate_config(dict(DEFAULTS, unknown_caller_policy=policy))
+        cfg = validate_config(dict(DEFAULTS, unknown_source_policy=policy))
         rules = load_rules()
         self.handler = LinkHandler(
             cfg=cfg,

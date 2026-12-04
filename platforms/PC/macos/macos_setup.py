@@ -9,7 +9,7 @@ from setuptools import setup
 if sys.version_info < (3, 11):
     raise SystemExit("CHOTTO cần Python 3.11 trở lên.")
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 
 # Python dựng sẵn (uv/python-build-standalone) biên dịch zlib vào lõi nên ``zlib.__file__`` không tồn tại,
 # trong khi py2app luôn chép file đó vào .app. Đưa cho nó một file rỗng; zlib thật vẫn nằm trong libpython.

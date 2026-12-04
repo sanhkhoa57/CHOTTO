@@ -118,7 +118,7 @@
     if (recent !== renderState.recent) { renderState.recent = recent; $("#recentFull").innerHTML = recent; }   // không đổi thì khỏi dựng lại DOM
     $$(".switch[data-key]").forEach((sw) => {
       const k = sw.dataset.key;
-      sw.setAttribute("aria-checked", k === "unknown_caller_policy" ? s.settings[k] === "inspect" : !!s.settings[k]);
+      sw.setAttribute("aria-checked", k === "unknown_source_policy" ? s.settings[k] === "inspect" : !!s.settings[k]);
     });
     $$("#seconds button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.s) === s.settings.friction_seconds));
     $$("#buddyStartup button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === (s.settings.mascot_startup || "login")));
@@ -310,7 +310,7 @@
     sw.setAttribute("aria-checked", on);
     const k = sw.dataset.key;
     buddyPlaceUI();
-    save({ [k]: k === "unknown_caller_policy" ? (on ? "inspect" : "forward") : on }, () => { sw.setAttribute("aria-checked", !on); buddyPlaceUI(); });
+    save({ [k]: k === "unknown_source_policy" ? (on ? "inspect" : "forward") : on }, () => { sw.setAttribute("aria-checked", !on); buddyPlaceUI(); });
   }));
   $$("#seconds button").forEach((b) => b.addEventListener("click", () => {
     const before = $("#seconds [aria-pressed=true]");
@@ -836,7 +836,7 @@
   const DEMO = {
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
-    settings: { guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", tier3_enabled: true, ai_advice: true, log_decisions: true, unknown_caller_policy: "inspect", friction_seconds: 5,
+    settings: { guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", tier3_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",
       ui_theme: new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light",
       mascot_enabled: true, mascot_startup: "login", mascot_fps: 60, mascot_sleep_s: 3, mascot_run_s: 3, mascot_pinned: false, mascot_colors: ["#3c3840", "#503065", "#f8d5c0", "#342928", "#25242b", "#bc8e3f"],

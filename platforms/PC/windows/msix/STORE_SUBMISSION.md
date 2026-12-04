@@ -75,9 +75,11 @@ to a sandboxed app. No other restricted capability is used.
 **Notes for certification**
 1. Open CHOTTO (the first-run tour can be skipped), go to Settings and press "Set as link handler". In the Default apps
    page that opens, set CHOTTO for HTTP and HTTPS.
-2. Zalo is not needed for testing: press Win+R and run `https://vcb-digibanks.top/xac-nhan` (a harmless test address that
-   matches a bank-phishing pattern). Expected: the "Hold on" warning screen; "Open anyway" unlocks after a countdown.
-   `https://example.com` opens straight in the default browser.
+2. CHOTTO only warns about links coming from Zalo; links from any other source open straight in the browser, by design.
+   Zalo is not needed for testing: in CHOTTO Settings turn ON "Unknown sources", press Win+D to show the desktop, then press
+   Win+R and run `https://vcb-digibanks.top/xac-nhan` (a harmless test address that matches a bank-phishing pattern).
+   Expected: the "Hold on" warning screen; "Open anyway" unlocks after a countdown. `https://example.com` opens straight in
+   the default browser.
 3. The "Check" tab tests a link without opening it.
 4. Mascot: double-click it > "Ask Chotto" (Free mode: 3 questions per day, needs chotto.id.vn online). After one answer,
    right-click the mascot > "Report last AI answer…" shows the report flow (copies the Q&A and opens our GitHub issue page).

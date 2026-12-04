@@ -41,7 +41,7 @@ __all__ = [
 
 _LOG = logging.getLogger(__name__)
 
-UnknownCallerPolicy = Literal["inspect", "forward"]
+UnknownSourcePolicy = Literal["inspect", "forward"]
 UILanguage = Literal["en", "vi"]
 UI_LANGUAGES: Final[tuple[str, ...]] = ("en", "vi")
 MascotStartup = Literal["login", "zalo"]
@@ -73,7 +73,7 @@ class Config(TypedDict):
     cache_ttl_hours: float
     log_decisions: bool
     log_retention_days: int
-    unknown_caller_policy: UnknownCallerPolicy
+    unknown_source_policy: UnknownSourcePolicy
     zalo_processes: list[str]
     zalo_bundle_ids: list[str]
     browser_progid: str
@@ -111,7 +111,7 @@ DEFAULTS: Final[Config] = {
     "cache_ttl_hours": 48.0,
     "log_decisions": True,          # Nhật ký cục bộ (chỉ lưu tên miền) phục vụ đánh giá nghiên cứu
     "log_retention_days": 90,
-    "unknown_caller_policy": "inspect",
+    "unknown_source_policy": "forward",      # Mặc định CHỈ cảnh báo link từ Zalo; "inspect" = kiểm cả link không rõ nguồn
     "zalo_processes": ["zalo.exe"],
     "zalo_bundle_ids": ["com.vng.zalo"],
     "browser_progid": "",           # Windows: ProgId của trình duyệt thật (lưu lúc cài đặt)
@@ -145,7 +145,7 @@ _MAX_CONTACT: Final[int] = 80
 
 # Các khóa người dùng được xem và sửa từ cửa sổ ứng dụng / cài đặt (các khóa khác như trình duyệt đã lưu thì không).
 SETTINGS_KEYS: Final[tuple[str, ...]] = (
-    "tier3_enabled", "ai_advice", "log_decisions", "unknown_caller_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
+    "tier3_enabled", "ai_advice", "log_decisions", "unknown_source_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
     "guardian_enabled", "guardian_warn_policy", "guardian_contact",
     "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_custom", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
     "mascot_ai_mode", "mascot_byok_provider", "mascot_byok_base_url", "mascot_byok_model", "mascot_local_model",
@@ -345,7 +345,7 @@ def validate_config(raw: Mapping[str, Any]) -> Config:
             accepted = _as_mascot_colors(value)
         elif isinstance(default, list):
             accepted = _as_str_list(value)
-        elif key == "unknown_caller_policy":
+        elif key == "unknown_source_policy":
             accepted = value if value in ("inspect", "forward") else None
         elif key == "ui_language":
             accepted = value if value in UI_LANGUAGES else None

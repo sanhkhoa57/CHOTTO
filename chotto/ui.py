@@ -355,7 +355,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
     var_advice = tk.BooleanVar(value=bool(working["ai_advice"]))
     var_log = tk.BooleanVar(value=bool(working["log_decisions"]))
-    var_unknown = tk.BooleanVar(value=working["unknown_caller_policy"] == "inspect")
+    var_unknown = tk.BooleanVar(value=working["unknown_source_policy"] == "inspect")
     var_seconds = tk.IntVar(value=int(working["friction_seconds"]))
 
     def checkbox(text: str, variable: tk.BooleanVar) -> tk.Checkbutton:
@@ -389,7 +389,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         # Chỉ gửi đúng các khóa cửa sổ này sửa: gửi cả bản chụp lúc mở là ghi đè Guardian Mode / nhân vật vừa đổi ở nơi khác.
         edited: dict[str, Any] = {"tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
                                   "log_decisions": var_log.get(),
-                                  "unknown_caller_policy": "inspect" if var_unknown.get() else "forward",
+                                  "unknown_source_policy": "inspect" if var_unknown.get() else "forward",
                                   "friction_seconds": seconds}
         working.update(edited)
         from . import guardian

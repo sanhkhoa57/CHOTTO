@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Final
 
 from chotto import platforms
-from chotto.platforms import detect_caller
+from chotto.platforms import Caller, detect_caller
 from chotto.config import data_dir, load_config, load_rules
 from chotto.core.url import SUPPORTED_SCHEMES, URLParseError, get_scheme, parse_url
 
@@ -40,6 +40,7 @@ _LOG_MAX_BYTES: Final[int] = 1_000_000
 _LOG_BACKUPS: Final[int] = 3
 _MAC_EVENT_WAIT_MS: Final[int] = 2500
 _IPC_TIMEOUT_S: Final[float] = 1.5
+_AGENT_START_WAIT_S: Final[float] = 6.0      # agent khởi động nguội thường < 1 giây
 
 
 def setup_logging() -> None:
@@ -70,6 +71,18 @@ def _is_mac_bundle() -> bool:
     return sys.platform == "darwin" and bool(getattr(sys, "frozen", False))
 
 
+def _hand_to_new_agent(url: str, caller: Caller | None, force: bool) -> bool:
+    """Chờ agent vừa bật trả lời rồi giao link; ``False`` (tự xử lý) nếu quá ``_AGENT_START_WAIT_S``."""
+    from chotto.service.agent import ping, send_open
+
+    deadline = time.monotonic() + _AGENT_START_WAIT_S
+    while time.monotonic() < deadline:
+        time.sleep(0.1)
+        if ping(0.5) is not None:
+            return send_open(url, caller, force, _IPC_TIMEOUT_S)
+    return False
+
+
 def launch(url: str, force: bool) -> int:
     """Launcher: đo nguồn gọi, giao link cho agent; agent không nhận thì tự xử lý.
 
@@ -90,8 +103,13 @@ def launch(url: str, force: bool) -> int:
         if delivered:
             _LOG.info("Đã giao link cho agent sau %.0f ms", (time.perf_counter() - started) * 1000)
             return 0
-        if not _is_mac_bundle():
-            platforms.spawn_agent()                   # cho các link sau; link này tự xử lý ngay
+        if not _is_mac_bundle() and platforms.spawn_agent():
+            from chotto.service.handler import forwards_unchecked
+
+            # Link cần cảnh báo: giao cho agent vừa bật thay vì tự dựng WebView2 song song với nó.
+            if not forwards_unchecked(cfg, caller, force) and _hand_to_new_agent(url, caller, force):
+                _LOG.info("Đã giao link cho agent vừa khởi động sau %.0f ms", (time.perf_counter() - started) * 1000)
+                return 0
     from chotto.service.app import run_once
 
     return run_once(url, force, caller=caller)

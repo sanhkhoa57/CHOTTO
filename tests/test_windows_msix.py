@@ -79,16 +79,30 @@ class PackagedHandlerTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32", "Windows")
 class PackagedCallerTests(unittest.TestCase):
-    def test_msix_never_forwards_unchecked_on_foreground_alone(self) -> None:
+    def test_msix_only_flags_zalo_by_foreground(self) -> None:
         cfg = {"zalo_processes": ["zalo.exe"]}
-        with patch.object(windows, "_evidence", return_value=(["svchost.exe"], "chrome.exe")):
-            with patch.object(windows, "packaged_aumid", return_value=None):
-                self.assertIs(windows.detect_caller(cfg).from_zalo, False)       # bản Inno: như trước
-            with patch.object(windows, "packaged_aumid", return_value=AUMID):
-                self.assertIsNone(windows.detect_caller(cfg).from_zalo)          # MSIX: chưa rõ -> vẫn kiểm tra
+        with patch.object(windows, "_evidence", return_value=(["svchost.exe"], "chrome.exe")), \
+                patch.object(windows, "packaged_aumid", return_value=AUMID):
+            self.assertIs(windows.detect_caller(cfg).from_zalo, False)           # app khác -> mở thẳng
         with patch.object(windows, "_evidence", return_value=(["svchost.exe"], "zalo.exe")), \
                 patch.object(windows, "packaged_aumid", return_value=AUMID):
             self.assertIs(windows.detect_caller(cfg).from_zalo, True)
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows")
+class OtherChottoNotABrowserTests(unittest.TestCase):
+    def test_never_forwards_to_another_chotto_install(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            other = Path(tmp) / "Kizana.CHOTTO_1.5.0.0_x64__x" / "CHOTTO.exe"
+            other.parent.mkdir()
+            other.write_bytes(b"")
+            browser = Path(tmp) / "msedge.exe"
+            browser.write_bytes(b"")
+            cfg = {"browser_progid": "", "browser_command": f'"{other}" "%1"'}
+            with patch.object(windows, "_user_choice_progid", return_value=None), \
+                    patch.object(windows, "_start_menu_clients", return_value=iter([("Edge", f'"{browser}"')])), \
+                    patch.object(windows, "_FALLBACKS", ()):
+                self.assertEqual([argv[0] for argv in windows._candidates(cfg)], [str(browser)])
 
 
 class StartupAliasTests(unittest.TestCase):

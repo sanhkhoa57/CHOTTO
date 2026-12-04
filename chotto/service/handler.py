@@ -46,6 +46,16 @@ def host_for_log(url: str) -> str:
         return "<không phân tích được>"
 
 
+def forwards_unchecked(cfg: Config, caller: Caller | None, force: bool) -> bool:
+    """``True`` khi link được mở thẳng không kiểm (không cần giao diện): nguồn không phải Zalo, hoặc nguồn
+    không rõ mà cấu hình cho mở thẳng. Bảo vệ Gia đình bật thì link không rõ nguồn luôn được kiểm."""
+    if force or caller is None:
+        return False
+    unknown_forward = (caller.from_zalo is None and cfg["unknown_source_policy"] == "forward"
+                       and not cfg.get("guardian_enabled"))
+    return caller.from_zalo is False or unknown_forward
+
+
 def merge_after_tier3(preliminary: Result, final: Result) -> Result:
     """Kết quả hiển thị sau khi Tầng 3 xong, khi màn hình đệm đã mở với kết quả sơ bộ.
 
@@ -180,10 +190,7 @@ class LinkHandler:
             return "rejected"
         if not force and caller is not None:
             _LOG.info("CALLER from_zalo=%s (%s)", caller.from_zalo, caller.evidence)
-            # Bảo vệ Gia đình bật thì link không rõ nguồn luôn được kiểm (bản MSIX hay không biết nguồn gọi).
-            unknown_forward = (caller.from_zalo is None and self.cfg["unknown_caller_policy"] == "forward"
-                               and not self.cfg.get("guardian_enabled"))
-            if caller.from_zalo is False or unknown_forward:
+            if forwards_unchecked(self.cfg, caller, force):
                 _LOG.info("Không phải từ Zalo -> mở thẳng, KHÔNG kiểm tra")
                 self._open(safe_open_url(url))
                 return "forwarded"

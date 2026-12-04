@@ -113,7 +113,7 @@ def needs_pin(current: Mapping[str, Any], wanted: Mapping[str, Any]) -> bool:
         return True
     if any(current.get(k) and not wanted.get(k) for k in ("agent_enabled", "log_decisions", "tier3_enabled")):
         return True
-    return current.get("unknown_caller_policy") == "inspect" and wanted.get("unknown_caller_policy") != "inspect"
+    return current.get("unknown_source_policy") == "inspect" and wanted.get("unknown_source_policy") != "inspect"
 
 
 def screen_info(policy: OpenPolicy, contact: str, lang: str) -> dict[str, str]:

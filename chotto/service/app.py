@@ -29,7 +29,7 @@ from ..tier1 import BlacklistError, update_due, update_from_sources
 from . import agent as agent_mod
 from . import ipc
 from . import webui as webui_mod
-from .handler import LinkHandler, SecondsFor
+from .handler import LinkHandler, SecondsFor, forwards_unchecked
 from .webui import WebUI, WebUIError
 
 if TYPE_CHECKING:
@@ -326,6 +326,11 @@ def run_once(url: str | None = None, force: bool = False, gui: bool = False, cal
     cfg = load_config()
     if url and not force and caller is None:
         caller = detect_caller(cfg)        # phải đo TRƯỚC khi tạo cửa sổ
+    if url and forwards_unchecked(cfg, caller, force):
+        # Mở thẳng không cần giao diện: đừng dựng Tk/WebView2 (agent vừa được bật cũng đang dựng WebView2,
+        # hai tiến trình khởi động cùng lúc thì một bên lỗi E_ABORT).
+        build_handler(cfg, None).handle(url, caller, force)
+        return 0
     root = _create_root()
     web = make_webui()
     if web is not None:

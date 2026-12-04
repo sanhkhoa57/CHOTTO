@@ -204,10 +204,41 @@ class LauncherTests(IsolatedDataDir):
     def test_launcher_falls_back_and_starts_agent(self) -> None:
         with patch.object(main, "detect_caller", return_value=Caller(True, "zalo.exe")), \
                 patch.object(main.platforms, "spawn_agent", return_value=True) as spawn, \
+                patch.object(main, "_AGENT_START_WAIT_S", 0.3), \
                 patch("chotto.service.app.run_once", return_value=0) as run_once:
             self.assertEqual(main.launch("https://a.vn/", force=False), 0)
         spawn.assert_called_once()
         run_once.assert_called_once_with("https://a.vn/", False, caller=Caller(True, "zalo.exe"))
+
+    def test_link_to_check_waits_for_the_new_agent(self) -> None:
+        # Chỉ agent dựng WebView2: launcher tự dựng song song thì một trong hai lỗi E_ABORT.
+        core = agent.AgentCore()
+        with patch.object(main, "detect_caller", return_value=Caller(True, "zalo.exe")), \
+                patch.object(main.platforms, "spawn_agent", side_effect=lambda: self.start_server(core.handle) or True), \
+                patch("chotto.service.app.run_once") as run_once:
+            self.assertEqual(main.launch("https://vcb-digibanks.top/", force=False), 0)
+        run_once.assert_not_called()
+        self.assertEqual(core.links.get_nowait().caller, Caller(True, "zalo.exe"))
+        self.assertTrue(agent.stop_agent(directory=self.dir))
+
+    def test_forwarded_link_does_not_wait_for_agent(self) -> None:
+        with patch.object(main, "detect_caller", return_value=Caller(False, "code.exe")), \
+                patch.object(main.platforms, "spawn_agent", return_value=True) as spawn, \
+                patch("chotto.service.agent.ping") as ping, \
+                patch("chotto.service.app.run_once", return_value=0) as run_once:
+            main.launch("https://a.vn/", force=False)
+        spawn.assert_called_once()
+        ping.assert_not_called()
+        run_once.assert_called_once()
+
+    def test_forwarded_link_builds_no_ui(self) -> None:
+        from chotto.service import app
+
+        with patch.object(app, "_create_root", side_effect=AssertionError("không được dựng Tk")), \
+                patch.object(app, "make_webui", side_effect=AssertionError("không được dựng WebView2")), \
+                patch.object(app.platforms, "open_in_real_browser") as opened:
+            self.assertEqual(app.run_once("https://a.vn/", caller=Caller(False, "code.exe")), 0)
+        opened.assert_called_once()
 
     def test_agent_disabled_skips_ipc(self) -> None:
         (self.dir / "config.json").write_text('{"agent_enabled": false}', "utf-8")

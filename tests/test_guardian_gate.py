@@ -70,12 +70,12 @@ class ConfigTests(unittest.TestCase):
         self.assertLessEqual(len(good["guardian_contact"]), 80)
 
     def test_needs_pin(self) -> None:
-        on = {**DEFAULTS, "guardian_enabled": True, "friction_seconds": 8}
+        on = {**DEFAULTS, "guardian_enabled": True, "friction_seconds": 8, "unknown_source_policy": "inspect"}
         self.assertTrue(guardian.needs_pin(DEFAULTS, on))
         self.assertTrue(guardian.needs_pin(on, DEFAULTS))
         for change in ({"guardian_warn_policy": "lock"}, {"guardian_contact": "ai đó"}, {"friction_seconds": 3},
                        {"agent_enabled": False}, {"log_decisions": False}, {"tier3_enabled": False},
-                       {"unknown_caller_policy": "forward"}):
+                       {"unknown_source_policy": "forward"}):
             with self.subTest(change=change):
                 self.assertTrue(guardian.needs_pin(on, {**on, **change}))
                 self.assertFalse(guardian.needs_pin(DEFAULTS, {**DEFAULTS, **change}))

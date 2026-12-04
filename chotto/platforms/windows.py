@@ -381,13 +381,20 @@ def _preference_rank(name: str) -> int:
     return len(_BROWSER_PREFERENCE)
 
 
+_CHOTTO_EXES: Final[frozenset[str]] = frozenset({"chotto.exe", "chottoagent.exe"})
+
+
 def _usable_argv(command: str) -> list[str] | None:
-    """Argv mẫu nếu lệnh trỏ tới một file thực thi tồn tại và không phải CHOTTO."""
+    """Argv mẫu nếu lệnh trỏ tới một file thực thi tồn tại và không phải CHOTTO.
+
+    Loại MỌI bản CHOTTO, không chỉ chính nó: máy có hai bản (Inno + Store, hay hai gói MSIX) mà bản này ghi nhớ bản kia
+    làm "trình duyệt" thì hai bên chuyển link cho nhau mãi.
+    """
     args = split_windows_command(command)
     if not args:
         return None
     args[0] = os.path.expandvars(args[0])
-    if not os.path.isfile(args[0]) or is_self(args):
+    if not os.path.isfile(args[0]) or is_self(args) or os.path.basename(args[0]).lower() in _CHOTTO_EXES:
         return None
     return args
 
@@ -713,9 +720,5 @@ def detect_caller(cfg: Mapping[str, Any]) -> Caller:
     ancestors, foreground = _evidence()
     zalo = {str(p).lower() for p in cfg["zalo_processes"]}
     own = {os.path.basename(sys.executable).lower(), "chotto.exe", "chottoagent.exe", "python.exe", "pythonw.exe"}
-    caller = decide_from_evidence(ancestors, foreground, zalo, own)
-    if caller.from_zalo is False and packaged_aumid():
-        # MSIX: Windows kích hoạt CHOTTO qua tiến trình trung gian nên chuỗi cha không bao giờ có Zalo, chỉ còn cửa sổ
-        # foreground (có thể vừa bị app khác giành). Không đủ chắc để mở thẳng: coi như chưa rõ (mặc định vẫn kiểm tra).
-        return Caller(None, caller.evidence + " (MSIX: không có chuỗi tiến trình cha)")
-    return caller
+    # Bản MSIX không có Zalo trong chuỗi cha, nên chủ yếu dựa vào cửa sổ foreground: app khác ở trước thì mở thẳng.
+    return decide_from_evidence(ancestors, foreground, zalo, own)

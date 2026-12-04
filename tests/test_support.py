@@ -101,11 +101,13 @@ class ConfigTests(IsolatedDataDir):
 
     def test_wrong_types_and_ranges(self) -> None:
         cfg = config.validate_config({"friction_seconds": 99, "tier3_timeout": "2", "tier3_enabled": "yes",
-                                      "unknown_caller_policy": "random", "zalo_processes": [], "lạ": 1})
+                                      "unknown_source_policy": "random", "zalo_processes": [], "lạ": 1})
         self.assertEqual(cfg["friction_seconds"], 15)
         self.assertEqual(cfg["tier3_timeout"], config.DEFAULTS["tier3_timeout"])
         self.assertIs(cfg["tier3_enabled"], True)
-        self.assertEqual(cfg["unknown_caller_policy"], "inspect")
+        self.assertEqual(cfg["unknown_source_policy"], "forward")          # mặc định: chỉ cảnh báo link từ Zalo
+        old = config.validate_config({"unknown_caller_policy": "inspect"})  # khóa cũ của bản 1.5.0: bỏ qua
+        self.assertEqual(old["unknown_source_policy"], "forward")
         self.assertEqual(cfg["zalo_processes"], ["zalo.exe"])
         self.assertNotIn("lạ", cfg)
 

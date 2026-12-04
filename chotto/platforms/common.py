@@ -133,7 +133,7 @@ class Caller:
     Attributes:
         from_zalo: ``True`` = có bằng chứng từ Zalo; ``False`` = bằng chứng dương tính là ứng dụng KHÁC
             (không phải Zalo, CHOTTO hay shell hệ thống) ⇒ được chuyển thẳng; ``None`` = không xác định ⇒
-            áp dụng ``unknown_caller_policy`` (mặc định: vẫn kiểm tra).
+            áp dụng ``unknown_source_policy`` (mặc định: mở thẳng, chỉ cảnh báo link từ Zalo).
         evidence: Mô tả bằng chứng (ghi log, không chứa URL).
     """
 
