@@ -23,6 +23,10 @@ class Settings(context: Context) {
     var tier3Enabled: Boolean
         get() = p.getBoolean("tier3_enabled", true)
         set(v) = p.edit().putBoolean("tier3_enabled", v).apply()
+    /** Kiểm cả link không rõ nguồn (mặc định tắt: chỉ kiểm link mở từ Zalo, như `unknown_source_policy` của Desktop). */
+    var inspectUnknown: Boolean
+        get() = p.getBoolean("inspect_unknown_source", false)
+        set(v) = p.edit().putBoolean("inspect_unknown_source", v).apply()
     /** Tự cập nhật danh sách đen mỗi ngày. */
     var autoUpdate: Boolean
         get() = p.getBoolean("auto_update", true)

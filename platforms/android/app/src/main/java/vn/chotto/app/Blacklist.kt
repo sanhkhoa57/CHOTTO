@@ -15,10 +15,10 @@ class FingerprintSet(private val values: LongArray) {
     operator fun contains(key: String): Boolean = java.util.Arrays.binarySearch(values, fingerprint(key)) >= 0
 
     /** Khóa khớp đầu tiên với `host` (và các tên miền cha) hoặc `host` + tiền tố `path`; `null` nếu không có. */
-    fun lookup(host: String, path: String, psl: Psl): String? {
+    fun lookup(host: String, path: String, psl: Psl, skipHost: (String) -> Boolean = { false }): String? {
         val h = host.lowercase().trimEnd('.')
         if (h.isEmpty()) return null
-        val candidates = psl.parentDomains(h).toMutableList()
+        val candidates = psl.parentDomains(h).filterNot(skipHost).toMutableList()
         var prefix = ""
         for (segment in path.lowercase().split('/').filter { it.isNotEmpty() }.take(16)) {
             prefix += "/$segment"
@@ -90,8 +90,12 @@ object BlacklistEntry {
         val (host, path) = keys(line) ?: return null
         if (!Url.isIpHost(host) && rules.psl.lookup(host).registrable == null) return null
         if (protectedDomains.any { LinkInspector.inDomain(host, it) }) return null
+        // Dịch vụ rút gọn link (bit.ly...): chỉ nhận mục có đường dẫn, mục cả tên miền sẽ chặn MỌI link rút gọn.
+        if (path == null && isShortener(host, rules)) return null
         return key(host, path)
     }
+
+    fun isShortener(host: String, rules: Rules): Boolean = rules.shorteners.any { LinkInspector.inDomain(host, it) }
 }
 
 /** Danh sách đen trên đĩa (`filesDir/blacklist.fp`); tự dựng từ `blacklist.seed.txt` ở lần đầu hoặc khi file hỏng. */
@@ -105,7 +109,9 @@ class Blacklist(context: Context, private val rules: Rules) {
         set ?: (runCatching { FingerprintSet.fromBytes(file.readBytes()) }.getOrNull() ?: rebuildFromSeed()).also { set = it }
     }
 
-    fun lookup(host: String, path: String): String? = current().lookup(host, path, rules.psl)
+    /** Khóa cả tên miền của dịch vụ rút gọn bị bỏ qua lúc tra: `blacklist.fp` dựng trước bản sửa vẫn có thể chứa `bit.ly`. */
+    fun lookup(host: String, path: String): String? =
+        current().lookup(host, path, rules.psl) { BlacklistEntry.isShortener(it, rules) }
 
     fun count(): Int = current().size
 

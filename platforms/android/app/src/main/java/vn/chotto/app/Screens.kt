@@ -653,6 +653,7 @@ private fun SettingsTab(
     val lang = LocalLang.current
     var friction by remember { mutableIntStateOf(settings.frictionSeconds) }
     var tier3 by remember { mutableStateOf(settings.tier3Enabled) }
+    var unknown by remember { mutableStateOf(settings.inspectUnknown) }
     var advice by remember { mutableStateOf(settings.aiAdvice) }
     var log by remember { mutableStateOf(settings.logDecisions) }
     var auto by remember { mutableStateOf(settings.autoUpdate) }
@@ -675,6 +676,13 @@ private fun SettingsTab(
         Group(tr("Link đáng ngờ", "Suspicious links")) {
             OptRow(tr("Hiện lời khuyên", "Show advice"), tr("Gợi ý việc nên làm, tạo ngay trên máy bạn.", "Tips on what to do, made on this device."), first = true) {
                 PillSwitch(advice) { advice = it; settings.aiAdvice = it }
+            }
+            OptRow(
+                tr("Kiểm cả link không rõ nguồn", "Also check links of unknown origin"),
+                tr("Mặc định Chotto chỉ kiểm link mở từ Zalo; link từ app khác luôn mở thẳng.", "By default Chotto only checks links opened from Zalo; links from other apps always open directly."),
+                first = false,
+            ) {
+                PillSwitch(unknown) { unknown = it; settings.inspectUnknown = it }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
             Column(Modifier.padding(vertical = 14.dp)) {

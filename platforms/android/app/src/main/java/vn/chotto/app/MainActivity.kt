@@ -115,7 +115,9 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) {
             // Màn cảnh báo vừa bị đóng (Home) đang huỷ dở mà link mới đã tới: Android vẫn giao link cho Activity đang
             // huỷ, nên link sẽ mất theo. Mở một phiên mới sạch để kiểm tra link này.
+            // Referrer của phiên mới sẽ là chính CHOTTO: chuyển kèm nguồn thật (chỉ được tin khi referrer là CHOTTO).
             startActivity(Intent(intent).setClass(this, MainActivity::class.java)
+                .putExtra(EXTRA_SOURCE, sourceOf(intent).name)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             return
         }
@@ -146,6 +148,13 @@ class MainActivity : ComponentActivity() {
             checking = false
             return false
         }
+        // Chỉ kiểm link mở từ Zalo (nguồn đọc NGAY tại đây: trong onNewIntent hệ thống chỉ giữ referrer mới tạm thời).
+        if (!LinkSource.shouldInspect(sourceOf(intent), settings.inspectUnknown)) {
+            current = null
+            checking = false
+            openInRealBrowser(uri.toString())
+            return isFinishing
+        }
         val (prelim, job) = shield.inspectFast(uri.toString())
         if (job == null) return dispatch(prelim)
         // Cần Tầng 3: tra tuổi tên miền ngoài luồng giao diện (tối đa Shield.TIER3_TIMEOUT_S giây).
@@ -160,6 +169,32 @@ class MainActivity : ComponentActivity() {
             }
         }
         return false
+    }
+
+    /**
+     * Nguồn của link trong `intent`. Đọc riêng referrer hệ thống (app thật đã mở link) và referrer app tự khai
+     * (`EXTRA_REFERRER`/`EXTRA_REFERRER_NAME`; `getReferrer()` ưu tiên chúng nên phải tạm giấu đi mới thấy bản hệ thống).
+     */
+    private fun sourceOf(intent: Intent): LinkSource.Kind {
+        val declared = mutableListOf<String>()
+        runCatching {
+            @Suppress("DEPRECATION")
+            (intent.getParcelableExtra(Intent.EXTRA_REFERRER) as? Uri)?.let { declared += it.toString() }
+        }
+        runCatching { intent.getStringExtra(Intent.EXTRA_REFERRER_NAME)?.let { declared += it } }
+        val saved = getIntent()
+        val system = try {
+            setIntent(Intent(intent).apply { removeExtra(Intent.EXTRA_REFERRER); removeExtra(Intent.EXTRA_REFERRER_NAME) })
+            referrer?.toString()
+        } catch (_: Exception) {
+            null
+        } finally {
+            setIntent(saved)
+        }
+        val internal = if (system != null && LinkSource.packageOf(system) == packageName) {
+            runCatching { intent.getStringExtra(EXTRA_SOURCE)?.let { LinkSource.Kind.valueOf(it) } }.getOrNull()
+        } else null
+        return LinkSource.classify(listOfNotNull(system) + declared, packageName, internal)
     }
 
     /** Link sạch: mở ngay. Đáng ngờ: hiện màn cảnh báo. @return `true` nếu đã kết thúc Activity. */
@@ -219,6 +254,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val CHROME = "com.android.chrome"
+private const val EXTRA_SOURCE = "vn.chotto.app.extra.SOURCE"
 
 /** Gói của trình duyệt thật để chuyển link sang: Chrome nếu có, không thì trình duyệt khác bất kỳ (trừ CHOTTO). */
 fun findRealBrowser(context: Context): String? {

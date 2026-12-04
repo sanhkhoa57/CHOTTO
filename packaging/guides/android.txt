@@ -4,8 +4,8 @@ CHOTTO for Android (BETA) - Installation and Usage Guide  /  Hướng dẫn cài
 ENGLISH
 -------
 This is a beta version
-  It works and checks links the same way as the Windows and macOS apps, but it has only been
-  tested on a few devices. If something goes wrong, please tell us which phone and Android
+  It uses the same link rules as the desktop apps (the on-device AI analyzer is not included
+  on Android yet), but it has only been tested on a few devices. If something goes wrong, please tell us which phone and Android
   version you use.
 
 What it does
@@ -13,6 +13,7 @@ What it does
   normal browser (Chrome, if installed) right away. Suspicious links show a "Hold on" warning
   that reveals where the link really goes; the "Open anyway" button stays locked for a few
   seconds so you have time to think.
+  Links opened from other apps go straight to your browser without being checked.
 
 Requirements
   - Android 8.0 or later.
@@ -41,6 +42,7 @@ Daily use
     "Open anyway" unlocks after the countdown and is meant for links you fully trust.
   - "Check" tab: paste a link to test it without opening it.
   - "Settings" tab: language, waiting time, domain-age lookup, activity log, scam-list updates.
+    If a Zalo link opens without being checked, turn on "Also check links of unknown origin".
 
 Privacy
   Links are checked on your phone. Only if "Check domain age" is on, the registered domain
@@ -55,14 +57,15 @@ Uninstall
 TIẾNG VIỆT
 ----------
 Đây là bản beta
-  Bản này đã chạy được và kiểm tra link giống hệt bản Windows và macOS, nhưng mới thử trên
-  ít máy. Nếu gặp lỗi, hãy báo cho chúng tôi tên điện thoại và phiên bản Android bạn dùng.
+  Bản này dùng cùng bộ luật kiểm link với bản máy tính (Android chưa có bộ phân tích AI
+  cục bộ), nhưng mới thử trên ít máy. Nếu gặp lỗi, hãy báo cho chúng tôi tên điện thoại và phiên bản Android bạn dùng.
 
 Chotto làm gì
   CHOTTO kiểm tra mọi link bạn bấm trong ứng dụng Zalo trước khi mở. Link an toàn mở ngay
   bằng trình duyệt quen thuộc của bạn (Chrome nếu có). Link đáng ngờ hiện màn hình cảnh báo
   "Khoan đã" cho thấy link thật sự dẫn tới đâu; nút "Vẫn mở" bị khóa vài giây để bạn kịp
   suy nghĩ.
+  Link mở từ ứng dụng khác được chuyển thẳng sang trình duyệt, không kiểm tra.
 
 Yêu cầu
   - Android 8.0 trở lên.
@@ -91,6 +94,7 @@ Sử dụng hằng ngày
     "Vẫn mở" chỉ mở khóa sau khi đếm ngược, dành cho link bạn hoàn toàn tin tưởng.
   - Tab "Kiểm tra": dán link vào để thử mà không mở trang.
   - Tab "Cài đặt": ngôn ngữ, thời gian chờ, tra tuổi tên miền, nhật ký, cập nhật danh sách lừa đảo.
+    Nếu link Zalo mở thẳng mà không được kiểm, hãy bật "Kiểm cả link không rõ nguồn".
 
 Quyền riêng tư
   Link được kiểm tra ngay trên điện thoại. Chỉ khi bật "Tra tuổi tên miền", tên miền đăng ký
