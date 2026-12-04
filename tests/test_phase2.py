@@ -53,7 +53,7 @@ class PopularDomainTests(unittest.TestCase):
             self.assertNotIn(domain, popular)
 
     def test_popular_domain_is_not_scored_but_blacklist_still_applies(self) -> None:
-        engine = Engine(dict(DEFAULTS, tier3_enabled=False), RULES, age_lookup=lambda h: None)
+        engine = Engine(dict(DEFAULTS, tier3_enabled=False, ml_enabled=False), RULES, age_lookup=lambda h: None)
         result = engine.inspect("https://viettelpost.vn/")
         self.assertEqual((result.level, result.score), ("SAFE", 0))
         rules = dict(RULES, popular_domains=frozenset())

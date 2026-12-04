@@ -9,7 +9,7 @@ from setuptools import setup
 if sys.version_info < (3, 11):
     raise SystemExit("CHOTTO cần Python 3.11 trở lên.")
 
-VERSION = "1.5.1"
+VERSION = "1.6.0"
 
 # Python dựng sẵn (uv/python-build-standalone) biên dịch zlib vào lõi nên ``zlib.__file__`` không tồn tại,
 # trong khi py2app luôn chép file đó vào .app. Đưa cho nó một file rỗng; zlib thật vẫn nằm trong libpython.
@@ -44,6 +44,7 @@ OPTIONS: dict[str, Any] = {
         "iconfile": "platforms/PC/macos/chotto.icns",
         "packages": ["chotto", "webview", "PIL", "zxingcpp", "truststore"],   # chotto/data + chotto/web; PIL: vẽ nhân vật; zxingcpp: quét QR
         "includes": ["tkinter", "PIL.ImageTk", "AppKit", "Quartz"],   # AppKit: cửa sổ nhân vật nổi trên Dock, vùng màn hình
+        "excludes": ["numpy"],     # Tầng 2.5 (model ML) chưa đóng gói: app tự bỏ qua (fail-open), xem _drop_ml_model
         "argv_emulation": False,   # phải tắt: link http(s) đến qua Apple Event (::tk::mac::LaunchURL), không qua argv
     }
 }
@@ -73,5 +74,15 @@ def _bundle_tcl_tk() -> None:
             shutil.copytree(src / name, dst / name, dirs_exist_ok=True)
 
 
+def _drop_ml_model() -> None:
+    """Bỏ file model ML (chotto/data/ml) khỏi .app: bộ cài chưa kèm numpy nên model không dùng tới."""
+    import shutil
+    from pathlib import Path
+
+    for folder in Path("dist/CHOTTO.app/Contents/Resources").glob("**/chotto/data/ml"):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 if "py2app" in sys.argv:
     _bundle_tcl_tk()
+    _drop_ml_model()

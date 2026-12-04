@@ -34,6 +34,13 @@ class Tier1Tests(unittest.TestCase):
         self.assertTrue(restored.contains("phish.example", "/login"))
         self.assertTrue(restored.fp_path.exists())
 
+    def test_shared_shortener_host_is_not_blocked_whole(self):
+        blacklist = Blacklist()
+        blacklist.rebuild(["bit.ly.", "bit.ly/4pZsTwV", "phish.example"], shared=["bit.ly"])
+        self.assertFalse(blacklist.contains("bit.ly", "/other"))
+        self.assertTrue(blacklist.contains("bit.ly", "/4pZsTwV"))
+        self.assertTrue(blacklist.contains("phish.example"))
+
     def test_corrupt_fingerprints_are_rebuilt_from_database(self):
         blacklist = Blacklist()
         blacklist.rebuild(["phish.example"])

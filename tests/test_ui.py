@@ -48,7 +48,7 @@ class FrictionWindowTests(unittest.TestCase):
         self.root.after(ms, close)
 
     def test_updates_in_place_when_tier3_finishes(self) -> None:
-        engine = Engine(dict(DEFAULTS), load_rules(), age_lookup=lambda h: (time.sleep(0.3), AgeInfo(2))[1])
+        engine = Engine(dict(DEFAULTS, ml_enabled=False), load_rules(), age_lookup=lambda h: (time.sleep(0.3), AgeInfo(2))[1])
         preliminary, job = engine.inspect_fast("https://vcb-digibank.com/")
         assert job is not None
         self.assertEqual(preliminary.level, "WARN")
@@ -74,7 +74,7 @@ class FrictionWindowTests(unittest.TestCase):
         self.assertIn(plain.LABELS[lang()]["checking"], texts)     # Tk theo ui_language (mặc định tiếng Anh)
 
     def test_proceed_button_is_locked(self) -> None:
-        result = Engine(dict(DEFAULTS), load_rules(), age_lookup=lambda h: None).inspect(
+        result = Engine(dict(DEFAULTS, ml_enabled=False), load_rules(), age_lookup=lambda h: None).inspect(
             "https://vcb-digibanks.top/xac-nhan")
         self.close_window_after(300)
         started = time.monotonic()

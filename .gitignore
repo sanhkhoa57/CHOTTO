@@ -33,3 +33,6 @@ CHOTTO.spec
 .env.*
 !.env.example
 .dev.vars
+
+# Model ML (Tầng 2.5): chỉ commit bản numpy (.npz) + meta; file ONNX gốc lấy từ Output notebook Kaggle (xem docs/ML-MODEL.md)
+chotto/data/ml/*.onnx

@@ -244,11 +244,13 @@ def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None,
 
     def view_of(result: Result, checking: bool) -> dict[str, Any]:
         from ..shield import shield_view
+        from ..viewmodel import tier_breakdown
 
         if not rules:
             rules.update(load_rules())
         # Điểm rủi ro chỉ hiện ở Desktop (to, nhìn là hiểu); view dùng chung với tiện ích không có khóa này.
-        view = {**shield_view(result, checking, rules, cfg["ui_language"]), "score": max(0, min(100, int(result.score)))}
+        view = {**shield_view(result, checking, rules, cfg["ui_language"]), "score": max(0, min(100, int(result.score))),
+                "tiers": tier_breakdown(result, cfg["ui_language"])}
         info = guard_of(result.level, cfg["ui_language"])
         if info is not None:
             view["guardian"] = info
@@ -540,7 +542,10 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     """
     from .. import ui
 
+    from ..ml import url_model
+
     ui.enable_dpi_awareness()
+    url_model.preload(load_config()["ml_enabled"])      # numpy phải nạp ở luồng chính, trước Tk (xem preload)
     root = _create_root()
     if root is None:
         return 1

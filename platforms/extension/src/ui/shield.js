@@ -161,6 +161,7 @@
     const headline = el("h1", "sh-headline");
     headline.id = `${prefix}-title`;
     const sub = el("p", "sh-sub");
+    const tiers = el("p", "sh-tiers");   // tầng nào dừng link (chỉ Desktop gửi view.tiers)
 
     const domain = el("section", "sh-domain");
     const caption = el("div", "sh-cap");
@@ -229,7 +230,7 @@
     const hint = el("p", "sh-hint");
     actions.append(back, more, proceed, noteLine, hint);
 
-    root.append(head, headline, sub, domain, whyBtn, whyBody, actions);
+    root.append(head, headline, sub, tiers, domain, whyBtn, whyBody, actions);
     container.append(root);
 
     /** @type {ShieldView | null} */
@@ -303,6 +304,8 @@
       if (next.checking) headline.dataset.reserve = "";     // Tầng 3 còn chạy: câu kết luận có thể đổi, giữ chỗ 2 dòng để bố cục không nhảy
       headline.textContent = clean(next.headline);
       sub.textContent = clean(next.reasonShort);
+      tiers.textContent = clean(next.tiers || "");
+      tiers.hidden = !next.tiers;
       caption.textContent = clean(next.labels.caption);
       renderUrl(next.domain);
       puny.textContent = next.domain.punycode ? clean(next.domain.punycode) : "";

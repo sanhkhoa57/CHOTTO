@@ -27,6 +27,7 @@ REM chotto\mascot\assets: sprite + mask nhân vật taskbar. chotto\web: giao di
     --add-data "chotto\web;chotto\web" ^
     --add-data "chotto\mascot\assets;chotto\mascot\assets" ^
     --add-data "build\vendor\llama_engine;llama_engine" ^
+    --hidden-import chotto.ml.npmodel ^
     --collect-all webview ^
     main.py
 if errorlevel 1 (

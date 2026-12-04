@@ -120,6 +120,7 @@
       const k = sw.dataset.key;
       sw.setAttribute("aria-checked", k === "unknown_source_policy" ? s.settings[k] === "inspect" : !!s.settings[k]);
     });
+    $("#mlNote").hidden = s.ml_available !== false;                 // bản cài chưa kèm model: nút vẫn lưu được
     $$("#seconds button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.s) === s.settings.friction_seconds));
     $$("#buddyStartup button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === (s.settings.mascot_startup || "login")));
     SLIDERS.forEach((x) => { if (document.activeElement !== x.input) x.show(s.settings[x.key] || x.fallback); });   // đang kéo thì không giật thanh về chỗ cũ
@@ -810,6 +811,7 @@
       const warn = v.level === "WARN";
       out.innerHTML = `${verdictHTML(warn ? "warn" : "high", t(warn ? "check.suspicious" : "check.danger"), v.title, v.score)}
         <div class="parts">${partsHTML(v.parts)}</div>${officialHTML(v)}
+        ${v.tiers ? `<p><strong>${esc(v.tiers)}</strong></p>` : ""}
         ${v.reasons.length ? `<ul>${v.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
     }
   }
@@ -836,7 +838,8 @@
   const DEMO = {
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
-    settings: { guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", tier3_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
+    ml_available: !location.search.includes("noml"),
+    settings: { guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",
       ui_theme: new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light",
       mascot_enabled: true, mascot_startup: "login", mascot_fps: 60, mascot_sleep_s: 3, mascot_run_s: 3, mascot_pinned: false, mascot_colors: ["#3c3840", "#503065", "#f8d5c0", "#342928", "#25242b", "#bc8e3f"],

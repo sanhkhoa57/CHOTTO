@@ -1,6 +1,6 @@
 [project]
 name = "chotto"
-version = "1.5.1"
+version = "1.6.0"
 requires-python = ">=3.15"
 dependencies = [
     "pywebview>=6.0",
@@ -12,3 +12,14 @@ dependencies = [
     "zxing-cpp>=2.3 ; sys_platform == 'win32' or sys_platform == 'darwin'",
     "truststore>=0.10.5",
 ]
+
+[project.optional-dependencies]
+# Tầng 2.5: model ML offline (chotto/ml) chạy bằng numpy thuần. Không cài thì CHOTTO tự bỏ qua tầng này.
+ml = [
+    "numpy>=2.0",
+]
+
+[[tool.mypy.overrides]]
+# Chép nguyên văn từ notebook train (chotto_url_train.ipynb); sửa tay là lệch feature lúc train.
+module = "chotto.ml.url_features"
+ignore_errors = true

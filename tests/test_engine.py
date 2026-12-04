@@ -28,7 +28,7 @@ def tearDownModule() -> None:
 
 def engine(age: Callable[[str], AgeInfo | None] | None = None, tier3: bool = True,
            blacklist: Blacklist | None = None) -> Engine:
-    cfg = dict(DEFAULTS, tier3_enabled=tier3)
+    cfg = dict(DEFAULTS, tier3_enabled=tier3, ml_enabled=False)  # luật Tầng 1-3; Tầng 2.5 kiểm ở test_ml
     return Engine(cfg, RULES, blacklist=blacklist, age_lookup=age or (lambda h: None))
 
 

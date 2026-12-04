@@ -1,0 +1,124 @@
+========================================================================
+GHI CHÚ: CÁCH CHẤM ĐIỂM CHOTTO (CHƯA CÓ AI vs. KHI TÍCH HỢP AI TẦNG 2.5)
+========================================================================
+
+1. NGƯỠNG ĐIỂM CHUNG (trong chotto/data/rules.json)
+------------------------------------------------------------------------
+- Thang điểm: 0 -> 100
+- Mức rủi ro:
+  + SAFE    : điểm < 30
+  + WARN    : 30 <= điểm < 60  (ngưỡng friction = 30)
+  + HIGH    : điểm >= 60       (ngưỡng high = 60)
+  + BLOCKED : 100 điểm         (khớp danh sách đen ở Tầng 1)
+- Vùng gọi Tầng 3 mặc định: 10 <= điểm <= 50 (tier3_low = 10, tier3_high = 50)
+
+
+========================================================================
+2. KHI CHƯA CÓ AI (HIỆN TẠI - ĐỒNG BỘ 3 NỀN TẢNG: WINDOWS, ANDROID, EXTENSION)
+========================================================================
+
+Luồng xử lý:
+  [Bóc link] -> [Tầng 1: Blacklist] -> [Tầng 2: Luật cứng] -> [Tầng 3: Tuổi tên miền]
+
+Chi tiết từng bước:
+- Tầng 1 (Danh sách đen):
+  + Khớp -> 100 điểm, mức BLOCKED, dừng ngay (không chạy Tầng 2, 3).
+
+- Tầng 2 (Luật cứng / Heuristics):
+  + Chấm điểm các dấu hiệu: mạo danh thương hiệu (typosquat +45, homoglyph +45,
+    combosquat +40), đuôi tên miền rủi ro (+18), từ khóa dụ dỗ (+12/từ, tối đa +30),
+    free_hosting (+32), entropy (+13), link rút gọn (+30)...
+  + Tổng điểm Tầng 2 (gọi là t2) được kẹp trong khoảng 0..100.
+
+- Điều kiện gọi Tầng 3:
+  + Chạy khi: 10 <= t2 <= 50
+    (và không phải tên miền tin cậy, không phải IP, không phải link rút gọn...).
+  + Nếu t2 < 10 : bỏ qua Tầng 3 -> kết luận SAFE luôn (đỡ tốn mạng).
+  + Nếu t2 > 50 : bỏ qua Tầng 3 -> luật cứng đã đủ chắc chắn, không cần tra mạng.
+
+- Tầng 3 (Tra tuổi tên miền qua RDAP/WHOIS - chạy nền):
+  + Tên miền mới đăng ký -> CỘNG điểm theo đường cong age_curve.
+  + Tên miền lâu năm     -> TRỪ điểm để "giải oan"
+    (ngoại lệ: nếu Tầng 2 phát hiện mạo danh thương hiệu thì KHÔNG được trừ điểm).
+  + Điểm cuối = kẹp(t2 + điểm_tuổi, 0..100) -> chốt mức SAFE / WARN / HIGH.
+
+
+========================================================================
+3. KHI TÍCH HỢP AI Ở TẦNG 2.5 (DESKTOP)
+========================================================================
+
+Luồng xử lý:
+  [Bóc link] -> [Tầng 1] -> [Tầng 2: Luật cứng (t2)]
+                         -> [Tầng 2.5: Mini Model AI (ml)]
+                         -> [Tầng 3: Tuổi tên miền]
+
+Hai quy tắc vàng cần nhớ:
+------------------------------------------------------------------------
+QUY TẮC 1: "AI có quyền BẬT Tầng 3, nhưng KHÔNG có quyền TẮT Tầng 3."
+------------------------------------------------------------------------
+Tách điều kiện gọi Tầng 3 làm 2 vế riêng:
+  - Chặn dưới (>= 10): xét theo ĐIỂM SAU KHI CÓ AI  (score_after_ml >= 10)
+    -> Link zero-day bị Tầng 2 chấm 0 điểm nhưng AI nghi ngờ vẫn BẬT được Tầng 3.
+  - Chặn trên (<= 50): chỉ xét theo ĐIỂM TẦNG 2 GỐC (t2 <= 50)
+    -> Dù AI có đẩy tổng điểm lên 60 hay 70 thì Tầng 3 VẪN CHẠY để kiểm chứng
+       tuổi tên miền. Chỉ tắt Tầng 3 khi bản thân luật cứng (t2) đã > 50.
+
+Lợi ích:
+  - Không làm chậm lúc bấm link (vì phần cục bộ trả kết quả sơ bộ ngay trong vài ms,
+    Tầng 3 chạy nền rồi mới cập nhật).
+  - Nếu AI đoán nhầm trang sạch lâu năm -> Tầng 3 còn cơ hội tra ra tuổi domain
+    để trừ điểm "giải oan".
+  - Nếu AI đoán đúng trang lừa đảo mới lập -> Tầng 3 bổ sung thêm lý do cực kỳ
+    thuyết phục cho người dùng: "Tên miền mới đăng ký cách đây X ngày".
+
+------------------------------------------------------------------------
+QUY TẮC 2: Tránh cộng trùng điểm (Double-counting) giữa Tầng 2 và AI
+------------------------------------------------------------------------
+Tầng 2 và model AI (url_features) dùng nhiều đặc trưng giống nhau (entropy,
+TLD rủi ro, từ khóa, thương hiệu...). Nếu cộng thẳng t2 + ml (ví dụ +30/+45),
+cùng một dấu hiệu sẽ bị tính điểm 2 lần, làm điểm vọt lên rất nhanh.
+
+Cách gộp điểm nên dùng thay vì cộng tuyến tính:
+  - Cách A (Sàn điểm - đơn giản nhất):
+      score_after_ml = max(t2, ml_score)
+      (Ví dụ: t2 = 0, AI chấm 45 -> lấy 45; t2 = 35, AI chấm 45 -> lấy 45, không thành 80).
+  - Cách B (Cộng có giảm chấn):
+      AI cộng mạnh khi t2 thấp (t2 < 30, vùng Tầng 2 bị mù hoặc trang tự dựng trên
+      nền tảng uy tín như sites.google.com/view/...), còn khi t2 đã cao thì chỉ
+      cộng nhẹ (+10..+15) để xác nhận thêm.
+
+
+========================================================================
+4. SO SÁNH NHANH 4 TÌNH HUỐNG THỰC TẾ (ÁP DỤNG QUY TẮC 1)
+========================================================================
+
+Tình huống 1: Link sạch bình thường
+  - t2 = 0, AI = 0 -> score_after_ml = 0
+  - Tầng 3: KHÔNG chạy (0 < 10) -> SAFE.
+
+Tình huống 2: Link sạch lâu năm nhưng bị AI đoán nhầm (False Positive)
+  - t2 = 15, AI đẩy lên 60
+  - Nếu dùng kiểu cũ (xét 60 <= 50) : TẮT Tầng 3 -> Báo nhầm HIGH (sai).
+  - Theo Quy tắc 1 (t2 = 15 <= 50)  : VẪN CHẠY Tầng 3 -> Tra ra domain 10 năm tuổi
+                                      -> Trừ điểm, giảm mức cảnh báo / giải oan.
+
+Tình huống 3: Link lừa đảo Zero-day (Tầng 2 bị mù)
+  - t2 = 0, AI đẩy lên 45
+  - Chưa có AI : 0 < 10 -> Tắt Tầng 3 -> Lọt lưới SAFE.
+  - Có AI      : 45 >= 10 và t2 = 0 <= 50 -> BẬT Tầng 3 -> Tra ra domain mới lập 2 ngày
+                 -> Cộng thêm điểm lên HIGH + có lý do tuổi tên miền rõ ràng.
+
+Tình huống 4: Link lừa đảo lộ liễu (luật cứng đã bắt gọn)
+  - t2 = 65
+  - Theo Quy tắc 1 (t2 = 65 > 50) : TẮT Tầng 3 -> Báo HIGH ngay (giống hệt lúc chưa có AI).
+
+
+========================================================================
+5. GHI NHỚ VỀ ĐỒNG BỘ 3 NỀN TẢNG (DESKTOP / ANDROID / EXTENSION)
+========================================================================
+- Không sửa rules.json vì AI. Giữ lõi luật Tầng 1-2-3 đồng bộ 100% giữa 3 bản.
+- Bộ test đối chiếu đa nền tảng (engine_vectors.json / test_parity.py) luôn chạy
+  với ml_enabled = False để đảm bảo phần lõi không lệch nhau.
+- AI là lớp bảo vệ cộng thêm cục bộ trên Desktop (có thể bật/tắt trong config.json),
+  hiển thị rõ tín hiệu riêng trên UI/nhật ký để người dùng không bị khó hiểu nếu
+  so sánh với Android/Extension.

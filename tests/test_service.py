@@ -280,7 +280,7 @@ class ReleaseTests(IsolatedDataDir):
         self.assertEqual(blacklist.lookup("moi-lua-dao.top"), "moi-lua-dao.top")
 
     def test_engine_release_is_safe_before_use(self) -> None:
-        engine = Engine(dict(DEFAULTS), load_rules(), age_lookup=lambda h: None)
+        engine = Engine(dict(DEFAULTS, ml_enabled=False), load_rules(), age_lookup=lambda h: None)
         engine.release()
         self.assertEqual(engine.inspect("https://sub.phish-test.chotto.invalid/").level, "BLOCKED")
         engine.release()

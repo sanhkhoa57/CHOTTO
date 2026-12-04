@@ -48,6 +48,7 @@
       <ul>
       <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định (tên miền, mức rủi ro, lựa chọn của bạn), cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi.</li>
       <li>Nhật ký chẩn đoán <i>chotto.log</i> (xoay vòng, tối đa khoảng 4 MB) ghi hoạt động và lỗi của ứng dụng để sửa lỗi. Khi “Ghi nhật ký” đang bật, file này cũng ghi tên miền của link vừa nhận (không ghi đường dẫn hay tham số). File này không gửi đi đâu.</li>
+      <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
@@ -138,6 +139,7 @@
       <ul>
       <li>Links you click are analysed locally. The decision log (domain, risk level, your choice), settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded.</li>
       <li>The diagnostic log <i>chotto.log</i> (rotating, about 4 MB at most) records app activity and errors for troubleshooting. While “Activity log” is on, it also records the domain of each link received (never the path or parameters). It is never uploaded.</li>
+      <li>On-device AI analyzer (Tier 2.5, Windows app): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>

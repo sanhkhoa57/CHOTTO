@@ -249,6 +249,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--rules", type=Path, help="đo với file rules.json khác (mặc định: bản đóng gói)")
     parser.add_argument("--weights", type=Path, help="file JSON {mã trọng số: điểm} ghi đè weights")
     parser.add_argument("--no-popular", action="store_true", help="không dùng danh sách tên miền phổ biến")
+    parser.add_argument("--ml", action="store_true",
+                        help="bật Tầng 2.5 (model ML); mặc định tắt để số đo là của luật Tầng 2 như Extension/Android")
     parser.add_argument("--test-split", action="store_true",
                         help="chỉ đo trên mẫu thuộc tập giữ riêng (mọi nhóm), để so với trọng số học từ phần còn lại")
     parser.add_argument("--holdout", type=float, default=0.0,
@@ -280,7 +282,7 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError) as exc:
         print(f"Lỗi dữ liệu: {exc}", file=sys.stderr)
         return 1
-    cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=False)
+    cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=False, ml_enabled=args.ml)
     engine = Engine(cfg, rules, blacklist=NoBlacklist(), age_lookup=lambda host: None)
     samples = negatives + positives
     if args.test_split:

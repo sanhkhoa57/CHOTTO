@@ -8,6 +8,7 @@ __all__ = ["TEXT", "lang", "tr"]
 TEXT: Final[dict[str, dict[str, str]]] = {
     "en": {
         "settings.title": "CHOTTO – Settings", "settings.tagline": "Hold on! Check Zalo links before they open.",
+        "set.ml": "On-device AI link analyzer (Tier 2.5), runs offline",
         "set.tier3": "Look up domain age online (Tier 3). Off = fully private",
         "set.advice": "Show local advice when the domain age can't be looked up",
         "set.unknown": "Also check links whose source can't be identified",
@@ -33,6 +34,7 @@ TEXT: Final[dict[str, dict[str, str]]] = {
     },
     "vi": {
         "settings.title": "CHOTTO – Cài đặt", "settings.tagline": "Khoan đã! Kiểm tra link Zalo trước khi mở.",
+        "set.ml": "Bộ phân tích AI cục bộ (Tầng 2.5), chạy ngoại tuyến",
         "set.tier3": "Tra tuổi tên miền qua mạng (Tầng 3). Tắt = riêng tư 100%",
         "set.advice": "Hiện lời khuyên cục bộ khi không tra được tuổi tên miền",
         "set.unknown": "Kiểm tra cả link không xác định được nguồn gọi",

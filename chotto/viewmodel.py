@@ -21,7 +21,7 @@ from .util import registered_domain, sanitize_for_display
 if TYPE_CHECKING:
     from .engine import Result
 
-__all__ = ["brand_of", "friction_view", "official_domain", "reason_text", "tier_text", "url_parts"]
+__all__ = ["brand_of", "friction_view", "official_domain", "reason_text", "tier_breakdown", "tier_text", "url_parts"]
 
 _PATH_LIMIT: Final[int] = 36
 _RAW_LIMIT: Final[int] = 90
@@ -93,6 +93,10 @@ _REASONS_EN: Final[dict[str, Callable[[Mapping[str, Any], str], str]]] = {
     "hyphens": _fill("The domain has an unusual number of hyphens", ""),
     "digits": _fill("The domain contains many random digits", ""),
     "free_hosting": _fill("The page is on a free website builder anyone can use in minutes", ""),
+    "ml": _fill("Chotto's on-device AI analyzer rates this link as resembling a scam ({0}%)", r"\((\d+)%\)",
+                "Chotto's on-device AI analyzer rates this link as resembling a scam"),
+    "platform_abuse": _fill("A self-made page on {0} poses as a brand or uses scam keywords", r"trên (\S+)",
+                            "A self-made page on a trusted platform poses as a brand or uses scam keywords"),
     "nested_redirect": _fill("The link is wrapped in many redirects to hide where it goes", ""),
     "http": _fill("The link is not encrypted (http://)", ""),
     "at_sign": _fill("Contains an @ sign to hide the real domain", ""),
@@ -155,6 +159,32 @@ def tier_text(result: Result, lang: str = "en") -> str:
     if result.tier_reached == 3 and result.domain_age_days is not None:
         return text["src3"]
     return text["src2"]
+
+
+_TIER_OF: Final[dict[str, str]] = {"blacklist": "1", "platform_abuse": "2.5rule", "ml": "2.5ai", "age": "3"}
+_TIER_LABELS: Final[dict[str, dict[str, str]]] = {
+    "vi": {"lead": "Phát hiện ở", "1": "Tầng 1 (danh sách đen)", "2": "Tầng 2 (dấu hiệu)", "2.5rule": "Tầng 2.5 (luật trang tự dựng)",
+           "2.5ai": "Tầng 2.5 (AI)", "3": "Tầng 3 (tuổi tên miền)"},
+    "en": {"lead": "Caught by", "1": "Tier 1 (blocklist)", "2": "Tier 2 (warning signs)", "2.5rule": "Tier 2.5 (hosted-page rule)",
+           "2.5ai": "Tier 2.5 (AI)", "3": "Tier 3 (domain age)"},
+}
+
+
+def tier_breakdown(result: Result, lang: str = "en") -> str:
+    """Tầng nào dừng link và mỗi tầng góp bao nhiêu điểm, suy từ mã dấu hiệu.
+
+    Trả chuỗi rỗng khi không có dấu hiệu nào (vd. link không phân tích được). Tổng các phần có thể quá 100
+    vì điểm cuối bị chặn trần.
+    """
+    labels = _TIER_LABELS["vi" if lang == "vi" else "en"]
+    totals: dict[str, int] = {}
+    for signal in result.signals:
+        key = _TIER_OF.get(str(signal.get("code", "")), "2")
+        totals[key] = totals.get(key, 0) + int(signal.get("points", 0))
+    if "1" in totals:                       # danh sách đen chặn thẳng, không cộng điểm các tầng
+        return f"{labels['lead']}: {labels['1']}"
+    parts = [f"{labels[k]} {totals[k]:+d}" for k in ("2", "2.5rule", "2.5ai", "3") if totals.get(k)]
+    return f"{labels['lead']}: {' · '.join(parts)}" if parts else ""
 
 
 def _part(text: str, kind: str, label: str = "") -> dict[str, str]:
@@ -242,5 +272,6 @@ def friction_view(result: Result, checking: bool, rules: Mapping[str, Any], lang
         "advice": _advice(result, checking, lang),
         "general": GENERAL_EN if lang == "en" else GENERAL,
         "source": tier_text(result, lang),
+        "tiers": tier_breakdown(result, lang),
         "full_url": _truncate(sanitize_for_display(result.final_url or result.url), 160),
     }

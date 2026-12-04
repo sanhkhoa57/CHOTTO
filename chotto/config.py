@@ -53,6 +53,13 @@ MASCOT_RUN_RANGE: Final[tuple[int, int]] = (1, 60)         # số giây mỗi l�
 # design/chotto_mascot_customizer.html và ``chotto/mascot/assets/palette.json`` (có test kiểm tra).
 MASCOT_DEFAULT_COLORS: Final[tuple[str, ...]] = ("#3c3840", "#503065", "#f8d5c0", "#342928", "#25242b", "#bc8e3f")
 _HEX_COLOR: Final[re.Pattern[str]] = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Tầng 2.5 (model ML): URL chỉ có host (path rỗng/"/", không query) mà model chấm ở vùng giữa [ngưỡng FPR 1%, ngưỡng FPR 0,1%):
+#   "normal"     tính ml_points_moderate như URL có path
+#   "soft"       tính ml_points_host_only_soft (một mình không tới WARN, cộng với dấu hiệu Tầng 2 thì có thể)
+#   "strict"     không tính
+#   "strict_sub" không tính nếu host có subdomain khác www; tên miền gốc và www như "normal"
+HostOnlyMode = Literal["normal", "soft", "strict", "strict_sub"]
+HOST_ONLY_MODES: Final[tuple[str, ...]] = ("normal", "soft", "strict", "strict_sub")
 # Hỏi đáp của nhân vật: "free" (máy chủ Chotto, 3 lượt/ngày) | "byok" (khóa API riêng) | "local" (llama.cpp chạy trên máy).
 MascotAIMode = Literal["free", "byok", "local"]
 MASCOT_AI_MODES: Final[tuple[str, ...]] = ("free", "byok", "local")
@@ -67,6 +74,14 @@ class Config(TypedDict):
     """Cấu hình người dùng đã được kiểm tra."""
 
     tier3_enabled: bool
+    ml_enabled: bool
+    ml_points_strong: int
+    ml_points_moderate: int
+    ml_points_host_only_soft: int
+    ml_confirm_points: int
+    ml_platform_rule: bool
+    ml_overrides_free_hosting: bool
+    ml_host_only_mode: HostOnlyMode
     ai_advice: bool
     friction_seconds: int
     tier3_timeout: float
@@ -105,6 +120,16 @@ class Config(TypedDict):
 
 DEFAULTS: Final[Config] = {
     "tier3_enabled": True,          # Bật = tra tuổi tên miền qua mạng. Tắt = AI's Advices (100% offline)
+    # Tầng 2.5: model ML chạy trên máy (Desktop; cần numpy + chotto/data/ml, thiếu thì tự bỏ qua). Gộp điểm với Tầng 2 theo
+    # engine.combine_ml (sàn điểm + phần bù tối đa ml_confirm_points), không cộng thẳng.
+    "ml_enabled": True,
+    "ml_points_strong": 45,         # Điểm AI khi model vượt ngưỡng FPR 0,1%
+    "ml_points_moderate": 30,       # Điểm AI khi model vượt ngưỡng FPR 1%
+    "ml_points_host_only_soft": 15,  # Chế độ "soft": điểm AI cho URL chỉ có host ở vùng giữa
+    "ml_confirm_points": 12,        # Tầng 2 đã nghi ngờ thì AI chỉ cộng thêm tối đa chừng này (chống cộng trùng)
+    "ml_platform_rule": True,       # Luật trang tự dựng trên nền tảng uy tín (sites.google.com, forms...)
+    "ml_overrides_free_hosting": True,  # Trang trên nền tảng mà model thấy sạch (< ngưỡng FPR 1%): bỏ dấu hiệu free_hosting
+    "ml_host_only_mode": "soft",    # Xem HOST_ONLY_MODES
     "ai_advice": True,              # Lời khuyên cục bộ khi Tầng 3 tắt/không khả dụng
     "friction_seconds": 5,          # Thời gian khóa nút "vẫn mở" ở mức WARN (HIGH +3s, BLOCKED +5s)
     "tier3_timeout": 1.8,           # Giây, tổng thời gian tối đa của Tầng 3
@@ -145,7 +170,7 @@ _MAX_CONTACT: Final[int] = 80
 
 # Các khóa người dùng được xem và sửa từ cửa sổ ứng dụng / cài đặt (các khóa khác như trình duyệt đã lưu thì không).
 SETTINGS_KEYS: Final[tuple[str, ...]] = (
-    "tier3_enabled", "ai_advice", "log_decisions", "unknown_source_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
+    "tier3_enabled", "ml_enabled", "ai_advice", "log_decisions", "unknown_source_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
     "guardian_enabled", "guardian_warn_policy", "guardian_contact",
     "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_custom", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
     "mascot_ai_mode", "mascot_byok_provider", "mascot_byok_base_url", "mascot_byok_model", "mascot_local_model",
@@ -154,6 +179,8 @@ SETTINGS_KEYS: Final[tuple[str, ...]] = (
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
 _INT_RANGES: Final[dict[str, tuple[int, int]]] = {"friction_seconds": (3, 15), "log_retention_days": (1, 3650),
                                                   "mascot_fps": MASCOT_FPS_RANGE,
+                                                  "ml_points_strong": (0, 100), "ml_points_moderate": (0, 100),
+                                                  "ml_points_host_only_soft": (0, 100), "ml_confirm_points": (0, 100),
                                                   "mascot_sleep_s": MASCOT_SLEEP_RANGE, "mascot_run_s": MASCOT_RUN_RANGE}
 _FLOAT_RANGES: Final[dict[str, tuple[float, float]]] = {
     "tier3_timeout": (0.5, 3.0), "cache_ttl_hours": (24.0, 72.0), "mascot_pos": (0.0, 1.0),
@@ -356,6 +383,8 @@ def validate_config(raw: Mapping[str, Any]) -> Config:
         elif key == "guardian_contact":
             if isinstance(value, str):
                 accepted = "".join(c for c in value if c.isprintable()).strip()[:_MAX_CONTACT]
+        elif key == "ml_host_only_mode":
+            accepted = value if value in HOST_ONLY_MODES else None
         elif key == "mascot_startup":
             accepted = value if value in MASCOT_STARTUPS else None
         elif key == "mascot_ai_mode":
@@ -377,6 +406,12 @@ def validate_config(raw: Mapping[str, Any]) -> Config:
             _LOG.warning("Giá trị cấu hình không hợp lệ cho %s: %r, dùng mặc định", key, value)
             continue
         cfg[key] = accepted
+    ml_order = ("ml_points_strong", "ml_points_moderate", "ml_points_host_only_soft")
+    if not cfg["ml_points_strong"] >= cfg["ml_points_moderate"] >= cfg["ml_points_host_only_soft"]:
+        # model càng chắc càng phải nhiều điểm: thứ tự đảo (sửa tay config.json) thì cả ba về mặc định
+        _LOG.warning("Điểm Tầng 2.5 phải giảm dần %s, dùng mặc định", ml_order)
+        for key in ml_order:
+            cfg[key] = DEFAULTS[key]  # type: ignore[literal-required]
     return cast(Config, cfg)
 
 

@@ -31,7 +31,7 @@ RULES = load_rules()
 
 
 def inspect(url: str) -> Result:
-    return Engine(dict(DEFAULTS), RULES, age_lookup=lambda h: None).inspect(url)
+    return Engine(dict(DEFAULTS, ml_enabled=False), RULES, age_lookup=lambda h: None).inspect(url)
 
 
 def seconds_for(level: str) -> int:

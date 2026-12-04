@@ -430,12 +430,14 @@ class Blacklist:
             _LOG.exception("Không đọc được blacklist.seed.txt")
             return []
 
-    def rebuild(self, lines: Iterable[object], protected: Iterable[str] = ()) -> int:
+    def rebuild(self, lines: Iterable[object], protected: Iterable[str] = (), shared: Iterable[str] = ()) -> int:
         """Dựng lại toàn bộ danh sách đen từ các dòng dữ liệu.
 
         Args:
             lines: Các dòng (tên miền, URL, AdGuard). Dòng hỏng bị bỏ qua.
             protected: Tên miền tin cậy; mục thuộc các tên miền này bị loại để chống đầu độc dữ liệu.
+            shared: Tên miền dùng chung (dịch vụ rút gọn link): chỉ giữ mục có đường dẫn (``bit.ly/abc``),
+                bỏ mục cả tên miền (``bit.ly``) vì sẽ chặn mọi link rút gọn.
 
         Returns:
             Số khóa đã ghi.
@@ -444,11 +446,12 @@ class Blacklist:
             BlacklistError: Không lấy được khóa file hoặc không ghi được.
         """
         with _file_lock(self.lock_path):
-            return self._rebuild_locked(lines, protected)
+            return self._rebuild_locked(lines, protected, shared)
 
-    def _rebuild_locked(self, lines: Iterable[object], protected: Iterable[str]) -> int:
+    def _rebuild_locked(self, lines: Iterable[object], protected: Iterable[str], shared: Iterable[str] = ()) -> int:
         """Thân của ``rebuild``; người gọi phải đang giữ khóa file."""
         protected_set = tuple(normalize_host(d) for d in protected if isinstance(d, str) and d)
+        shared_set = tuple(normalize_host(d) for d in shared if isinstance(d, str) and d)
         psl = default_psl()
         keys: set[str] = set()
         skipped = 0
@@ -463,9 +466,12 @@ class Blacklist:
             if protected_set and _is_protected(host, protected_set):
                 skipped += 1
                 continue
+            if path is None and shared_set and _is_protected(host, shared_set):
+                skipped += 1           # vd. Phishing.Database có dòng "bit.ly.": chặn cả dịch vụ rút gọn
+                continue
             keys.add(_entry_to_key(host, path))
         if skipped:
-            _LOG.warning("Đã loại %d mục danh sách đen trùng tên miền tin cậy/hậu tố công cộng", skipped)
+            _LOG.warning("Đã loại %d mục danh sách đen trùng tên miền tin cậy/dùng chung/hậu tố công cộng", skipped)
 
         self.close()
         token = uuid.uuid4().hex
@@ -763,4 +769,5 @@ def update_from_sources(rules: dict[str, Any], timeout: float = 30.0, log: LogFn
             "giữ nguyên danh sách cũ.")
         return 0
     collected.extend(blacklist.read_seed())
-    return blacklist.rebuild(collected, protected=_protected_domains(rules))
+    shared = [d for d in rules.get("shorteners", []) if isinstance(d, str)]
+    return blacklist.rebuild(collected, protected=_protected_domains(rules), shared=shared)

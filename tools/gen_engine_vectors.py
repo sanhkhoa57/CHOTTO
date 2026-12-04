@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         from chotto.config import DEFAULTS, load_rules
         from chotto.engine import Engine
 
-        cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=True)
+        cfg = dict(DEFAULTS, tier3_enabled=False, ai_advice=True, ml_enabled=False)  # Extension/Android chưa có Tầng 2.5
         engine = Engine(cfg, rules=load_rules())
         try:
             urls = collect_urls(args.phish, args.crux, args.sample, args.seed)

@@ -39,6 +39,10 @@ TIPS: Final[dict[str, str]] = {
     "hyphens": "Nhiều dấu gạch ngang là đặc điểm của tên miền ghép để giả mạo.",
     "digits": "Tên miền chứa nhiều chữ số ngẫu nhiên, thường thấy ở trang lừa đảo dựng hàng loạt.",
     "free_hosting": "Trang được dựng trên nền tảng miễn phí, ngân hàng và cơ quan nhà nước không dùng loại địa chỉ này.",
+    "ml": "Bộ phân tích AI chạy ngay trên máy thấy link có nhiều đặc điểm giống các link lừa đảo đã biết. Đừng nhập mật khẩu "
+          "hay OTP; hãy tự mở ứng dụng chính thức.",
+    "platform_abuse": "Ai cũng có thể dựng trang trên Google Sites hay biểu mẫu miễn phí. Ngân hàng và dịch vụ thật "
+                      "không bao giờ dùng loại trang này để xác minh tài khoản.",
     "age": "Tên miền vừa được đăng ký gần đây; trang lừa đảo thường chỉ sống vài ngày.",
     "unparseable": "Liên kết có định dạng bất thường. Hãy hỏi lại người gửi trước khi mở.",
 }
@@ -92,6 +96,10 @@ TIPS_EN: Final[dict[str, str]] = {
     "hyphens": "Many hyphens are typical of domains stitched together to impersonate a brand.",
     "digits": "The domain has many random digits, common on scam pages built in bulk.",
     "free_hosting": "The page is built on a free platform; banks and government agencies never use addresses like this.",
+    "ml": "The on-device AI analyzer finds many traits of known scam links here. Don't enter passwords or OTP codes; "
+          "open the official app yourself.",
+    "platform_abuse": "Anyone can build a page on Google Sites or a free form. Real banks and services never use pages "
+                      "like this to verify your account.",
     "age": "The domain was registered very recently; scam pages usually live only a few days.",
     "unparseable": "The link has an unusual format. Ask the sender before opening it.",
 }

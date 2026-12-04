@@ -36,6 +36,7 @@ from .messages import msg as _msg
 from .platforms import win32_window
 from .platforms import window as osw
 from .core.url import SUPPORTED_SCHEMES, get_scheme
+from .ml import url_model
 from .tier1 import last_update_success
 from .viewmodel import friction_view
 
@@ -307,6 +308,7 @@ class AppApi:
             "default_handler": platforms.is_default_handler(),
             "blacklist_text": _blacklist_text(last_update_success(), lang=cfg["ui_language"]),
             "mascot_supported": _mascot_supported(),
+            "ml_available": url_model.installed(),                # Tầng 2.5: bản cài có kèm model + numpy không
             "uninstall_opens_browser": sys.platform == "win32",   # Windows: gỡ mở trang Chrome trong Cài đặt
             "mascot_ai": _mascot_ai_state(),
             # File hỏng khi đang tắt: coi như chưa có PIN để đặt lại được (đang bật thì vẫn khóa).
@@ -992,6 +994,7 @@ def run_host() -> int:
         # Windows 10 thiếu WebView2: pywebview tự lùi về MSHTML (IE), không chạy nổi giao diện này -> agent dùng Tk.
         _LOG.warning("Không có Microsoft Edge WebView2: agent dùng giao diện Tk")
         return 3
+    url_model.preload(load_config()["ml_enabled"])       # numpy phải nạp ở luồng chính, trước WebView2 (xem preload)
     host = Host(Wire(proto_out), webview, sys.stdin.readline)
     try:
         return host.run()

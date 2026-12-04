@@ -210,6 +210,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
     """
     from .config import load_rules
     from .shield import shield_view
+    from .viewmodel import tier_breakdown
     from .ui_shield import Shield
 
     language = lang()
@@ -229,7 +230,7 @@ def show_friction(root: tk.Tk, result: Result, seconds_for: Callable[[str], int]
             top.destroy()
 
     def view_of(item: Result, checking: bool) -> dict[str, Any]:
-        view = shield_view(item, checking, rules, language)
+        view = {**shield_view(item, checking, rules, language), "tiers": tier_breakdown(item, language)}
         info = guard_of(item.level, language) if guard_of is not None else None
         if info is not None:
             view["guardian"] = info
@@ -352,6 +353,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
     tk.Label(frame, text=tr("settings.tagline", language), bg=BG, fg=MUTED,
              font=(ui_font, 10)).pack(anchor="w", pady=(0, 12))
 
+    var_ml = tk.BooleanVar(value=bool(working["ml_enabled"]))
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
     var_advice = tk.BooleanVar(value=bool(working["ai_advice"]))
     var_log = tk.BooleanVar(value=bool(working["log_decisions"]))
@@ -362,6 +364,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         return tk.Checkbutton(frame, text=text, variable=variable, bg=BG, fg=FG, selectcolor=PANEL,
                               activebackground=BG, activeforeground=FG, anchor="w", font=(ui_font, 10))
 
+    checkbox(tr("set.ml", language), var_ml).pack(fill="x")
     checkbox(tr("set.tier3", language), var_tier3).pack(fill="x")
     checkbox(tr("set.advice", language), var_advice).pack(fill="x")
     checkbox(tr("set.unknown", language), var_unknown).pack(fill="x")
@@ -387,7 +390,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
             return
         var_seconds.set(seconds)
         # Chỉ gửi đúng các khóa cửa sổ này sửa: gửi cả bản chụp lúc mở là ghi đè Guardian Mode / nhân vật vừa đổi ở nơi khác.
-        edited: dict[str, Any] = {"tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
+        edited: dict[str, Any] = {"ml_enabled": var_ml.get(), "tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
                                   "log_decisions": var_log.get(),
                                   "unknown_source_policy": "inspect" if var_unknown.get() else "forward",
                                   "friction_seconds": seconds}

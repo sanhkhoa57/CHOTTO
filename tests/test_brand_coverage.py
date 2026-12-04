@@ -20,7 +20,7 @@ FAKE = ("https://techcombank-xacthuc.top/", "https://lazada-quatang.store/", "ht
 class BrandCoverageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.engine = Engine(validate_config({"tier3_enabled": False}))
+        cls.engine = Engine(validate_config({"tier3_enabled": False, "ml_enabled": False}))
 
     def test_official_sites_are_safe(self) -> None:
         for url in OFFICIAL:

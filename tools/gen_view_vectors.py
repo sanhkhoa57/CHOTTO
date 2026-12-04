@@ -40,7 +40,7 @@ def comparable(view: dict[str, Any]) -> dict[str, Any]:
 def build() -> dict[str, Any]:
     """Dựng bộ vector từ ``engine_vectors.json`` bằng engine Python (Tầng 3 tắt, danh sách đen khởi tạo)."""
     rules = load_rules()
-    engine = Engine(dict(DEFAULTS, tier3_enabled=False, ai_advice=True), rules=rules)
+    engine = Engine(dict(DEFAULTS, tier3_enabled=False, ai_advice=True, ml_enabled=False), rules=rules)  # Extension chưa có Tầng 2.5
     try:
         urls = [v["url"] for v in json.loads(ENGINE_VECTORS.read_text("utf-8"))["vectors"] if v["level"] != "SAFE"]
         vectors = [{"url": url, "view": comparable(shield_view(engine.inspect(url), False, rules, "vi"))} for url in urls]

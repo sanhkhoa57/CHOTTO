@@ -63,6 +63,7 @@ def build_app() -> Path:
         "--add-data", f"{ROOT / 'chotto' / 'web'};chotto/web",
         "--add-data", f"{ROOT / 'chotto' / 'mascot' / 'assets'};chotto/mascot/assets",
         "--add-data", f"{ROOT / 'build' / 'vendor' / 'llama_engine'};llama_engine",
+        "--hidden-import", "chotto.ml.npmodel",   # Tầng 2.5: numpy + model trong chotto/data/ml (nạp lười)
         "--collect-all", "webview", ROOT / "main.py")
     return WORK / "dist" / "CHOTTO"
 

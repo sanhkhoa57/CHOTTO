@@ -171,7 +171,7 @@ class Shield:
         self._draw_icon(level, main, "#ffffff" if level == "BLOCKED" else ink)
         self.chip.config(text=view["levelLabel"], fg=ink)
         self.headline.config(text=view["headline"], height=2 if reserve or view["checking"] else 0)
-        self.sub.config(text=view["reasonShort"])
+        self.sub.config(text=chr(10).join(filter(None, (view["reasonShort"], view.get("tiers", "")))))
         self.caption.config(text=view["labels"]["caption"])
         self._render_url(view["domain"], tone)
         self.puny.pack_forget()

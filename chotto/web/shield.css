@@ -91,6 +91,7 @@
 .sh-url .odd { font-style: normal; color: var(--tone-ink); text-decoration: underline wavy var(--tone); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .sh-url mark { background: var(--tone-chip); color: var(--tone-ink); border-radius: 6px; padding: 0 3px; margin: 0 -1px; box-shadow: 0 2px 0 var(--tone); }
 .sh-puny { margin-top: 4px; font: 400 13px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; user-select: text; }
+.sh-tiers { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .sh-status:not(:empty), .sh-status[data-reserve] { margin-top: 12px; min-height: 22px; }
 .sh-status { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--muted); }
 .sh-official { color: var(--ink); display: inline-flex; align-items: center; gap: 10px; }
