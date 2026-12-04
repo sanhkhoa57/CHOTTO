@@ -282,7 +282,7 @@ def _done(text: str, question: str = "") -> Answer:
 
 
 def _canned(key: str) -> Answer:
-    return Answer(str(speech.LINES[key]), "normal", False)
+    return Answer(speech.line(key), "normal", False)
 
 
 def ask_free(message: str) -> Answer:
@@ -403,7 +403,7 @@ def gate(text: str, cfg: Mapping[str, Any]) -> tuple[str, speech.Kind] | None:
 def blocked_reply(cfg: Mapping[str, Any]) -> str | None:
     """Câu báo hết lượt nếu đang ở chế độ Miễn phí và đã dùng hết hôm nay, ngược lại ``None`` (được hỏi)."""
     if cfg.get("mascot_ai_mode", "free") == "free" and speech.quota_left() <= 0:
-        return str(speech.LINES["quota"])
+        return speech.line("quota")
     return None
 
 
@@ -419,6 +419,6 @@ def open_line(cfg: Mapping[str, Any]) -> str:
     """Câu chào khi mở ô chat; chế độ Miễn phí kèm số lượt còn lại."""
     if cfg.get("mascot_ai_mode", "free") == "free":
         left = speech.quota_left()
-        return str(speech.LINES["quota"]) if left <= 0 else \
-            str(speech.LINES["open_free"]).format(left=left, limit=speech.DAILY_LIMIT)
+        return speech.line("quota") if left <= 0 else \
+            speech.line("open_free").format(left=left, limit=speech.DAILY_LIMIT)
     return speech.pick("open")

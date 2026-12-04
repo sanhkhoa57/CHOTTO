@@ -308,6 +308,7 @@ class TaskbarMascot:
         self._stamp = stamp
         cfg = load_config()
         self._lang = cfg["ui_language"]
+        speech.set_language(self._lang)
         self._pinned = bool(cfg["mascot_pinned"])
         self._pos = float(cfg["mascot_pos"])
         colors = normalize_colors(cfg["mascot_colors"])

@@ -22,6 +22,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from chotto.config import DEFAULTS, MASCOT_LOCAL_MODELS, SETTINGS_KEYS, validate_config  # noqa: E402
 from chotto.mascot import ai, local_ai, speech  # noqa: E402
 
+
+def setUpModule() -> None:
+    speech.set_language("vi")     # test nhân vật khác có thể đã đặt tiếng Anh
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
