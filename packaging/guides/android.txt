@@ -12,7 +12,7 @@ What it does
   normal browser (Chrome, if installed) right away. Suspicious links show a "Hold on" warning
   that reveals where the link really goes; the "Open anyway" button stays locked for a few
   seconds so you have time to think.
-  Links opened from other apps go straight to your browser without being checked.
+  Zalo does not tell other apps that a link came from it, so you choose one of two ways (below).
 
 Requirements
   - Android 8.0 or later.
@@ -33,7 +33,20 @@ First-time setup
      If no dialog appears: Settings > Apps > Default apps > Browser app > CHOTTO.
   2. In Zalo, turn on "Open links in web browser" (Zalo > Me > Settings > Privacy > Utilities).
      Otherwise Zalo opens links in its own built-in browser and CHOTTO cannot check them.
-  When it works, the Overview tab shows "PROTECTING YOU".
+  When it works, the Overview tab shows "PROTECTING YOU". The same steps are in the "Zalo" tab.
+
+Which links are checked
+  Way A (default): every link of unknown origin is checked.
+    + No permission needed; Zalo links are very unlikely to slip through.
+    - Suspicious links from other apps are warned about too.
+  Way B: only links from Zalo.
+    + Links from other apps open directly.
+    - Scam links from other apps open directly too; CHOTTO needs the "Usage access"
+      permission to see which app you just used; the guess can be wrong (split screen,
+      very fast app switching).
+    Turn it on: "Zalo" tab > "Allow access (way B)". If greyed out ("Restricted setting"):
+    tap it once, then Settings > Apps > CHOTTO > three dots > Allow restricted settings.
+  Apps with their own built-in browser (for example Messenger) do not hand links to CHOTTO.
 
 Daily use
   - Use Zalo as usual. Safe links open in your browser with no extra step.
@@ -41,7 +54,7 @@ Daily use
     "Open anyway" unlocks after the countdown and is meant for links you fully trust.
   - "Check" tab: paste a link to test it without opening it.
   - "Settings" tab: language, waiting time, on-device AI, domain-age lookup, activity log, scam-list updates.
-    If a Zalo link opens without being checked, turn on "Also check links of unknown origin".
+    "Also check links of unknown origin" is on by default; keep it on.
 
 Privacy
   Links are checked on your phone. Only if "Check domain age" is on, the registered domain
@@ -63,7 +76,7 @@ Chotto làm gì
   bằng trình duyệt quen thuộc của bạn (Chrome nếu có). Link đáng ngờ hiện màn hình cảnh báo
   "Khoan đã" cho thấy link thật sự dẫn tới đâu; nút "Vẫn mở" bị khóa vài giây để bạn kịp
   suy nghĩ.
-  Link mở từ ứng dụng khác được chuyển thẳng sang trình duyệt, không kiểm tra.
+  Zalo không cho biết link đến từ nó, nên bạn chọn một trong hai cách kiểm (xem bên dưới).
 
 Yêu cầu
   - Android 8.0 trở lên.
@@ -86,13 +99,27 @@ Thiết lập lần đầu
      Nếu không, Zalo tự mở link trong trình duyệt riêng và CHOTTO không kiểm tra được.
   Khi đã xong, tab Tổng quan hiện "ĐANG BẢO VỆ".
 
+Link nào được kiểm
+  Zalo không cho app khác biết link đến từ nó, nên có hai cách. Các bước cũng có ở tab "Zalo".
+  Cách A (mặc định): kiểm mọi link không rõ nguồn.
+    + Không cần cấp quyền; gần như không lọt link Zalo.
+    - Link đáng ngờ từ app khác cũng bị cảnh báo.
+  Cách B: chỉ kiểm link từ Zalo.
+    + Link từ app khác mở thẳng.
+    - Link lừa đảo từ app khác cũng mở thẳng; CHOTTO cần quyền "Truy cập dữ liệu sử dụng"
+      để biết bạn vừa dùng app nào; có thể đoán sai (chia đôi màn hình, đổi app quá nhanh).
+    Cách bật: tab "Zalo" > "Cấp quyền (cách B)". Nếu bị mờ ("Cài đặt bị hạn chế"):
+    bấm vào đó một lần, rồi Cài đặt > Ứng dụng > CHOTTO > ba chấm > Cho phép cài đặt bị hạn chế.
+  App tự mở link bằng trình duyệt riêng (ví dụ Messenger) thì không đưa link cho CHOTTO.
+
+
 Sử dụng hằng ngày
   - Cứ dùng Zalo như bình thường. Link an toàn mở bằng trình duyệt, không cần làm gì thêm.
   - Khi có cảnh báo, hãy đọc lý do. "Quay lại an toàn" là lựa chọn an toàn.
     "Vẫn mở" chỉ mở khóa sau khi đếm ngược, dành cho link bạn hoàn toàn tin tưởng.
   - Tab "Kiểm tra": dán link vào để thử mà không mở trang.
   - Tab "Cài đặt": ngôn ngữ, thời gian chờ, AI trên máy, tra tuổi tên miền, nhật ký, cập nhật danh sách lừa đảo.
-    Nếu link Zalo mở thẳng mà không được kiểm, hãy bật "Kiểm cả link không rõ nguồn".
+    "Kiểm cả link không rõ nguồn" bật sẵn; hãy để bật.
 
 Quyền riêng tư
   Link được kiểm tra ngay trên điện thoại. Chỉ khi bật "Tra tuổi tên miền", tên miền đăng ký

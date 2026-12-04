@@ -7,7 +7,7 @@ Sinh ra:
     nhãn Unicode đã chuyển sang punycode bằng chính bộ phân tích của bản Desktop;
   - ``popular.json``: tên miền .vn phổ biến (CrUX) đã chuẩn hóa như ``config.load_popular_domains``;
   - ``advice.json``: lời khuyên cục bộ (``chotto.advisor``: TIPS, COMBOS, GENERAL);
-  - ``plain.json``: bảng chữ đời thường cho màn hình cảnh báo (``chotto.plain``, bản tiếng Việt);
+  - ``plain.json`` + ``plain_en.json``: bảng chữ đời thường cho màn hình cảnh báo (``chotto.plain``, tiếng Việt và tiếng Anh);
   - ``src/ui/shield.js`` và ``src/ui/shield-css.js``: giao diện cảnh báo dùng chung với Desktop (``chotto/web/shield.js|css``);
   - ``confusables.json`` và ``blacklist.seed.txt``: bản sao nguyên văn;
   - ``sync.json``: SHA-256 của từng file nguồn, để ``--check`` (và CI) phát hiện dữ liệu tiện ích bị lệch.
@@ -200,6 +200,7 @@ def build_outputs() -> dict[str, str]:
         "confusables.json": _dump(confusables),
         "advice.json": _dump(advice_data()),
         "plain.json": _dump(plain.plain_data("vi")),
+        "plain_en.json": _dump(plain.plain_data("en")),
         "blacklist.seed.txt": (data_dir / "blacklist.seed.txt").read_text("utf-8"),
         "sync.json": _dump(sync_info),
     }

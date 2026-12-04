@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Browser
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -115,9 +116,9 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) {
             // Màn cảnh báo vừa bị đóng (Home) đang huỷ dở mà link mới đã tới: Android vẫn giao link cho Activity đang
             // huỷ, nên link sẽ mất theo. Mở một phiên mới sạch để kiểm tra link này.
-            // Referrer của phiên mới sẽ là chính CHOTTO: chuyển kèm nguồn thật (chỉ được tin khi referrer là CHOTTO).
+            // Referrer của phiên mới sẽ là chính CHOTTO: nhớ lại nguồn thật cho phiên đó.
+            intent.dataString?.let { relaunch = it to sourceOf(intent) }
             startActivity(Intent(intent).setClass(this, MainActivity::class.java)
-                .putExtra(EXTRA_SOURCE, sourceOf(intent).name)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             return
         }
@@ -186,6 +187,10 @@ class MainActivity : ComponentActivity() {
             (intent.getParcelableExtra(Intent.EXTRA_REFERRER) as? Uri)?.let { declared += it.toString() }
         }
         runCatching { intent.getStringExtra(Intent.EXTRA_REFERRER_NAME)?.let { declared += it } }
+        runCatching {
+            intent.getStringExtra(Browser.EXTRA_APPLICATION_ID)?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { declared += "android-app://$it" }
+        }
         val saved = getIntent()
         val system = try {
             setIntent(Intent(intent).apply { removeExtra(Intent.EXTRA_REFERRER); removeExtra(Intent.EXTRA_REFERRER_NAME) })
@@ -195,10 +200,17 @@ class MainActivity : ComponentActivity() {
         } finally {
             setIntent(saved)
         }
-        val internal = if (system != null && LinkSource.packageOf(system) == packageName) {
-            runCatching { intent.getStringExtra(EXTRA_SOURCE)?.let { LinkSource.Kind.valueOf(it) } }.getOrNull()
-        } else null
-        return LinkSource.classify(listOfNotNull(system) + declared, packageName, internal)
+        // CHOTTO tự mở lại chính nó (xem onNewIntent): dùng nguồn đã đọc từ lần nhận link gốc. Giữ trong bộ nhớ,
+        // không qua extra của intent để app khác không giả được.
+        relaunch?.let { (link, kind) ->
+            if (link == intent.dataString) {
+                relaunch = null
+                return kind
+            }
+        }
+        val kind = LinkSource.classify(listOfNotNull(system) + declared, packageName)
+        if (kind != LinkSource.Kind.UNKNOWN) return kind
+        return LinkSource.fromRecentApps(UsageAccess.recentApps(this), packageName)
     }
 
     /** Link sạch: mở ngay. Đáng ngờ: hiện màn cảnh báo. @return `true` nếu đã kết thúc Activity. */
@@ -258,7 +270,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val CHROME = "com.android.chrome"
-private const val EXTRA_SOURCE = "vn.chotto.app.extra.SOURCE"
+/** Link + nguồn đang chờ phiên Activity mới nhận lại. */
+private var relaunch: Pair<String, LinkSource.Kind>? = null
 
 /** Gói của trình duyệt thật để chuyển link sang: Chrome nếu có, không thì trình duyệt khác bất kỳ (trừ CHOTTO). */
 fun findRealBrowser(context: Context): String? {

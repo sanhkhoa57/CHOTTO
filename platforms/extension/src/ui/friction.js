@@ -20,12 +20,22 @@
   if (/** @type {any} */ (globalThis).ChottoFriction) return;
 
   const TICK_MS = 100;
-  const REASON_TEXT = {
-    locked: "Nút vẫn đang khóa, vui lòng đợi hết thời gian đếm ngược.",
-    expired: "Phiên kiểm tra đã hết hạn. Hãy đóng lại và bấm vào liên kết lần nữa.",
-    "wrong-tab": "Phiên kiểm tra không thuộc tab này. Hãy bấm vào liên kết lần nữa.",
-    untrusted: "Chỉ chấp nhận cú bấm chuột thật.",
-    unavailable: "CHOTTO đang khởi động lại. Hãy đóng và bấm vào liên kết lần nữa.",
+  /** @type {Record<string, Record<string, string>>} */
+  const REASON_TEXTS = {
+    vi: {
+      locked: "Nút vẫn đang khóa, vui lòng đợi hết thời gian đếm ngược.",
+      expired: "Phiên kiểm tra đã hết hạn. Hãy đóng lại và bấm vào liên kết lần nữa.",
+      "wrong-tab": "Phiên kiểm tra không thuộc tab này. Hãy bấm vào liên kết lần nữa.",
+      untrusted: "Chỉ chấp nhận cú bấm chuột thật.",
+      unavailable: "CHOTTO đang khởi động lại. Hãy đóng và bấm vào liên kết lần nữa.",
+    },
+    en: {
+      locked: "The button is still locked. Please wait for the countdown to finish.",
+      expired: "This check has expired. Close it and click the link again.",
+      "wrong-tab": "This check belongs to another tab. Click the link again.",
+      untrusted: "Only a real mouse click or tap is accepted.",
+      unavailable: "CHOTTO is restarting. Close this and click the link again.",
+    },
   };
 
   const STYLE = `
@@ -88,6 +98,7 @@
    * @returns {{close: () => void}}
    */
   function show({ view, lockMs, decide, parent }) {
+    const REASON_TEXT = REASON_TEXTS[view?.lang === "en" ? "en" : "vi"];
     const { host, root } = mountHost(parent ?? document.documentElement);
     const dialog = /** @type {HTMLDialogElement} */ (el("dialog"));
     root.append(dialog);
@@ -135,7 +146,7 @@
       try {
         const answer = await decide(choice, trusted);
         if (answer.ok || choice === "back") close();
-        else shield.note(/** @type {Record<string, string>} */ (REASON_TEXT)[answer.reason ?? ""] ?? REASON_TEXT.unavailable);
+        else shield.note(REASON_TEXT[answer.reason ?? ""] ?? REASON_TEXT.unavailable);
       } catch (error) {
         console.error("CHOTTO: lỗi gửi quyết định", error);
         if (choice === "back") close();

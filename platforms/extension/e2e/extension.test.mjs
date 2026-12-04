@@ -60,7 +60,8 @@ before(async () => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/src/ui/options.html`);
   await options.evaluate(() => chrome.runtime.sendMessage({
-    type: "settings", changes: { tier3Enabled: false, autoUpdate: false, frictionSeconds: 3 },
+    // Ép tiếng Việt: chữ kiểm tra bên dưới là tiếng Việt, còn "auto" thì theo ngôn ngữ của trình duyệt thử.
+    type: "settings", changes: { tier3Enabled: false, autoUpdate: false, frictionSeconds: 3, language: "vi" },
   }));
   await options.close();
   for (const page of context.pages()) if (page.url().startsWith("chrome-extension://")) await page.close();
@@ -414,5 +415,34 @@ test("trang tùy chọn: trạng thái danh sách đen, thử link, nhật ký c
   assert.match(log ?? "", /Bạn vẫn mở/);
   assert.match(log ?? "", /Đã chặn/);
   assert.doesNotMatch(log ?? "", /\/login/, "nhật ký không được lưu đường dẫn");
+  await page.close();
+});
+
+test("tiếng Anh: trang tùy chọn và màn cảnh báo đổi ngôn ngữ theo cài đặt", async () => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/src/ui/options.html`);
+  await page.waitForFunction(() => /mục/.test(document.getElementById("blacklist")?.textContent ?? ""));
+  await page.click("#appMenuBtn");
+  await page.click('#langSeg [data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === "en" && /entries/.test(document.getElementById("blacklist")?.textContent ?? ""));
+  assert.equal(await page.textContent('[data-tab="check"]'), "Check a link");
+  assert.equal(await page.title(), "CHOTTO – Settings");
+  assert.equal(await page.getAttribute("#checkInput", "placeholder"), "Paste a link here");
+  await page.click('[data-tab="check"]');
+  await page.fill("#checkInput", "https://vcb-digibank-xacthuc.top/");
+  await page.click("#checkBtn");
+  await page.waitForFunction(() => /Dangerous/.test(document.getElementById("checkResult")?.textContent ?? ""));
+  const zalo = await openZalo();
+  await zalo.click("#phish");
+  const shown = await waitFor(() => friction(zalo));
+  assert.match(shown.level, /^Hold on!/);
+  assert.match(shown.text, /The official Vietcombank site is vietcombank\.com\.vn/);
+  await zalo.keyboard.press("Escape");
+  await zalo.close();
+  // Trả về tiếng Việt (chữ VI hiện lại từ bản gốc).
+  await page.click("#appMenuBtn");
+  await page.click('#langSeg [data-lang="vi"]');
+  await page.waitForFunction(() => document.documentElement.lang === "vi");
+  assert.equal(await page.textContent('[data-tab="check"]'), "Kiểm tra link");
   await page.close();
 });

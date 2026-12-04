@@ -48,7 +48,7 @@
       <ul>
       <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định (tên miền, mức rủi ro, lựa chọn của bạn), cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi.</li>
       <li>Nhật ký chẩn đoán <i>chotto.log</i> (xoay vòng, tối đa khoảng 4 MB) ghi hoạt động và lỗi của ứng dụng để sửa lỗi. Khi “Ghi nhật ký” đang bật, file này cũng ghi tên miền của link vừa nhận (không ghi đường dẫn hay tham số). File này không gửi đi đâu.</li>
-      <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows và Android): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt.</li>
+      <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows, Android và tiện ích trình duyệt): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
@@ -73,15 +73,18 @@
     <div class="blk">
       <h2>Tiện ích trình duyệt</h2>
       <ul>
-      <li>Tiện ích chỉ chạy trên Zalo Web (chat.zalo.me) và chỉ xem link khi bạn bấm vào; không đọc nội dung tin nhắn. Kiểm tra link, tra tuổi tên miền và tải danh sách link lừa đảo giống như ứng dụng ở trên.</li>
+      <li>Tiện ích chỉ chạy trên Zalo Web (chat.zalo.me) và chỉ xem link khi bạn bấm vào; không đọc nội dung tin nhắn. Kiểm tra link, tra tuổi tên miền và tải danh sách link lừa đảo giống như ứng dụng ở trên. Bộ phân tích AI (Tầng 2.5) chạy ngay trong trình duyệt bằng model đóng gói sẵn.</li>
+      <li>Các máy chủ tiện ích kết nối: rdap.org và máy chủ RDAP của nhà đăng ký (chỉ gửi tên miền, khi bật "Tra tuổi tên miền"), data.iana.org (bảng máy chủ RDAP công khai), raw.githubusercontent.com và data.phishtank.com (tải danh sách link lừa đảo). Tắt "Tra tuổi tên miền" và "Tự cập nhật mỗi ngày" thì tiện ích chỉ kết nối mạng khi bạn tự bấm "Cập nhật danh sách".</li>
       <li>Cài đặt và nhật ký nằm trong bộ nhớ của trình duyệt; gỡ tiện ích là xóa hết.</li>
+      <li>Dữ liệu chỉ dùng để kiểm tra link cho bạn: không bán, không chuyển cho bên thứ ba, không dùng cho quảng cáo hay xếp hạng tín dụng, và không ai đọc được.</li>
       </ul>
     </div>
     <div class="blk">
       <h2>Ứng dụng Android (bản thử nghiệm)</h2>
       <ul>
-      <li>CHOTTO trên Android hoạt động như trình duyệt mặc định: nhận link bạn bấm, kiểm tra ngay trên điện thoại rồi chuyển sang trình duyệt thật (ví dụ Chrome). Ứng dụng không đọc tin nhắn Zalo và không xin quyền nào ngoài truy cập Internet.</li>
-      <li>Để chỉ kiểm link mở từ Zalo, ứng dụng Android đọc tên ứng dụng đã mở link do hệ thống cung cấp. Thông tin này chỉ dùng ngay lúc đó, không lưu và không gửi đi. Link từ ứng dụng khác được chuyển thẳng sang trình duyệt, không ghi nhật ký.</li>
+      <li>CHOTTO trên Android hoạt động như trình duyệt mặc định: nhận link bạn bấm, kiểm tra ngay trên điện thoại rồi chuyển sang trình duyệt thật (ví dụ Chrome). Ứng dụng không đọc tin nhắn Zalo. Quyền bắt buộc duy nhất là truy cập Internet.</li>
+      <li>Để chỉ kiểm link mở từ Zalo, ứng dụng Android đọc tên ứng dụng đã mở link do hệ thống cung cấp. Thông tin này chỉ dùng ngay lúc đó, không lưu và không gửi đi. Link được xác định là từ ứng dụng khác được chuyển thẳng sang trình duyệt, không ghi nhật ký. Link không rõ nguồn mặc định vẫn được kiểm.</li>
+      <li>Tùy chọn: vì Zalo không cho biết link đến từ nó, bạn có thể tự cấp quyền "Truy cập dữ liệu sử dụng" để ứng dụng chỉ kiểm link từ Zalo. Quyền này cho phép xem ứng dụng nào được dùng gần đây; CHOTTO chỉ đọc lúc nhận link để biết ứng dụng ngay trước đó, không lưu và không gửi đi. Tắt được bất cứ lúc nào.</li>
       <li>Tra tuổi tên miền (Tầng 3) và tải danh sách link lừa đảo (Tầng 1) giống như ứng dụng máy tính ở trên. Bộ phân tích AI cục bộ (Tầng 2.5) chạy ngay trên điện thoại như mô tả ở trên. Bản Android không có Hỏi Chotto.</li>
       <li>Nhật ký và cài đặt chỉ nằm trên điện thoại; ứng dụng tắt sao lưu đám mây và chuyển dữ liệu sang máy mới, nên gỡ ứng dụng là xóa hết.</li>
       </ul>
@@ -140,7 +143,7 @@
       <ul>
       <li>Links you click are analysed locally. The decision log (domain, risk level, your choice), settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded.</li>
       <li>The diagnostic log <i>chotto.log</i> (rotating, about 4 MB at most) records app activity and errors for troubleshooting. While “Activity log” is on, it also records the domain of each link received (never the path or parameters). It is never uploaded.</li>
-      <li>On-device AI analyzer (Tier 2.5, Windows and Android apps): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings.</li>
+      <li>On-device AI analyzer (Tier 2.5, Windows and Android apps and the browser extension): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
@@ -165,15 +168,18 @@
     <div class="blk">
       <h2>Browser extension</h2>
       <ul>
-      <li>The extension only runs on Zalo Web (chat.zalo.me) and only looks at a link when you click it; it does not read your messages. Link checks, domain-age lookups and scam list downloads work as described for the app above.</li>
+      <li>The extension only runs on Zalo Web (chat.zalo.me) and only looks at a link when you click it; it does not read your messages. Link checks, domain-age lookups and scam list downloads work as described for the app above. The AI analyzer (Tier 2.5) runs inside the browser with a bundled model.</li>
+      <li>Servers the extension contacts: rdap.org and registry RDAP servers (domain name only, when "Look up domain age" is on), data.iana.org (the public RDAP server table), raw.githubusercontent.com and data.phishtank.com (scam list downloads). With "Look up domain age" and "Update every day" turned off, the extension only goes online when you press "Update list".</li>
       <li>Settings and the log are kept in the browser's storage; removing the extension deletes them.</li>
+      <li>Data is used only to check links for you: it is not sold, not transferred to third parties, not used for advertising or creditworthiness, and no person reads it. The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</li>
       </ul>
     </div>
     <div class="blk">
       <h2>Android app (beta)</h2>
       <ul>
-      <li>On Android, CHOTTO works as the default browser: it receives the link you tap, checks it on your phone, then hands it to your real browser (for example Chrome). It does not read Zalo messages and asks for no permission other than Internet access.</li>
-      <li>To check only links opened from Zalo, the Android app reads the name of the app that opened the link, as provided by the system. It is used only at that moment, never stored or sent. Links from other apps go straight to your browser and are not logged.</li>
+      <li>On Android, CHOTTO works as the default browser: it receives the link you tap, checks it on your phone, then hands it to your real browser (for example Chrome). It does not read Zalo messages. The only required permission is Internet access.</li>
+      <li>To check only links opened from Zalo, the Android app reads the name of the app that opened the link, as provided by the system. It is used only at that moment, never stored or sent. Links identified as coming from other apps go straight to your browser and are not logged. Links of unknown origin are checked by default.</li>
+      <li>Optional: because Zalo does not tell apps that a link came from it, you may grant the "Usage access" permission so the app checks Zalo links only. This permission lets an app see which apps were used recently; CHOTTO reads it only when it receives a link, to find the app used just before, and does not store or send it. You can turn it off at any time.</li>
       <li>Domain-age lookups (Tier 3) and scam list downloads (Tier 1) work as described for the desktop app above. The on-device AI analyzer (Tier 2.5) runs on the phone as described above. The Android app has no Ask Chotto.</li>
       <li>The log and settings stay on your phone; cloud backup and device-to-device transfer are turned off, so uninstalling removes everything.</li>
       </ul>

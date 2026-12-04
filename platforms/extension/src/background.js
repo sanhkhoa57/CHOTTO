@@ -16,7 +16,8 @@ import { Engine, Level } from "./engine/engine.js";
 import { Fingerprints } from "./engine/tier1.js";
 import { BOOTSTRAP_URL, lookupAge, parseBootstrap, readLimited } from "./engine/tier3.js";
 import { URLParseError, parseUrl } from "./engine/url.js";
-import { DEFAULTS, frictionSecondsFor, loadSettings, saveSettings } from "./settings.js";
+import { UrlModel } from "./engine/url_model.js";
+import { DEFAULTS, frictionSecondsFor, loadSettings, resolveLanguage, saveSettings } from "./settings.js";
 import { Store } from "./storage.js";
 import { ensureSeeded, updateDue, updateFromSources } from "./updater.js";
 import { buildView } from "./view.js";
@@ -38,6 +39,8 @@ let dataPromise = null;
 let enginePromise = null;
 /** @type {Fingerprints | null} */
 let fingerprintCache = null;
+/** @type {Promise<UrlModel | null> | null} */
+let mlModelPromise = null;
 /** @type {Promise<import("./updater.js").UpdateOutcome> | null} */
 let updating = null;
 
@@ -135,6 +138,48 @@ async function refreshBootstrap() {
   await chrome.storage.local.set({ rdapBootstrap: { table, fetchedAt: Date.now() } });
 }
 
+/**
+ * Model AI Tầng 2.5 (nạp lười một lần vào RAM; lỗi hoặc sai sha256 thì fail-open trả ``null``).
+ * @returns {Promise<UrlModel | null>}
+ */
+function openMlModel() {
+  if (mlModelPromise === null) {
+    mlModelPromise = (async () => {
+      const [metaRes, binRes] = await Promise.all([
+        fetch(chrome.runtime.getURL("data/ml/chotto_url_meta.json")),
+        fetch(chrome.runtime.getURL("data/ml/chotto_url_model.bin")),
+      ]);
+      if (!metaRes.ok || !binRes.ok) throw new Error("Không đọc được file model Tầng 2.5");
+      const [metaText, blob] = await Promise.all([metaRes.text(), binRes.arrayBuffer()]);
+      return UrlModel.load(metaText, blob);
+    })().catch((error) => {
+      console.error("CHOTTO: không nạp được model Tầng 2.5, bỏ qua tầng này", error);
+      return null;
+    });
+  }
+  return mlModelPromise;
+}
+
+/**
+ * Ngôn ngữ giao diện hiện tại (cài đặt, ``auto`` = theo trình duyệt).
+ * @param {import("./settings.js").Settings} settings
+ * @returns {"vi" | "en"}
+ */
+function languageOf(settings) {
+  return resolveLanguage(settings.language, chrome.i18n.getUILanguage());
+}
+
+/**
+ * Dựng nội dung màn hình cảnh báo theo ngôn ngữ giao diện.
+ * @param {import("./engine/engine.js").Result} result
+ * @returns {Promise<ReturnType<typeof buildView>>}
+ */
+async function viewFor(result) {
+  const [data, settings] = await Promise.all([getData(), loadSettings(chrome.storage.local)]);
+  const lang = languageOf(settings);
+  return buildView(result, { plain: lang === "en" ? data.plainEn : data.plain, rules: data.rules, lang });
+}
+
 /** @returns {Promise<Engine>} */
 function getEngine() {
   if (enginePromise === null) {
@@ -143,8 +188,9 @@ function getEngine() {
       return new Engine({
         rules: data.rules,
         advice: data.advice,
-        settings: { tier3Enabled: settings.tier3Enabled, aiAdvice: settings.aiAdvice },
+        settings: { tier3Enabled: settings.tier3Enabled, mlEnabled: settings.mlEnabled, aiAdvice: settings.aiAdvice },
         blacklist: openBlacklist,
+        mlModel: openMlModel,
         ageLookup: async (host) => lookupAge(host, {
           timeoutMs: settings.tier3TimeoutMs,
           ttlHours: settings.cacheTtlHours,
@@ -334,10 +380,7 @@ async function handleInspect(message, sender) {
     };
     await chrome.storage.session.set({ tickets });
   });
-  const data = await getData();
-  return {
-    action: "friction", token, lockMs, view: buildView(result, { plain: data.plain, rules: data.rules }),
-  };
+  return { action: "friction", token, lockMs, view: await viewFor(result) };
 }
 
 /**
@@ -384,6 +427,7 @@ async function handleStatus() {
     version: chrome.runtime.getManifest().version,
     dataVersion: data.sync.chotto_version,
     settings,
+    lang: languageOf(settings),
     defaults: DEFAULTS,
     blacklist: blacklist ? { count: blacklist.count, builtAt: blacklist.builtAt, origin: blacklist.origin } : null,
     update: state,
@@ -441,6 +485,12 @@ async function route(message, sender) {
   const kind = senderKind(sender);
   if (kind === null) throw new Error("Nguồn thông điệp không hợp lệ");
   switch (message?.type) {
+    case "warm":
+      getEngine().then((eng) => {
+        if (eng.settings.mlEnabled) openMlModel().catch(() => undefined);
+        openBlacklist().catch(() => undefined);
+      }).catch(() => undefined);
+      return { ok: true };
     case "inspect":
       return handleInspect(message, sender);
     case "decide":
@@ -462,8 +512,7 @@ async function route(message, sender) {
     case "test": {
       const engine = await getEngine();
       const result = await engine.inspect(String(message.url ?? ""));
-      const data = await getData();
-      return { view: buildView(result, { plain: data.plain, rules: data.rules }), level: result.level, score: result.score, elapsedMs: result.elapsedMs, signals: result.signals };
+      return { view: await viewFor(result), level: result.level, score: result.score, elapsedMs: result.elapsedMs, signals: result.signals };
     }
     case "log":
       return { decisions: await store.listDecisions(Number(message.limit ?? 500)) };

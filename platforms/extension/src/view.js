@@ -35,6 +35,7 @@ const LEVELS = ["WARN", "HIGH", "BLOCKED"];
  * @typedef {object} ShieldContext
  * @property {PlainData} plain
  * @property {import("./engine/tier2.js").Rules} rules
+ * @property {"vi" | "en"} [lang] Ngôn ngữ của ``plain`` (mặc định ``vi``).
  */
 
 /**
@@ -276,7 +277,7 @@ export function buildView(result, context, checking = false) {
   const domain = { ...domainParts(result, brand, rules), brand, official };
   const shown = domain.registered || labels.unknown;
   return {
-    lang: "vi",
+    lang: context.lang ?? "vi",
     level,
     levelLabel: plain.levels[level].label,
     headline: shieldHeadline(result, plain),

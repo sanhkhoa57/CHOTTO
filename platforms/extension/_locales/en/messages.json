@@ -1,0 +1,5 @@
+{
+  "name": { "message": "CHOTTO – Hold on!" },
+  "description": { "message": "Stops scam links on Zalo Web: checks every link on your device before it opens and pauses you when it looks suspicious." },
+  "actionTitle": { "message": "CHOTTO – Settings" }
+}

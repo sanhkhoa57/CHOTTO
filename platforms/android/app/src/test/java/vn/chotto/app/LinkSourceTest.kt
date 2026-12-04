@@ -36,6 +36,25 @@ class LinkSourceTest {
         assertEquals(Kind.UNKNOWN, kind("android-app://"))
     }
 
+    @Test fun systemIntermediariesAreUnknownNotOther() {
+        assertEquals(Kind.UNKNOWN, kind("android-app://android"))
+        assertEquals(Kind.UNKNOWN, kind("android-app://com.android.intentresolver"))
+        assertEquals(Kind.UNKNOWN, kind("android-app://com.google.android.intentresolver"))
+        assertEquals(Kind.UNKNOWN, kind("android-app://com.android.systemui"))
+        assertEquals(Kind.UNKNOWN, kind("android-app://com.miui.securitycenter"))
+        assertEquals(Kind.ZALO, kind("android-app://android", "android-app://com.zing.zalo"))
+        assertEquals(Kind.OTHER, kind("android-app://android", "android-app://com.facebook.orca"))
+    }
+
+    @Test fun previousAppDecidesWhenNoReferrer() {
+        fun guess(vararg apps: String) = LinkSource.fromRecentApps(apps.toList(), self)
+        assertEquals(Kind.ZALO, guess(self, "com.zing.zalo", "com.facebook.orca"))
+        assertEquals(Kind.ZALO, guess("com.android.intentresolver", "com.zing.zalo"))
+        assertEquals(Kind.OTHER, guess("com.facebook.orca", "com.zing.zalo"))
+        assertEquals(Kind.UNKNOWN, guess())
+        assertEquals(Kind.UNKNOWN, guess(self, "com.android.systemui"))
+    }
+
     /** Zalo tự khai referrer web thì vẫn là Zalo; bất kỳ nguồn nào là Zalo đều thắng (link Zalo không bao giờ lọt). */
     @Test fun anyZaloSignalWins() {
         assertEquals(Kind.ZALO, kind("https://chat.zalo.me/"))

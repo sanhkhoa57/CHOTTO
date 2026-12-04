@@ -3,9 +3,10 @@
 
 - Kiểm tra dữ liệu ``platforms/extension/data`` khớp ``chotto/data`` (không khớp thì dừng, tránh hai bản chấm khác nhau).
 - Kiểm tra phiên bản trong ``manifest.json`` trùng ``chotto.__version__``.
-- Bản Chrome/Edge: nguyên ``manifest.json`` (service worker MV3).
+- Bản Chrome/Edge: nguyên ``manifest.json`` (service worker MV3, giữ ``key`` để ID cố định khi "Load unpacked").
+- Bản nộp Chrome Web Store: như bản Chrome nhưng BỎ ``key`` (Store tự cấp khóa, zip có ``key`` bị từ chối).
 - Bản Firefox (≥ 128): ``background.scripts`` thay cho ``service_worker``, thêm ``browser_specific_settings``.
-- Chỉ đóng gói file chạy thật (manifest, ``src``, ``data``, ``icons``); bỏ test, e2e, node_modules.
+- Chỉ đóng gói file chạy thật (manifest, ``_locales``, ``src``, ``data``, ``icons``); bỏ test, e2e, node_modules.
 
 Ví dụ:
   python tools/build_extension.py              # ghi vào dist/
@@ -28,7 +29,7 @@ from chotto import __version__  # noqa: E402
 import sync_extension_data  # noqa: E402
 
 EXTENSION: Final[Path] = ROOT / "platforms" / "extension"
-PACKAGED_DIRS: Final[tuple[str, ...]] = ("src", "data", "icons")
+PACKAGED_DIRS: Final[tuple[str, ...]] = ("_locales", "src", "data", "icons")
 GECKO_ID: Final[str] = "chotto@tranadam999.github.io"
 FIREFOX_MIN_VERSION: Final[str] = "128.0"
 # Cố định thời điểm trong zip để hai lần build cùng mã cho cùng file.
@@ -52,6 +53,13 @@ def load_manifest() -> dict[str, Any]:
     if manifest.get("version") != __version__:
         raise BuildError(f"manifest.json là {manifest.get('version')}, chotto là {__version__}")
     return manifest
+
+
+def store_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Biến thể manifest nộp Chrome Web Store (không có ``key``)."""
+    variant = dict(manifest)
+    variant.pop("key", None)
+    return variant
 
 
 def firefox_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
@@ -111,12 +119,14 @@ def main(argv: list[str] | None = None) -> int:
         files = packaged_files()
         chrome_zip = args.out / f"chotto-extension-chrome-{__version__}.zip"
         firefox_zip = args.out / f"chotto-extension-firefox-{__version__}.zip"
+        store_zip = args.out / f"chotto-extension-chrome-store-{__version__}.zip"
         write_zip(chrome_zip, manifest, files)
+        write_zip(store_zip, store_manifest(manifest), files)
         write_zip(firefox_zip, firefox_manifest(manifest), files)
     except (BuildError, OSError) as exc:
         print(f"Đóng gói thất bại: {exc}", file=sys.stderr)
         return 1
-    print(f"Đã tạo {chrome_zip} và {firefox_zip} ({len(files) + 1} file mỗi gói)")
+    print(f"Đã tạo {chrome_zip}, {store_zip} (nộp Chrome Web Store) và {firefox_zip} ({len(files) + 1} file mỗi gói)")
     return 0
 
 

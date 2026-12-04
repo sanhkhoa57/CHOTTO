@@ -8,6 +8,7 @@
 /**
  * @typedef {object} Settings
  * @property {boolean} tier3Enabled Tra tuổi tên miền qua mạng (tắt = AI's Advices, 100% offline).
+ * @property {boolean} mlEnabled Bật Tầng 2.5 (model AI cục bộ trong trình duyệt).
  * @property {boolean} aiAdvice Lời khuyên cục bộ khi Tầng 3 tắt/không khả dụng.
  * @property {number} frictionSeconds Thời gian khóa nút "vẫn mở" ở mức WARN (HIGH +3 giây, BLOCKED +5 giây).
  * @property {number} tier3TimeoutMs Tổng thời gian tối đa của Tầng 3.
@@ -15,11 +16,13 @@
  * @property {boolean} logDecisions Nhật ký cục bộ (chỉ tên miền) phục vụ đánh giá nghiên cứu.
  * @property {number} logRetentionDays Số ngày giữ nhật ký.
  * @property {boolean} autoUpdate Tự cập nhật danh sách đen mỗi ngày.
+ * @property {"auto" | "vi" | "en"} language Ngôn ngữ giao diện; ``auto`` = theo ngôn ngữ trình duyệt.
  */
 
 /** @type {Readonly<Settings>} */
 export const DEFAULTS = Object.freeze({
   tier3Enabled: true,
+  mlEnabled: true,
   aiAdvice: true,
   frictionSeconds: 5,
   tier3TimeoutMs: 1800,
@@ -27,7 +30,22 @@ export const DEFAULTS = Object.freeze({
   logDecisions: true,
   logRetentionDays: 90,
   autoUpdate: true,
+  language: "auto",
 });
+
+/** Giá trị hợp lệ cho các khóa chuỗi. */
+export const CHOICES = Object.freeze({ language: ["auto", "vi", "en"] });
+
+/**
+ * Ngôn ngữ thật của giao diện: ``auto`` theo ngôn ngữ trình duyệt (tiếng Việt → ``vi``, còn lại ``en``).
+ * @param {string} setting
+ * @param {string} [browserLanguage]
+ * @returns {"vi" | "en"}
+ */
+export function resolveLanguage(setting, browserLanguage = "") {
+  if (setting === "vi" || setting === "en") return setting;
+  return /^vi\b/i.test(browserLanguage) ? "vi" : "en";
+}
 
 /** Miền giá trị hợp lệ (nhỏ nhất, lớn nhất) cho các khóa số. */
 export const RANGES = Object.freeze({
@@ -53,6 +71,8 @@ export function validateSettings(raw) {
     const value = input[key];
     if (typeof fallback === "boolean") {
       if (typeof value === "boolean") out[key] = value;
+    } else if (typeof fallback === "string") {
+      if (typeof value === "string" && /** @type {Record<string, string[]>} */ (CHOICES)[key].includes(value)) out[key] = value;
     } else if (typeof value === "number" && Number.isFinite(value)) {
       const [lo, hi] = /** @type {Record<string, number[]>} */ (RANGES)[key];
       const integer = key === "frictionSeconds" || key === "logRetentionDays" || key === "tier3TimeoutMs";

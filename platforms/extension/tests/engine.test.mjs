@@ -206,7 +206,7 @@ test("Pipeline: Tầng 3 cộng điểm tên miền mới, lời khuyên tắt k
       },
     }),
   });
-  const ig = (target) => `https://l.instagram.com/?u=https%3A%2F%2F${target}%2F%3Ffbclid%3DPAZXh0bgNhZW0&e=AT0aBcDeFg-0123456789_xyz`;
+  const ig = (/** @type {string} */ target) => `https://l.instagram.com/?u=https%3A%2F%2F${target}%2F%3Ffbclid%3DPAZXh0bgNhZW0&e=AT0aBcDeFg-0123456789_xyz`;
   const clean = await wrapperEngine.inspect(ig("chotto.id.vn"));
   assert.equal(clean.finalUrl.split("?")[0], "https://chotto.id.vn/");
   assert.equal(clean.level, "SAFE");

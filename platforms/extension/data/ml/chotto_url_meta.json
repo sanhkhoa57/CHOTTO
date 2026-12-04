@@ -1,0 +1,13 @@
+{
+ "about": "Sinh bởi tools/export_android_ml.py từ chotto/data/ml (đừng sửa tay).",
+ "version": 6,
+ "feature_version": 2,
+ "char_version": 2,
+ "char_maxlen": 200,
+ "w": 0.4,
+ "thresholds": {
+  "fpr_0.01": 0.8284273759905305,
+  "fpr_0.001": 0.9907872549689194
+ },
+ "sha256": "86a65d2f8a91698ea529bdd63d5654ff474e5c2271d718ca890ee913a8e731a9"
+}

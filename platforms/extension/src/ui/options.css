@@ -38,3 +38,9 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; flex
   [data-pane="settings"]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .app-id { max-width: calc(100% - 180px); }
 }
+
+/* Menu đầu trang: chọn ngôn ngữ (3 nút chiếm trọn bề ngang menu, nhãn nằm trên) */
+.app-menu { width: 280px; }
+.app-menu-lang { flex-direction: column; align-items: stretch; gap: 8px; }
+.app-menu-lang .seg { display: flex; }
+.app-menu-lang .seg button { flex: 1 1 0; padding: 6px 4px; font-size: 12.5px; white-space: nowrap; }

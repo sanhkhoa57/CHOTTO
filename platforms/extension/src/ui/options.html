@@ -41,7 +41,11 @@
             <span class="tt-sky" aria-hidden="true"><i class="tt-star"></i><i class="tt-star"></i><i class="tt-star"></i><i class="tt-cloud"></i><i class="tt-cloud"></i></span>
             <span class="tt-knob" aria-hidden="true"><i></i><i></i><i></i></span>
           </button></div>
-        <div class="credit" id="credit">Phiên bản <span id="version">…</span> · Được phát triển bởi <b>AECCUS</b></div>
+        <div class="app-menu-row app-menu-lang"><span>Ngôn ngữ</span>
+          <div class="seg" role="group" id="langSeg" aria-label="Ngôn ngữ">
+            <button type="button" data-lang="auto" aria-pressed="false">Tự động</button><button type="button" data-lang="vi" aria-pressed="false" lang="vi">Tiếng Việt</button><button type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+          </div></div>
+        <div class="credit" id="credit"><span>Phiên bản</span> <span id="version">…</span> · <span>Được phát triển bởi</span> <b>AECCUS</b></div>
       </div>
     </div>
     <div class="drag"></div>
@@ -95,6 +99,7 @@
       <div class="group card">
         <h2 class="h2">Link đáng ngờ</h2>
         <div class="opt"><div><strong>Hiện lời khuyên</strong><span class="tip" tabindex="0" role="note" data-tip="Gợi ý việc nên làm, tạo ngay trên máy bạn.">i</span></div><button class="switch" role="switch" data-key="aiAdvice" aria-checked="false" aria-label="Hiện lời khuyên"></button></div>
+        <div class="opt"><div><strong>Tầng 2.5: AI trên máy</strong><span class="tip" tabindex="0" role="note" data-tip="Model nhỏ chấm địa chỉ link ngay trong trình duyệt, không gửi đi đâu.">i</span></div><button class="switch" role="switch" data-key="mlEnabled" aria-checked="false" aria-label="Tầng 2.5: AI trên máy"></button></div>
         <div class="opt"><div><strong>Thời gian chờ mở</strong><span class="tip" tabindex="0" role="note" data-tip="Để bạn kịp nghĩ lại. Link nguy hiểm chờ thêm 3 đến 5 giây.">i</span></div>
           <div class="seg" role="group" id="seconds" aria-label="Thời gian chờ">
             <button data-s="3" aria-pressed="false">3 giây</button><button data-s="5" aria-pressed="false">5 giây</button><button data-s="8" aria-pressed="false">8 giây</button><button data-s="15" aria-pressed="false">15 giây</button>

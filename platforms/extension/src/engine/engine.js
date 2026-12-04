@@ -10,6 +10,7 @@
 
 import { adviseSignals } from "./advisor.js";
 import * as tier2 from "./tier2.js";
+import * as tier25 from "./tier25.js";
 import { URLParseError, parseUrl, safeOpenUrl } from "./url.js";
 import { isPrivateSuffixHost, registeredDomain, roundHalfEven, sanitizeForDisplay } from "./util.js";
 
@@ -58,6 +59,7 @@ const IMPERSONATION = new Set(["combosquat", "homoglyph", "typosquat"]);
  * @typedef {object} EngineSettings
  * @property {boolean} tier3Enabled Bật tra tuổi tên miền qua mạng.
  * @property {boolean} aiAdvice Lời khuyên cục bộ khi Tầng 3 tắt/không tra được.
+ * @property {boolean} [mlEnabled] Bật Tầng 2.5 (model AI cục bộ trên máy).
  */
 
 /**
@@ -142,13 +144,15 @@ export class Engine {
    * @param {EngineSettings} options.settings Cấu hình người dùng.
    * @param {(() => Promise<BlacklistLike>) | null} [options.blacklist] Mở danh sách đen (lười).
    * @param {((host: string) => Promise<AgeInfo | null>) | null} [options.ageLookup] Tra tuổi tên miền.
+   * @param {(() => Promise<import("./url_model.js").UrlModel | null>) | null} [options.mlModel] Nạp model Tầng 2.5 (lười).
    */
-  constructor({ rules, advice, settings, blacklist = null, ageLookup = null }) {
+  constructor({ rules, advice, settings, blacklist = null, ageLookup = null, mlModel = null }) {
     this.rules = rules;
     this.advice = advice;
     this.settings = settings;
     this.openBlacklist = blacklist;
     this.ageLookup = ageLookup;
+    this.openMlModel = mlModel;
   }
 
   /**
@@ -233,23 +237,38 @@ export class Engine {
     }
 
     const t2 = tier2.analyze(original, this.rules, unwrapped);
+    /** @type {import("./url_model.js").UrlModel | null} */
+    let model = null;
+    if (this.settings.mlEnabled && this.openMlModel !== null) {
+      try {
+        model = await this.openMlModel();
+      } catch (error) {
+        console.error("CHOTTO: Tầng 2.5 không nạp được model, tiếp tục với Tầng 2", error);
+        degraded.push("ml");
+        model = null;
+      }
+    }
+    const { score, rulesScore, signals } = tier25.apply(t2, model);
     /** @type {Tier3Job} */
     const job = {
       url,
       openUrl: original.href,
       scored: t2.final,
-      score: t2.score,
-      signals: t2.signals.map((s) => ({ ...s })),
+      score,
+      signals,
       degraded: [...degraded],
       started,
     };
+    // Quy tắc 1: AI có quyền BẬT Tầng 3 (chặn dưới theo score sau Tầng 2.5), nhưng KHÔNG có quyền TẮT Tầng 3
+    // (chặn trên chỉ xét rulesScore gốc của Tầng 2).
     const eligible = Boolean(this.settings.tier3Enabled)
       && this.ageLookup !== null
       && !t2.trusted
       && !t2.final.isIp
       && !isPrivateSuffixHost(t2.final.host)
-      && !t2.signals.some((s) => s.code === "shortener")
-      && Number(thresholds.tier3_low) <= t2.score && t2.score <= Number(thresholds.tier3_high);
+      && !signals.some((s) => s.code === "shortener")
+      && Number(thresholds.tier3_low) <= score
+      && rulesScore <= Number(thresholds.tier3_high);
     const result = this.finalize(job, 2, null, null, [...degraded]);
     return { result, job: eligible ? job : null };
   }

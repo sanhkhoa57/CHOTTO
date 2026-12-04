@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -166,6 +167,7 @@ private enum class Tab(val vi: String, val en: String) {
     HOME("Tổng quan", "Overview"),
     CHECK("Kiểm tra link", "Check"),
     LOG("Nhật ký", "Activity"),
+    GUIDE("Zalo", "Zalo"),
     SETTINGS("Cài đặt", "Settings"),
 }
 
@@ -219,6 +221,7 @@ fun HomeApp(
                         Tab.HOME -> HomeTab(isDefault, shield) { tab = it }
                         Tab.CHECK -> CheckTab(shield)
                         Tab.LOG -> LogTab(logDb, settings, logVersion, onShareCsv) { logVersion++ }
+                        Tab.GUIDE -> GuideTab(isDefault) { tab = Tab.CHECK }
                         Tab.SETTINGS -> SettingsTab(settings, isDefault, updating, updateStatus.ifEmpty { blacklistText(shield, listVersion) }, update, onLanguage)
                     }
                 }
@@ -468,6 +471,83 @@ private fun LogRows(entries: List<LogDb.Entry>) {
     }
 }
 
+// ---- Tab "Cài với Zalo" -------------------------------------------------------------------------
+
+/** Giống tab "Cài với Zalo" của bản Windows: các bước đánh số, thêm phần chọn cách kiểm (A / B) riêng của Android. */
+@Composable
+private fun GuideTab(isDefault: Boolean, goCheck: () -> Unit) {
+    val context = LocalContext.current
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    var usage by remember { mutableStateOf(UsageAccess.granted(context)) }
+    LifecycleResumeEffect(Unit) {
+        usage = UsageAccess.granted(context)
+        onPauseOrDispose { }
+    }
+    Pane {
+        Text(tr("Cài Chotto với Zalo", "Set up Chotto with Zalo"), color = Z.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            tr("Mất khoảng một phút. Xong rồi thì link bạn bấm trong Zalo đều qua Chotto trước.", "About a minute. After this, links you tap in Zalo go through Chotto first."),
+            color = Z.Muted, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp),
+        )
+        GuideStep(1, tr("Đặt Chotto làm trình duyệt mặc định", "Make Chotto your default browser"),
+            tr("Chỉ có cách này Chotto mới nhận được link bạn bấm. Link an toàn vẫn mở bằng trình duyệt bạn hay dùng.", "This is how Chotto receives the links you tap. Safe links still open in your usual browser.")) {
+            PillButton(
+                if (isDefault) tr("✓ Đã đặt", "✓ Done") else tr("Đặt làm trình duyệt mặc định", "Set as default browser"),
+                { requestDefaultBrowser(context) { roleLauncher.launch(it) } }, primary = !isDefault, enabled = !isDefault,
+            )
+        }
+        GuideStep(2, tr("Bật “Mở bằng trình duyệt web” trong Zalo", "Turn on “Open in web browser” in Zalo"),
+            tr("Zalo › Cá nhân › Cài đặt (bánh răng) › Quyền riêng tư › Tiện ích. Nếu không bật, Zalo tự mở link và Chotto không kiểm được.",
+                "Zalo › Me › Settings (gear) › Privacy › Utilities. Otherwise Zalo opens links itself and Chotto cannot check them."))
+        GuideStep(3, tr("Chọn cách kiểm link", "Choose what gets checked"),
+            tr("Zalo không cho app khác biết link đến từ nó, nên có hai cách:", "Zalo does not tell apps that a link came from it, so there are two ways:")) {
+            Way(
+                tr("Cách A: kiểm mọi link không rõ nguồn (mặc định)", "Way A: check every link of unknown origin (default)"),
+                tr("Ưu: không phải cấp quyền; gần như không lọt link Zalo.\nKhuyết: link đáng ngờ từ app khác cũng bị cảnh báo.\nCần: giữ bật “Kiểm cả link không rõ nguồn” trong Cài đặt.",
+                    "Pros: no permission needed; Zalo links are very unlikely to slip through.\nCons: suspicious links from other apps are warned about too.\nNeeds: keep “Also check links of unknown origin” on in Settings."),
+                active = !usage,
+            )
+            Way(
+                tr("Cách B: chỉ kiểm link từ Zalo (cần cấp quyền)", "Way B: check Zalo links only (needs a permission)"),
+                tr("Ưu: link từ app khác mở thẳng, không bị làm phiền.\nKhuyết: link lừa đảo từ app khác cũng mở thẳng; phải cấp quyền cho Chotto thấy app bạn vừa dùng; có thể đoán sai khi chia đôi màn hình hoặc đổi app quá nhanh, khi đó link Zalo có thể lọt.",
+                    "Pros: links from other apps open directly.\nCons: scam links from other apps open directly too; Chotto needs a permission that shows which app you just used; the guess can be wrong with split screen or very fast app switching, so a Zalo link may slip through."),
+                active = usage,
+            )
+            Text(
+                tr("Bật cách B: bấm nút dưới, bật “Truy cập dữ liệu sử dụng” cho CHOTTO. Nếu bị mờ (“Cài đặt bị hạn chế”): bấm vào mục đó một lần, rồi vào Cài đặt › Ứng dụng › CHOTTO › ⋮ › Cho phép cài đặt bị hạn chế, và bật lại. Muốn về cách A thì tắt quyền.",
+                    "To use way B: tap the button and allow “Usage access” for CHOTTO. If it is greyed out (“Restricted setting”): tap it once, then go to Settings › Apps › CHOTTO › ⋮ › Allow restricted settings, and try again. Turn the permission off to return to way A."),
+                color = Z.Ink2, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
+            )
+            PillButton(
+                if (usage) tr("Đang dùng cách B · Mở trang quyền", "Using way B · Open permission page") else tr("Cấp quyền (cách B)", "Allow access (way B)"),
+                { UsageAccess.openSettings(context) }, primary = false,
+            )
+        }
+        GuideStep(4, tr("Thử một link", "Try a link"),
+            tr("Bấm một link trong Zalo như mọi khi. Link an toàn mở ngay; link đáng ngờ hiện “Khoan đã!”. Messenger và một số app tự mở link bằng trình duyệt riêng nên Chotto không thấy.",
+                "Tap a link in Zalo as usual. Safe links open right away; suspicious ones show “Hold on!”. Messenger and some apps open links in their own browser, which Chotto cannot see.")) {
+            PillButton(tr("Thử một link mà không mở", "Test a link without opening it"), goCheck, primary = false)
+        }
+    }
+}
+
+@Composable
+private fun GuideStep(number: Int, title: String, desc: String, extra: @Composable () -> Unit = {}) {
+    AppCard(Modifier.padding(top = 14.dp), PaddingValues(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 16.dp)) {
+        CardTitle("$number. $title")
+        Text(desc, color = Z.Ink2, fontSize = 13.5.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+        extra()
+    }
+}
+
+@Composable
+private fun Way(title: String, body: String, active: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text(if (active) "● $title" else "○ $title", color = Z.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+        Text(body, color = Z.Ink2, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
 /** Bước riêng của Android: Zalo phải mở link bằng trình duyệt ngoài thì Chotto mới nhận được link. */
 @Composable
 private fun ZaloCard() {
@@ -654,6 +734,11 @@ private fun SettingsTab(
     var friction by remember { mutableIntStateOf(settings.frictionSeconds) }
     var tier3 by remember { mutableStateOf(settings.tier3Enabled) }
     var unknown by remember { mutableStateOf(settings.inspectUnknown) }
+    var usage by remember { mutableStateOf(UsageAccess.granted(context)) }
+    LifecycleResumeEffect(Unit) {
+        usage = UsageAccess.granted(context)
+        onPauseOrDispose { }
+    }
     var ml by remember { mutableStateOf(settings.mlEnabled) }
     var advice by remember { mutableStateOf(settings.aiAdvice) }
     var log by remember { mutableStateOf(settings.logDecisions) }
@@ -679,8 +764,18 @@ private fun SettingsTab(
                 PillSwitch(advice) { advice = it; settings.aiAdvice = it }
             }
             OptRow(
+                tr("Chỉ kiểm link từ Zalo", "Check Zalo links only"),
+                tr(
+                    "Android yêu cầu bạn cấp quyền \"Truy cập dữ liệu sử dụng\" vì Zalo không cho biết link đến từ nó. Chotto chỉ xem app ngay trước khi mở link, không lưu, không gửi. Chưa cấp quyền: mọi link không rõ nguồn đều được kiểm.",
+                    "Android requires the \"Usage access\" permission because Zalo does not tell apps that a link came from it. Chotto only looks at the app used right before the link, nothing is stored or sent. Without it, every link of unknown origin is checked.",
+                ),
+                first = false,
+            ) {
+                PillSwitch(usage) { UsageAccess.openSettings(context) }
+            }
+            OptRow(
                 tr("Kiểm cả link không rõ nguồn", "Also check links of unknown origin"),
-                tr("Mặc định Chotto chỉ kiểm link mở từ Zalo; link từ app khác luôn mở thẳng.", "By default Chotto only checks links opened from Zalo; links from other apps always open directly."),
+                tr("Dùng khi không biết được link từ đâu. Nên bật để không lọt link Zalo; link biết chắc từ app khác vẫn mở thẳng.", "Used when the origin cannot be told. Keep on so Zalo links are never missed; links clearly from other apps still open directly."),
                 first = false,
             ) {
                 PillSwitch(unknown) { unknown = it; settings.inspectUnknown = it }

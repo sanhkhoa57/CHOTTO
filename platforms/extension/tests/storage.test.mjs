@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Fingerprints } from "../src/engine/tier1.js";
-import { DEFAULTS, frictionSecondsFor, loadSettings, saveSettings, validateSettings } from "../src/settings.js";
+import { DEFAULTS, frictionSecondsFor, loadSettings, resolveLanguage, saveSettings, validateSettings } from "../src/settings.js";
 import { Store } from "../src/storage.js";
 import { RETRY_INTERVAL_MS, UPDATE_INTERVAL_MS, ensureSeeded, unionSorted, updateDue, updateFromSources } from "../src/updater.js";
 import { loadData } from "./helpers.mjs";
@@ -52,6 +52,13 @@ const RULES = {
 
 test("Cài đặt: kiểm tra miền giá trị và thời gian khóa theo mức", async () => {
   assert.deepEqual(validateSettings(null), DEFAULTS);
+  assert.equal(validateSettings({ language: "en" }).language, "en");
+  assert.equal(validateSettings({ language: "fr" }).language, "auto");
+  assert.equal(validateSettings({ language: 1 }).language, "auto");
+  assert.equal(resolveLanguage("auto", "vi-VN"), "vi");
+  assert.equal(resolveLanguage("auto", "en-US"), "en");
+  assert.equal(resolveLanguage("auto", "video"), "en");
+  assert.equal(resolveLanguage("vi", "en-US"), "vi");
   const checked = validateSettings({ frictionSeconds: 99, tier3Enabled: "có", logRetentionDays: 30, extra: 1 });
   assert.equal(checked.frictionSeconds, 5);
   assert.equal(checked.tier3Enabled, true);

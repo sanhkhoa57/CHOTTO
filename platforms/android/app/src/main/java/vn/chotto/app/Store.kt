@@ -23,9 +23,9 @@ class Settings(context: Context) {
     var tier3Enabled: Boolean
         get() = p.getBoolean("tier3_enabled", true)
         set(v) = p.edit().putBoolean("tier3_enabled", v).apply()
-    /** Kiểm cả link không rõ nguồn (mặc định tắt: chỉ kiểm link mở từ Zalo, như `unknown_source_policy` của Desktop). */
+    /** Kiểm cả link không rõ nguồn (mặc định bật vì nhiều máy Android ẩn referrer của Zalo qua hệ thống trung gian). */
     var inspectUnknown: Boolean
-        get() = p.getBoolean("inspect_unknown_source", false)
+        get() = p.getBoolean("inspect_unknown_source", true)
         set(v) = p.edit().putBoolean("inspect_unknown_source", v).apply()
     /** Tầng 2.5: model AI chấm chuỗi link ngay trên máy (mặc định bật, như Desktop). */
     var mlEnabled: Boolean

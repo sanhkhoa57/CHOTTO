@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Tùy chọn, người dùng tự bật trong Cài đặt Android: nhận biết link mở từ Zalo (xem UsageAccess.kt). -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <!-- Android 11+: phải khai báo mới thấy được các trình duyệt khác để chuyển link sang. -->
     <queries>

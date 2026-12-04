@@ -15,10 +15,38 @@
 
   const TOAST_DELAY_MS = 350;
   const GESTURE_WINDOW_MS = 2000;
+  const WARM_COOLDOWN_MS = 20000;
   const OWN_ORIGIN = location.origin;
   /** @type {Set<string>} */
   const inFlight = new Set();
   let lastGestureAt = -Infinity;
+  let lastWarmAt = -Infinity;
+
+  /** Ngôn ngữ giao diện (cài đặt ``language``; ``auto`` = theo trình duyệt), dùng cho chữ do content script tự viết. */
+  let lang = "vi";
+  /** @param {unknown} settings */
+  function readLanguage(settings) {
+    const value = /** @type {{language?: string} | undefined} */ (settings)?.language;
+    lang = value === "vi" || value === "en" ? value : /^vi\b/i.test(chrome.i18n.getUILanguage()) ? "vi" : "en";
+  }
+  readLanguage(undefined);
+  chrome.storage.local.get("settings").then((s) => readLanguage(s.settings)).catch(() => undefined);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.settings) readLanguage(changes.settings.newValue);
+  });
+  /**
+   * @param {string} vi
+   * @param {string} en
+   */
+  const t = (vi, en) => (lang === "en" ? en : vi);
+
+  /** Đánh thức sớm service worker + nạp sẵn model Tầng 2.5 vào RAM trước khi người dùng kịp bấm. */
+  function warmWorker() {
+    const now = performance.now();
+    if (now - lastWarmAt < WARM_COOLDOWN_MS) return;
+    lastWarmAt = now;
+    chrome.runtime.sendMessage({ type: "warm" }).catch(() => undefined);
+  }
 
   /**
    * @typedef {{kind: "tab", active: boolean} | {kind: "window"}} Disposition
@@ -76,16 +104,33 @@
    * @param {string} url
    */
   async function fallbackFriction(url) {
+    const host = new URL(url).hostname;
+    // Cùng cấu trúc với ``view.js`` (``buildView``) để ``shield.js`` vẽ được.
     /** @type {any} */ (globalThis).ChottoFriction.show({
       view: {
+        lang,
         level: "WARN",
-        title: "Khoan đã! CHOTTO chưa kiểm tra được liên kết này",
-        domainLine: `Trang sẽ mở: ${new URL(url).hostname}`,
-        url,
-        score: 0,
-        tierText: "Không kết nối được bộ kiểm tra (hãy tải lại trang Zalo)",
-        reasons: ["Tiện ích vừa được cập nhật hoặc tạm dừng, chưa thẩm định được liên kết."],
-        advice: "",
+        levelLabel: t("Khoan đã! Chưa kiểm tra được", "Hold on! Not checked yet"),
+        headline: t("CHOTTO chưa kiểm tra được link này", "CHOTTO couldn't check this link"),
+        reasonShort: t("Tiện ích vừa cập nhật hoặc tạm dừng. Hãy tải lại trang Zalo.",
+          "The extension was just updated or paused. Reload the Zalo page."),
+        officialLine: "",
+        details: [],
+        checking: false,
+        domain: { prefix: "", decoyPrefix: false, registered: host, hit: "", rest: "", punycode: "", official: "" },
+        labels: {
+          caption: t("Link này thật sự dẫn tới", "This link really goes to"),
+          checking: "", why: t("Xem vì sao", "See why"),
+          proceedWait: t("Vẫn mở link (mở khóa sau {n} giây)", "Open anyway (unlocks in {n} s)"),
+          decoy: "", ip: "",
+        },
+        actions: {
+          back: t("Quay lại an toàn", "Go back to safety"), proceed: t("Vẫn mở link", "Open anyway"),
+          copy: t("Sao chép địa chỉ", "Copy address"), report: t("Báo cho người gửi", "Tell the sender"),
+          copied: t("Đã sao chép địa chỉ", "Address copied"), reported: t("Đã chép lời nhắn", "Message copied"),
+          hint: t("Nhấn Esc để quay lại", "Press Esc to go back"),
+          copyText: url, reportText: host.replaceAll(".", "[.]"),
+        },
       },
       lockMs: 5000,
       decide: async (/** @type {string} */ choice) => {
@@ -108,7 +153,7 @@
     /** @type {{remove: () => void} | null} */
     let toast = null;
     const toastTimer = setTimeout(() => {
-      toast = friction.toast("CHOTTO đang kiểm tra liên kết…");
+      toast = friction.toast(t("CHOTTO đang kiểm tra liên kết…", "CHOTTO is checking this link…"));
     }, TOAST_DELAY_MS);
     try {
       const answer = await ask({ type: "inspect", url, disposition, via });
@@ -162,6 +207,15 @@
       if (event.isTrusted) lastGestureAt = performance.now();
     }, true);
   }
+
+  // Đánh thức sớm service worker khi quay lại tab Zalo hoặc rê chuột vào link ngoài.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") warmWorker();
+  });
+  window.addEventListener("pointerover", (event) => {
+    const href = anchorHref(event);
+    if (href !== null && externalUrl(href) !== null) warmWorker();
+  }, true);
 
   window.addEventListener("click", (event) => {
     if (event.button !== 0) return;

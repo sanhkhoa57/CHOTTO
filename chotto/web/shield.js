@@ -128,6 +128,7 @@
    * @property {boolean} checking
    * @property {Record<string, string>} actions
    * @property {Record<string, string>} labels
+   * @property {string} [tiers] Tầng nào dừng link (chỉ Desktop gửi).
    */
 
   /**

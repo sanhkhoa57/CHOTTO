@@ -43,10 +43,12 @@ def build() -> dict[str, Any]:
     engine = Engine(dict(DEFAULTS, tier3_enabled=False, ai_advice=True, ml_enabled=False), rules=rules)  # Extension chưa có Tầng 2.5
     try:
         urls = [v["url"] for v in json.loads(ENGINE_VECTORS.read_text("utf-8"))["vectors"] if v["level"] != "SAFE"]
-        vectors = [{"url": url, "view": comparable(shield_view(engine.inspect(url), False, rules, "vi"))} for url in urls]
+        results = [(url, engine.inspect(url)) for url in urls]
+        vectors = [{"url": url, "view": comparable(shield_view(r, False, rules, "vi"))} for url, r in results]
+        vectors_en = [{"url": url, "view": comparable(shield_view(r, False, rules, "en"))} for url, r in results]
     finally:
         engine.release()
-    return {"description": "Sinh bởi tools/gen_view_vectors.py; đừng sửa tay.", "vectors": vectors}
+    return {"description": "Sinh bởi tools/gen_view_vectors.py; đừng sửa tay.", "vectors": vectors, "vectors_en": vectors_en}
 
 
 def dump(payload: dict[str, Any]) -> str:
