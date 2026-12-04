@@ -130,7 +130,7 @@
     });
   }
   function bindAll() {
-    document.querySelectorAll('.btn, .cap, #platforms [data-p="cta"]').forEach(bindJelly);
+    document.querySelectorAll('.btn, .cap').forEach(bindJelly);
   }
 
   // ---------- hai công tắc kiểu anime (chỉ ở chế độ Sakura) ----------
@@ -166,7 +166,7 @@
   // Thẻ tải xuống được dựng lại bằng JS (đổi ngôn ngữ/nền tảng): gắn lại cho nút mới.
   // CHỈ canh #platforms: canh cả body thì demo gõ link ở đầu trang (đổi DOM ~25 lần/giây) làm quét lại liên tục.
   var plats = document.getElementById('platforms');
-  if (plats) new MutationObserver(function () { plats.querySelectorAll('.btn, [data-p="cta"]').forEach(bindJelly); }).observe(plats, { childList: true, subtree: true });
+  if (plats) new MutationObserver(function () { plats.querySelectorAll('.btn').forEach(bindJelly); }).observe(plats, { childList: true, subtree: true });
 
   // ---------- cánh hoa rơi trên nền ----------
   // Một canvas phủ màn hình. Mỗi cánh vẽ sẵn thành ảnh nhỏ (ngày/đêm × mặt trước/sau), mỗi khung chỉ dán ảnh.

@@ -641,7 +641,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         fmt: 'Format', req: 'Requires', size: 'App size', beta: 'Beta',
         linuxNote: 'On Linux or iPhone? Chotto isn’t available there yet. The Android app is a beta: it works, but has been tested on only a few phones.',
         plat: {
-          win: { name: 'Windows', desc: 'Protects links opened from the Zalo app on PC.', format: '.zip (installer + guide)', req: 'Windows 10 or later, 64-bit', size: '160 MB', cta: 'Download for Windows', href: 'downloads/CHOTTO-Windows.zip' },
+          win: { name: 'Windows', desc: 'Protects links opened from the Zalo app on PC.', format: '.zip (installer + guide)', req: 'Windows 10 or later, 64-bit', size: '160 MB', cta: 'Download for Windows', storeCta: 'Get it from Microsoft Store', alt: 'Or download the file directly here', href: 'downloads/CHOTTO-Windows.zip' },
           mac: { name: 'macOS', desc: 'For Macs with Apple silicon (M1 and later).', format: '.zip (disk image + guide)', req: 'macOS 12+, Apple silicon', size: '76 MB', cta: 'Download for macOS', href: 'downloads/CHOTTO-macOS.zip' },
           ext: { name: 'Browser extension', desc: 'For Zalo Web on Chrome and Edge.', format: '.zip, manual install', req: 'Latest Chrome or Edge', size: '2.2 MB', cta: 'Download extension', href: 'downloads/chotto-extension-chrome.zip' },
           android: { name: 'Android', desc: 'Checks links you tap in the Zalo app on your phone.', format: '.zip (APK + guide)', req: 'Android 8.0+, Chrome installed', size: '2.7 MB', cta: 'Download for Android', href: 'downloads/CHOTTO-Android.zip' }
@@ -727,7 +727,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       fmt: 'Định dạng', req: 'Yêu cầu', size: 'Dung lượng app', beta: 'Beta',
       linuxNote: 'Dùng Linux hoặc iPhone? Chotto chưa có bản cho các nền tảng này. Bản Android là bản beta: đã chạy được nhưng mới thử trên ít máy.',
       plat: {
-        win: { name: 'Windows', desc: 'Bảo vệ link mở từ ứng dụng Zalo trên PC.', format: '.zip (bộ cài + hướng dẫn)', req: 'Windows 10 trở lên, 64-bit', size: '160 MB', cta: 'Tải cho Windows', href: 'downloads/CHOTTO-Windows.zip' },
+        win: { name: 'Windows', desc: 'Bảo vệ link mở từ ứng dụng Zalo trên PC.', format: '.zip (bộ cài + hướng dẫn)', req: 'Windows 10 trở lên, 64-bit', size: '160 MB', cta: 'Tải cho Windows', storeCta: 'Tải trên Microsoft Store', alt: 'Hoặc tải file trực tiếp ở đây', href: 'downloads/CHOTTO-Windows.zip' },
         mac: { name: 'macOS', desc: 'Cho máy Mac chip Apple (M1 trở lên).', format: '.zip (ảnh đĩa + hướng dẫn)', req: 'macOS 12+, chip Apple', size: '76 MB', cta: 'Tải cho macOS', href: 'downloads/CHOTTO-macOS.zip' },
         ext: { name: 'Tiện ích trình duyệt', desc: 'Cho Zalo Web trên Chrome và Edge.', format: '.zip, cài thủ công', req: 'Chrome hoặc Edge mới nhất', size: '2.2 MB', cta: 'Tải tiện ích', href: 'downloads/chotto-extension-chrome.zip' },
         android: { name: 'Android', desc: 'Kiểm tra link bạn bấm trong ứng dụng Zalo trên điện thoại.', format: '.zip (APK + hướng dẫn)', req: 'Android 8.0+, có Chrome', size: '2.7 MB', cta: 'Tải cho Android', href: 'downloads/CHOTTO-Android.zip' }
@@ -806,6 +806,10 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
     android: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="stroke:var(--k23)" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg>'
   };
   var PLATFORMS = ['win', 'mac', 'ext', 'android'];
+  // Trên Windows mở thẳng app Store; máy khác không hiểu ms-windows-store: nên mở trang web.
+  var STORE_URL = /^Win/i.test(navigator.platform) ? 'ms-windows-store://pdp/?productid=9NG5N5HX0JZK' : 'https://apps.microsoft.com/detail/9NG5N5HX0JZK';
+  // Biểu tượng Microsoft Store: túi có quai + bốn ô màu.
+  var STORE_ICON = '<span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: #fff"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M8 7V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V7" fill="none" stroke="#0078d4" stroke-width="1.8"></path><rect x="2" y="6.5" width="20" height="15.5" rx="2" fill="#0078d4"></rect><path fill="#f25022" d="M7.5 9.5h4v4h-4z"></path><path fill="#7fba00" d="M12.5 9.5h4v4h-4z"></path><path fill="#00a4ef" d="M7.5 14.5h4v4h-4z"></path><path fill="#ffb900" d="M12.5 14.5h4v4h-4z"></path></svg></span>';
   PLATFORMS.forEach(function (id) {
     var cur = id === os;
     var d = document.createElement('div');
@@ -827,7 +831,11 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         '<div style="display: flex; justify-content: space-between; gap: 12px"><dt data-t="req" style="color: var(--k55)"></dt><dd data-p="req" style="margin: 0; text-align: right"></dd></div>' +
         '<div style="display: flex; justify-content: space-between; gap: 12px"><dt data-t="size" style="color: var(--k55)"></dt><dd data-p="size" style="margin: 0"></dd></div>' +
       '</dl>' +
-      '<a data-p="cta" class="' + (cur ? 'btn btn-w' : 'btn btn-g') + '" style="margin-top: 26px; width: 100%; box-sizing: border-box"></a>';
+      // Gói trong một khối: thẻ chia 5 hàng subgrid, thêm con thứ 6 là lệch hàng.
+      '<div style="margin-top: 26px">' +
+        '<a data-cta class="' + (cur ? 'btn btn-w' : 'btn btn-g') + '" style="width: 100%; box-sizing: border-box; gap: 10px">' + (id === 'win' ? STORE_ICON + '<span data-p="storeCta"></span>' : '<span data-p="cta"></span>') + '</a>' +
+        (id === 'win' ? '<a data-alt data-p="alt" style="display: block; margin-top: 12px; text-align: center; font-size: 13px; color: var(--k21); text-decoration: underline; text-underline-offset: 3px"></a>' : '') +
+      '</div>';
     $('#platforms').appendChild(d);
   });
 
@@ -937,7 +945,9 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
     $$('[data-plat]').forEach(function (card) {
       var p = T.plat[card.getAttribute('data-plat')];
       $$('[data-p]', card).forEach(function (el) { el.textContent = p[el.getAttribute('data-p')]; });
-      card.querySelector('[data-p="cta"]').setAttribute('href', p.href);
+      var win = card.getAttribute('data-plat') === 'win';
+      card.querySelector('[data-cta]').setAttribute('href', win ? STORE_URL : p.href);
+      if (win) card.querySelector('[data-alt]').setAttribute('href', p.href);
     });
     $('#heroH').innerHTML = '';
     T.hero.split(' ').forEach(function (w, i) {
@@ -1500,7 +1510,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   function escaped() { if (chatOpen()) return; trapped = false; say('normal', LINES.esc, POSE.stop); }
   if (escCap) escCap.addEventListener('click', escaped);
   document.addEventListener('mouseover', function (e) {
-    var t = e.target.closest && e.target.closest('a[href="#tai-xuong"].btn, #platforms [data-p="cta"]');
+    var t = e.target.closest && e.target.closest('a[href="#tai-xuong"].btn, #platforms [data-cta]');
     if (t && !chatOpen() && once('dl', 6000)) say('normal', LINES.download, POSE.stop);
   });
 
