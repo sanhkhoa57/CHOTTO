@@ -25,7 +25,7 @@ from ..config import data_dir
 if TYPE_CHECKING:
     from PIL import Image, ImageFont
 
-__all__ = ["DAILY_LIMIT", "LINES", "Kind", "ask", "check_input", "layout", "pick", "quota_left", "quota_use", "render_bubble"]
+__all__ = ["DAILY_LIMIT", "LINES", "LINES_EN", "Kind", "ask", "check_input", "layout", "line", "pick", "set_language", "quota_left", "quota_use", "render_bubble"]
 
 _LOG = logging.getLogger("chotto")
 
@@ -60,9 +60,49 @@ LINES: Final[dict[str, str | tuple[str, ...]]] = {
 }
 
 
+# Bản tiếng Anh (ui_language = "en"): cùng khóa với LINES.
+LINES_EN: Final[dict[str, str | tuple[str, ...]]] = {
+    "hello": "Hi there! I'm Chotto. Double-click me to scan a QR code or ask about a strange link!",
+    "warn": "HOLD ON! This link looks off. Read the warning carefully before you click!",
+    "closed": "All good! Next time you get a strange link, just double-click me and I'll check it.",
+    "idle": ("Checking my code to see if it's legit? 100% clean, no hidden malware, promise...",
+             'Wonder if anyone almost sent money to a fake "shipper" today...'),
+    "open": "Ask me anything!",
+    "loading": "Thinking...",
+    "refuse": ("OFF TOPIC! I'm Chotto's anti-scam bodyguard, not a homework helper or a chatbot!",
+               "Hold on! That's not about Chotto or scam links. Paste a suspicious link here and I'll check it!",
+               "Request denied! I only know about shady links and the Chotto app."),
+    "open_free": "Ask me anything! You have {left}/{limit} free questions left today.",
+    "quota": "That's all 3 free questions for today, come back tomorrow! For more, pick your own API key or Local AI in Settings.",
+    "fail": "I've checked so many links today my brain is lagging, please ask again in a bit!",
+    "server_quota": "Chotto's server is out of AI for today. Come back tomorrow, or pick your own API key or Local AI in Settings!",
+    "byok_nokey": "No API key yet. Go to Settings > Taskbar character, paste your key and press Save!",
+    "byok_bad_key": "Your API key was rejected (wrong key or wrong model name). Please check it in Settings!",
+    "byok_quota": "Your API key is out of quota or credit. Top it up or change the key in Settings!",
+    "local_missing": "Local AI model isn't downloaded yet. Go to Settings > Taskbar character, pick a model and press Download!",
+    "local_fail": "Local AI couldn't start (not enough RAM or a broken model file). Try a lighter model in Settings!",
+}
+_lang = "vi"
+
+
+def set_language(lang: str) -> None:
+    """Ngôn ngữ lời thoại theo ``ui_language`` (nhân vật gọi mỗi lần đọc cấu hình)."""
+    global _lang
+    _lang = "en" if lang == "en" else "vi"
+
+
+def _lines() -> dict[str, str | tuple[str, ...]]:
+    return LINES_EN if _lang == "en" else LINES
+
+
+def line(key: str) -> str:
+    """Câu cố định ``key`` theo ngôn ngữ hiện tại."""
+    return str(_lines()[key])
+
+
 def pick(key: str) -> str:
-    """Một câu của ``key`` (nếu là danh sách thì chọn ngẫu nhiên)."""
-    value = LINES[key]
+    """Một câu của ``key`` theo ngôn ngữ hiện tại (nếu là danh sách thì chọn ngẫu nhiên)."""
+    value = _lines()[key]
     return random.choice(value) if isinstance(value, tuple) else value
 
 
@@ -162,12 +202,14 @@ def ask_server(message: str, timeout: float = 20.0) -> tuple[str, Kind, bool]:
         if isinstance(reply, str) and reply.strip():
             kind: Kind = "alert" if data.get("bubbleType") == "alert" else "normal"
             if data.get("failed") == "quota":
-                return str(LINES["server_quota"]), "normal", False
+                return line("server_quota"), "normal", False
             failed = bool(data.get("failed")) or reply.startswith(_SERVER_FALLBACK)   # máy chủ bản cũ chưa có cờ failed
-            return re.sub(r"[`*_#]", "", reply).strip()[:400], kind, not failed
+            if failed:
+                return line("fail"), "normal", False
+            return re.sub(r"[`*_#]", "", reply).strip()[:400], kind, True
     except Exception:  # noqa: BLE001 - nhân vật không được làm chết agent
         _LOG.info("Hỏi đáp nhân vật thất bại", exc_info=True)
-    return str(LINES["fail"]), "normal", False
+    return line("fail"), "normal", False
 
 
 def ask(message: str, timeout: float = 20.0) -> tuple[str, Kind]:

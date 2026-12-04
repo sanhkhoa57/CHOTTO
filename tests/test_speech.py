@@ -14,6 +14,10 @@ os.environ.setdefault("CHOTTO_DATA_DIR", tempfile.mkdtemp(prefix="chotto-test-")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from chotto.mascot import speech  # noqa: E402
+
+
+def setUpModule() -> None:
+    speech.set_language("vi")     # test nhân vật khác có thể đã đặt tiếng Anh
 from chotto.mascot.brain import MascotBrain  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -250,3 +254,17 @@ class OutlineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LanguageTests(unittest.TestCase):
+    def tearDown(self) -> None:
+        speech.set_language("vi")
+
+    def test_english_lines_cover_every_key(self) -> None:
+        self.assertEqual(set(speech.LINES_EN), set(speech.LINES))
+        speech.set_language("en")
+        self.assertEqual(speech.line("open_free").format(left=2, limit=3),
+                         "Ask me anything! You have 2/3 free questions left today.")
+        self.assertIn(speech.pick("refuse"), speech.LINES_EN["refuse"])
+        speech.set_language("vi")
+        self.assertEqual(speech.line("open"), speech.LINES["open"])
