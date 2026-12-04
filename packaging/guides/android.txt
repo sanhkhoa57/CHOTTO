@@ -4,8 +4,7 @@ CHOTTO for Android (BETA) - Installation and Usage Guide  /  Hướng dẫn cài
 ENGLISH
 -------
 This is a beta version
-  It uses the same link rules as the desktop apps (the on-device AI analyzer is not included
-  on Android yet), but it has only been tested on a few devices. If something goes wrong, please tell us which phone and Android
+  It uses the same link rules and the same on-device AI analyzer (Tier 2.5) as the desktop apps, but it has only been tested on a few devices. If something goes wrong, please tell us which phone and Android
   version you use.
 
 What it does
@@ -41,7 +40,7 @@ Daily use
   - When a warning appears, read the reasons. "Go back to safety" is the safe choice.
     "Open anyway" unlocks after the countdown and is meant for links you fully trust.
   - "Check" tab: paste a link to test it without opening it.
-  - "Settings" tab: language, waiting time, domain-age lookup, activity log, scam-list updates.
+  - "Settings" tab: language, waiting time, on-device AI, domain-age lookup, activity log, scam-list updates.
     If a Zalo link opens without being checked, turn on "Also check links of unknown origin".
 
 Privacy
@@ -57,8 +56,7 @@ Uninstall
 TIẾNG VIỆT
 ----------
 Đây là bản beta
-  Bản này dùng cùng bộ luật kiểm link với bản máy tính (Android chưa có bộ phân tích AI
-  cục bộ), nhưng mới thử trên ít máy. Nếu gặp lỗi, hãy báo cho chúng tôi tên điện thoại và phiên bản Android bạn dùng.
+  Bản này dùng cùng bộ luật kiểm link và bộ phân tích AI trên máy (Tầng 2.5) với bản máy tính, nhưng mới thử trên ít máy. Nếu gặp lỗi, hãy báo cho chúng tôi tên điện thoại và phiên bản Android bạn dùng.
 
 Chotto làm gì
   CHOTTO kiểm tra mọi link bạn bấm trong ứng dụng Zalo trước khi mở. Link an toàn mở ngay
@@ -93,7 +91,7 @@ Sử dụng hằng ngày
   - Khi có cảnh báo, hãy đọc lý do. "Quay lại an toàn" là lựa chọn an toàn.
     "Vẫn mở" chỉ mở khóa sau khi đếm ngược, dành cho link bạn hoàn toàn tin tưởng.
   - Tab "Kiểm tra": dán link vào để thử mà không mở trang.
-  - Tab "Cài đặt": ngôn ngữ, thời gian chờ, tra tuổi tên miền, nhật ký, cập nhật danh sách lừa đảo.
+  - Tab "Cài đặt": ngôn ngữ, thời gian chờ, AI trên máy, tra tuổi tên miền, nhật ký, cập nhật danh sách lừa đảo.
     Nếu link Zalo mở thẳng mà không được kiểm, hãy bật "Kiểm cả link không rõ nguồn".
 
 Quyền riêng tư

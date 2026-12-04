@@ -363,6 +363,22 @@ test("Zalo mở link qua iframe ẩn (iframeOpen) cũng bị chặn TRƯỚC khi
   await page.close();
 });
 
+test("mở link bằng thẻ a ẩn (document.createElement('a').click()) cũng bị chặn TRƯỚC khi mở tab", async () => {
+  const page = await openZalo();
+  await page.click("#aclick");
+  const shown = await waitFor(() => friction(page));
+  assert.match(shown.text, /vietc0mbank\.com\.vn/);
+  await page.mouse.click(shown.backAt.x, shown.backAt.y);
+  await shown.detach();
+  assert.equal(await navigationsTo("https://vietc0mbank.com.vn/detached-a"), 0);
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => /** @type {any} */ (window).__autoAnchorClick());
+  await page.waitForTimeout(500);
+  assert.equal(await friction(page), null);
+  assert.equal(await navigationsTo("https://momo-hoantien.vip/spam-a"), 0);
+  await page.close();
+});
+
 test("liên kết nội bộ của Zalo không bị đụng tới", async () => {
   const page = await openZalo();
   await page.click("#internal");

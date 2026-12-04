@@ -654,6 +654,7 @@ private fun SettingsTab(
     var friction by remember { mutableIntStateOf(settings.frictionSeconds) }
     var tier3 by remember { mutableStateOf(settings.tier3Enabled) }
     var unknown by remember { mutableStateOf(settings.inspectUnknown) }
+    var ml by remember { mutableStateOf(settings.mlEnabled) }
     var advice by remember { mutableStateOf(settings.aiAdvice) }
     var log by remember { mutableStateOf(settings.logDecisions) }
     var auto by remember { mutableStateOf(settings.autoUpdate) }
@@ -683,6 +684,13 @@ private fun SettingsTab(
                 first = false,
             ) {
                 PillSwitch(unknown) { unknown = it; settings.inspectUnknown = it }
+            }
+            OptRow(
+                tr("Tầng 2.5: AI trên máy", "Tier 2.5: on-device AI"),
+                tr("Model nhỏ chấm địa chỉ link ngay trên điện thoại, không gửi đi đâu.", "A small model rates the link address on your phone; nothing is sent anywhere."),
+                first = false,
+            ) {
+                PillSwitch(ml) { ml = it; settings.mlEnabled = it }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Line))
             Column(Modifier.padding(vertical = 14.dp)) {

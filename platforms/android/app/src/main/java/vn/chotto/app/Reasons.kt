@@ -34,6 +34,10 @@ object Reasons {
             "port" -> find("\\(:(\\d+)\\)", r)?.let { "Uses an unusual network port (:${it[0]})" } ?: "Uses an unusual network port"
             "shortener" -> "A short link hides the real destination"
             "raw_ip" -> "Uses an IP address instead of a domain name"
+            "ml" -> find("\\((\\d+)%\\)", r)?.let { "Chotto's on-device AI analyzer rates this link as resembling a scam (${it[0]}%)" }
+                ?: "Chotto's on-device AI analyzer rates this link as resembling a scam"
+            "platform_abuse" -> find("trên (\\S+)", r)?.let { "A self-made page on ${it[0]} poses as a brand or uses scam keywords" }
+                ?: "A self-made page on a trusted platform poses as a brand or uses scam keywords"
             "redirect_via_trusted" -> find("Đi qua (\\S+) để chuyển hướng sang (\\S+)", r)
                 ?.let { "Goes through ${it[0]} to redirect to ${it[1]}" } ?: r
             "age" -> find("(\\d+) ngày", r)?.let { "Domain registered only ${it[0]} day(s) ago" } ?: "Domain registered very recently"

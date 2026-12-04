@@ -4,14 +4,18 @@ import android.content.Context
 
 /**
  * Bộ thẩm định 3 tầng, cùng luồng với `chotto/engine.py`:
- * Tầng 1 danh sách đen (mọi mắt xích + URL nhúng) → Tầng 2 heuristics → Tầng 3 tuổi tên miền (chỉ khi điểm
- * Tầng 2 nằm trong khoảng `tier3_low..tier3_high`). Không phân tích được link thì cảnh báo, không bao giờ SAFE.
+ * Tầng 1 danh sách đen (mọi mắt xích + URL nhúng) → Tầng 2 heuristics → Tầng 2.5 model ML → Tầng 3 tuổi tên miền
+ * (chỉ khi điểm sau Tầng 2.5 ≥ `tier3_low` và điểm Tầng 2 gốc ≤ `tier3_high`). Không phân tích được link thì cảnh báo, không bao giờ SAFE.
  */
 /** Việc Tầng 3 còn dở sau [Tiers.fast]. */
 class Job(val raw: String, val analysis: LinkInspector.Analysis)
 
-/** Tầng 1 + Tầng 2 + quyết định có cần Tầng 3 (không phụ thuộc Android, chạy được trong test JVM). */
-class Tiers(private val inspector: LinkInspector, private val blacklistLookup: (host: String, path: String) -> String?) {
+/** Tầng 1 + Tầng 2 + Tầng 2.5 + quyết định có cần Tầng 3 (không phụ thuộc Android, chạy được trong test JVM). */
+class Tiers(
+    private val inspector: LinkInspector,
+    private val model: () -> UrlModel? = { null },
+    private val blacklistLookup: (host: String, path: String) -> String?,
+) {
     fun fast(raw: String, tier3Enabled: Boolean): Pair<LinkInspector.Result, Job?> {
         val rules = inspector.rules
         val original = Url.parse(raw) ?: return inspector.unparseable(raw) to null
@@ -29,11 +33,12 @@ class Tiers(private val inspector: LinkInspector, private val blacklistLookup: (
             ) to null
         }
 
+        val scored = Tier25.apply(a, model())
         val eligible = tier3Enabled && !a.trusted && !a.final.isIp &&
             !rules.psl.lookup(a.final.host).isPrivate &&
             a.signals.none { it.code == "shortener" } &&
-            a.score in rules.threshold("tier3_low")..rules.threshold("tier3_high")
-        return inspector.toResult(raw, a) to if (eligible) Job(raw, a) else null
+            scored.score >= rules.threshold("tier3_low") && scored.tier2Score <= rules.threshold("tier3_high")
+        return inspector.toResult(raw, scored) to if (eligible) Job(raw, scored) else null
     }
 }
 
@@ -46,10 +51,27 @@ class Shield private constructor(context: Context) {
     private val ageLookup = AgeLookup(app, rules)
 
 
-    private val tiers = Tiers(inspector) { host, path -> blacklist.lookup(host, path) }
+    /** Model Tầng 2.5, nạp một lần ở lần dùng đầu (~10 MB). Hỏng thì `null`: chạy như khi chưa có model. */
+    private val model: UrlModel? by lazy {
+        val started = android.os.SystemClock.elapsedRealtime()
+        try {
+            val meta = app.assets.open("ml/chotto_url_meta.json").bufferedReader().use { it.readText() }
+            UrlModel.load(meta, app.assets.open("ml/chotto_url_model.bin").use { it.readBytes() })
+                .also { android.util.Log.i("CHOTTO-ml", "nạp model ${android.os.SystemClock.elapsedRealtime() - started} ms") }
+        } catch (e: Throwable) {
+            android.util.Log.w("CHOTTO-ml", "Không nạp được model, bỏ qua Tầng 2.5", e)
+            null
+        }
+    }
 
-    /** Phần cục bộ (vài mili-giây): trả (kết quả sơ bộ, việc Tầng 3 hoặc `null` nếu kết quả sơ bộ là cuối cùng). */
-    fun inspectFast(raw: String): Pair<LinkInspector.Result, Job?> = tiers.fast(raw, settings.tier3Enabled)
+    private val tiers = Tiers(inspector, { if (settings.mlEnabled) model else null }) { host, path -> blacklist.lookup(host, path) }
+
+    /** Phần cục bộ (chạy cả model: gọi ngoài luồng giao diện): trả (kết quả sơ bộ, việc Tầng 3 hoặc `null` nếu kết quả sơ bộ là cuối cùng). */
+    fun inspectFast(raw: String): Pair<LinkInspector.Result, Job?> {
+        val started = android.os.SystemClock.elapsedRealtime()
+        return tiers.fast(raw, settings.tier3Enabled)
+            .also { android.util.Log.i("CHOTTO-ml", "thẩm định cục bộ ${android.os.SystemClock.elapsedRealtime() - started} ms") }
+    }
 
     /** Chạy Tầng 3 (có thể chặn tới `tier3_timeout` giây: gọi ngoài luồng giao diện). Không bao giờ ném lỗi. */
     fun complete(job: Job): LinkInspector.Result {

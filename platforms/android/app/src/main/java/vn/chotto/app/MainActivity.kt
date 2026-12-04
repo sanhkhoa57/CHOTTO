@@ -155,14 +155,18 @@ class MainActivity : ComponentActivity() {
             openInRealBrowser(uri.toString())
             return isFinishing
         }
-        val (prelim, job) = shield.inspectFast(uri.toString())
-        if (job == null) return dispatch(prelim)
-        // Cần Tầng 3: tra tuổi tên miền ngoài luồng giao diện (tối đa Shield.TIER3_TIMEOUT_S giây).
+        // Thẩm định ngoài luồng giao diện: Tầng 2.5 phải nạp và chạy model, Tầng 3 chờ mạng (tối đa TIER3_TIMEOUT_S giây).
         current = null
         checking = true
         val token = generation
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { shield.complete(job) }.getOrDefault(prelim) }
+            val result = withContext(Dispatchers.IO) {
+                // Lỗi ngoài dự kiến thì cảnh báo (fail-safe), không bao giờ mở thẳng.
+                runCatching {
+                    val (prelim, job) = shield.inspectFast(uri.toString())
+                    if (job == null) prelim else runCatching { shield.complete(job) }.getOrDefault(prelim)
+                }.getOrElse { shield.inspector.unparseable(uri.toString()) }
+            }
             if (token == generation) {
                 checking = false
                 dispatch(result)

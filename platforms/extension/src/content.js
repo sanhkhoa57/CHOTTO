@@ -157,6 +157,12 @@
     inspect(url, disposition, "click");
   }
 
+  for (const type of ["pointerdown", "mousedown", "click", "keydown", "touchstart"]) {
+    window.addEventListener(type, (event) => {
+      if (event.isTrusted) lastGestureAt = performance.now();
+    }, true);
+  }
+
   window.addEventListener("click", (event) => {
     if (event.button !== 0) return;
     intercept(event, dispositionOf(event, false));
@@ -174,18 +180,12 @@
     intercept(event, dispositionOf(event, false));
   }, true);
 
-  for (const type of ["pointerdown", "keydown", "touchstart"]) {
-    window.addEventListener(type, (event) => {
-      if (event.isTrusted) lastGestureAt = performance.now();
-    }, true);
-  }
-
-  // window.open từ script của trang: chỉ nhận khi vừa có thao tác thật của người dùng (chống bật tab hàng loạt).
+  // window.open và a.click() từ script của trang: chỉ nhận khi vừa có thao tác thật của người dùng (chống bật tab hàng loạt).
   window.addEventListener("chotto:open", (event) => {
     const detail = /** @type {CustomEvent} */ (event).detail;
     if (typeof detail !== "string") return;
     if (performance.now() - lastGestureAt > GESTURE_WINDOW_MS) {
-      console.warn("CHOTTO: bỏ qua window.open không do người dùng bấm", detail);
+      console.warn("CHOTTO: bỏ qua mở link không do người dùng bấm", detail);
       return;
     }
     const url = externalUrl(detail);

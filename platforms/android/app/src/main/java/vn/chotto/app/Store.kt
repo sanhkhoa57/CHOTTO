@@ -27,6 +27,10 @@ class Settings(context: Context) {
     var inspectUnknown: Boolean
         get() = p.getBoolean("inspect_unknown_source", false)
         set(v) = p.edit().putBoolean("inspect_unknown_source", v).apply()
+    /** Tầng 2.5: model AI chấm chuỗi link ngay trên máy (mặc định bật, như Desktop). */
+    var mlEnabled: Boolean
+        get() = p.getBoolean("ml_enabled", true)
+        set(v) = p.edit().putBoolean("ml_enabled", v).apply()
     /** Tự cập nhật danh sách đen mỗi ngày. */
     var autoUpdate: Boolean
         get() = p.getBoolean("auto_update", true)

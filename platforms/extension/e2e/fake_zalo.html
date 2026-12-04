@@ -19,6 +19,7 @@
     <span class="msg"><span id="spanlink"><a id="nested" href="https://momo-hoantien.vip/nhan-qua" target="_blank"><b id="nested-inner">Nhận quà MoMo</b></a></span></span>
     <span class="msg"><button id="jsopen" type="button">Xem ảnh (window.open)</button></span>
     <span class="msg"><button id="iframeopen" type="button">Mở link kiểu Zalo thật (iframeOpen)</button></span>
+    <span class="msg"><button id="aclick" type="button">Mở link bằng thẻ a ẩn (a.click)</button></span>
     <span class="msg"><button id="jsopen-auto" type="button" style="display:none">auto</button></span>
     <form class="msg" id="form" action="https://bidv-smartbanking.com/xac-thuc" method="get" target="_blank">
       <button id="formsubmit" type="submit">Gửi form ra tab mới (lưới an toàn)</button>
@@ -46,7 +47,20 @@
       window.__iframeChild = a.contentWindow.child;
       document.body.removeChild(a);
     });
+    document.getElementById("aclick").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = "https://vietc0mbank.com.vn/detached-a";
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.click();
+    });
     window.__autoOpen = () => window.open("https://momo-hoantien.vip/spam", "_blank");
+    window.__autoAnchorClick = () => {
+      const a = document.createElement("a");
+      a.href = "https://momo-hoantien.vip/spam-a";
+      a.target = "_blank";
+      a.click();
+    };
   </script>
 </body>
 </html>

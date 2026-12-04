@@ -55,8 +55,13 @@ class LinkInspector(val rules: Rules) {
         val final: Url,
         val signals: List<Signal>,
         val trusted: Boolean,
+        /** Điểm sau Tầng 2.5; `null` = Tầng 2.5 không chạy, điểm là tổng dấu hiệu. */
+        val combined: Int? = null,
+        /** Điểm Tầng 2 gốc khi đã qua Tầng 2.5 (chặn trên của Tầng 3 chỉ xét điểm này). */
+        private val rulesScore: Int? = null,
     ) {
-        val score: Int get() = signals.sumOf { it.points }.coerceIn(0, 100)
+        val score: Int get() = combined ?: signals.sumOf { it.points }.coerceIn(0, 100)
+        val tier2Score: Int get() = rulesScore ?: score
     }
 
     /** Chỉ Tầng 2 (không danh sách đen, không mạng). */
@@ -100,7 +105,9 @@ class LinkInspector(val rules: Rules) {
     /** Quy điểm ra mức rủi ro; `extra` là dấu hiệu thêm của Tầng 3 (tuổi tên miền). */
     fun toResult(raw: String, a: Analysis, extra: Signal? = null, tier: Int = 2, ageDays: Double? = null): Result {
         val signals = if (extra != null) a.signals + extra else a.signals
-        val score = signals.sumOf { it.points }.coerceIn(0, 100)
+        val combined = a.combined
+        val score = if (combined == null) signals.sumOf { it.points }.coerceIn(0, 100)
+        else (combined + (extra?.points ?: 0)).coerceIn(0, 100)
         val level = when {
             score >= rules.threshold("high") -> Level.HIGH
             score >= rules.threshold("friction") -> Level.WARN
