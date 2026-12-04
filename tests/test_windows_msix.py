@@ -108,11 +108,11 @@ class OtherChottoNotABrowserTests(unittest.TestCase):
 class StartupAliasTests(unittest.TestCase):
     def test_agent_alias_only_when_frozen_with_that_name(self) -> None:
         with patch.object(sys, "frozen", True, create=True), \
-                patch.object(sys, "executable", r"C:\Program Files\WindowsApps\CHOTTO\CHOTTOAgent.exe"):
+                patch.object(sys, "executable", r"C:/Program Files/WindowsApps/CHOTTO/CHOTTOAgent.exe"):
             self.assertTrue(main._is_startup_alias())
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", r"C:\x\CHOTTO.exe"):
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", r"C:/x/CHOTTO.exe"):
             self.assertFalse(main._is_startup_alias())
-        with patch.object(sys, "executable", r"C:\x\CHOTTOAgent.exe"):
+        with patch.object(sys, "executable", r"C:/x/CHOTTOAgent.exe"):
             if not getattr(sys, "frozen", False):
                 self.assertFalse(main._is_startup_alias())
 
