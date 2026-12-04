@@ -593,7 +593,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       </div>
       <div class="mono" style="margin-top: 120px; padding-right: 56px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--k67)">
         <span data-t="footBrand"></span>
-        <span style="display: flex; gap: 20px"><a href="#hoi-dap" data-t="navFaq" style="color: var(--k55)"></a><a href="#" data-t="footSrc" style="color: var(--k55)"></a><a href="#" data-t="footContact" style="color: var(--k55)"></a><a href="/privacy" data-t="footPrivacy" style="color: var(--k55)"></a></span>
+        <span style="display: flex; gap: 20px"><a href="#hoi-dap" data-t="navFaq" style="color: var(--k55)"></a><a href="mailto:chotto.support@gmail.com" data-t="footContact" style="color: var(--k55)" onclick="if (this.hasAttribute('data-t')) { event.preventDefault(); this.removeAttribute('data-t'); this.textContent = 'chotto.support@gmail.com'; }"></a><a href="/privacy" data-t="footPrivacy" style="color: var(--k55)"></a></span>
       </div>
     </div>
   </footer>
@@ -687,7 +687,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         q3: 'What if Windows or macOS shows a warning when I open Chotto?', a3: 'Open the download and installation guide below the download cards and follow the steps for your system.',
         q4: 'How is the browser extension different from the desktop app?', a4: 'The extension checks links opened in Chrome or Edge, including Zalo Web. The desktop app also protects links opened from the Zalo app.',
         footA: 'One pause.', footB: 'Before every click.',
-        footBrand: 'Developed by AECCUS', footSrc: 'Source code', footContact: 'Contact', footPrivacy: 'Privacy'
+        footBrand: 'Developed by AECCUS', footContact: 'Contact', footPrivacy: 'Privacy'
       };
     }
     return {
@@ -773,7 +773,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       q3: 'Windows hoặc macOS hiện cảnh báo khi mở Chotto thì sao?', a3: 'Mở “Hướng dẫn tải” bên dưới các ô tải xuống và làm theo các bước cho hệ điều hành của bạn.',
       q4: 'Tiện ích trình duyệt khác gì bản cài trên máy?', a4: 'Tiện ích kiểm tra link mở trong Chrome hoặc Edge, kể cả Zalo Web. Bản cài trên máy bảo vệ cả link mở từ ứng dụng Zalo.',
       footA: 'Một nhịp lặng,', footB: 'trước mỗi lần bấm.',
-      footBrand: 'Được phát triển bởi AECCUS', footSrc: 'Mã nguồn', footContact: 'Liên hệ', footPrivacy: 'Quyền riêng tư'
+      footBrand: 'Được phát triển bởi AECCUS', footContact: 'Liên hệ', footPrivacy: 'Quyền riêng tư'
     };
   }
 
