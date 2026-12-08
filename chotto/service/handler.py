@@ -8,6 +8,9 @@ Chính sách an toàn:
      liên kết đã xác định nguy hiểm thì bị giữ lại và báo bằng hộp thoại hệ thống.
   4. Tầng 3 bất đồng bộ: nếu điểm Tầng 2 đã đủ để cảnh báo, màn hình đệm hiện ngay và tự cập nhật khi
      có tuổi tên miền. Màn hình đã hiện thì không bao giờ bị hạ xuống "an toàn".
+  5. Tầng 4 (sandbox đọc trang, tùy chọn): chỉ được NÂNG mức. Link còn SAFE sau Tầng 3 thì chờ sandbox
+     (sandbox tự giới hạn thời gian) rồi mới tự mở; link đã có màn hình đệm thì sandbox chạy nền như Tầng 3.
+     Sandbox lỗi/hết giờ ⇒ giữ nguyên kết quả cũ (fail-open về kết quả Tầng 1–3).
 """
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ from ..config import Config, friction_seconds_for
 from ..core.url import SUPPORTED_SCHEMES, URLParseError, get_scheme, parse_url
 from ..engine import Engine, Level, Result, Tier3Job, analysis_failed_result, safe_open_url
 
-__all__ = ["FrictionPresenter", "LinkHandler", "host_for_log", "merge_after_tier3"]
+__all__ = ["FrictionPresenter", "LinkHandler", "SandboxCheck", "host_for_log", "merge_after_tier3", "raise_only"]
 
 _LOG = logging.getLogger("chotto")
 
@@ -34,6 +37,8 @@ FrictionPresenter = Callable[[Result, SecondsFor, "Future[Result] | None"], tupl
 Opener = Callable[[str], bool]
 Alert = Callable[[str], None]
 Recorder = Callable[[Result, str, int], bool]
+# Tầng 4: nhận engine + kết quả hiện có, trả kết quả (có thể cao hơn). Tự giới hạn thời gian, không cần chặn ngoại lệ.
+SandboxCheck = Callable[[Engine, Result], Result]
 
 
 def host_for_log(url: str) -> str:
@@ -55,6 +60,14 @@ def merge_after_tier3(preliminary: Result, final: Result) -> Result:
     return replace(final, level=preliminary.level)
 
 
+def raise_only(current: Result, candidate: Result) -> Result:
+    """Kết quả Tầng 4 chỉ được nâng: mức thấp hơn hoặc điểm thấp hơn ở cùng mức thì giữ kết quả cũ."""
+    new_sev, old_sev = _SEVERITY.get(candidate.level, 1), _SEVERITY.get(current.level, 1)
+    if new_sev > old_sev or (new_sev == old_sev and candidate.score > current.score):
+        return replace(candidate, open_url=current.open_url)
+    return current
+
+
 @dataclass
 class LinkHandler:
     """Xử lý một liên kết. Các phụ thuộc được tiêm vào để kiểm thử được."""
@@ -65,6 +78,7 @@ class LinkHandler:
     open_url: Opener
     alert: Alert
     record: Recorder
+    sandbox: SandboxCheck | None = None
     _engine: Engine | None = field(default=None, init=False, repr=False)
 
     def _get_engine(self) -> Engine:
@@ -92,13 +106,32 @@ class LinkHandler:
             _LOG.exception("Tầng 3 lỗi ngoài dự kiến")
             return fallback
 
-    def _complete_in_background(self, job: Tier3Job, preliminary: Result) -> Future[Result]:
-        """Chạy Tầng 3 trên luồng daemon; Future luôn hoàn tất bằng kết quả (không bằng ngoại lệ)."""
+    def _apply_sandbox(self, result: Result) -> Result:
+        """Tầng 4; tắt, lỗi hay trả mức thấp hơn đều giữ nguyên ``result``."""
+        if self.sandbox is None:
+            return result
+        try:
+            checked = self.sandbox(self._get_engine(), result)
+        except Exception:  # noqa: BLE001 - sandbox không bao giờ được làm hỏng quyết định
+            _LOG.exception("Tầng 4 (sandbox) lỗi ngoài dự kiến")
+            return result
+        merged = raise_only(result, checked)
+        if merged is not result:
+            _LOG.info("TANG4 nâng %s/%s -> %s/%s", result.level, result.score, merged.level, merged.score)
+        return merged
+
+    def _complete_in_background(self, job: Tier3Job | None, preliminary: Result) -> Future[Result]:
+        """Chạy Tầng 3 (nếu có) rồi Tầng 4 trên luồng daemon; Future luôn hoàn tất bằng kết quả."""
         future: Future[Result] = Future()
 
         def worker() -> None:
-            final = self._complete(job, preliminary)
-            future.set_result(merge_after_tier3(preliminary, final))
+            final = preliminary
+            try:
+                if job is not None:
+                    final = merge_after_tier3(preliminary, self._complete(job, preliminary))
+                final = self._apply_sandbox(final)
+            finally:
+                future.set_result(final)
 
         threading.Thread(target=worker, name="chotto-tier3", daemon=True).start()
         return future
@@ -154,12 +187,15 @@ class LinkHandler:
 
         result, job = self._inspect_fast(url)
         pending: Future[Result] | None = None
-        if job is not None:
-            if result.level == Level.SAFE.value:
-                # Tầng 3 có thể nâng điểm lên mức cảnh báo: phải chờ (tối đa tier3_timeout) trước khi mở.
-                result = self._complete(job, result)
-            else:
-                pending = self._complete_in_background(job, result)
+        if job is not None and result.level == Level.SAFE.value:
+            # Tầng 3 có thể nâng điểm lên mức cảnh báo: phải chờ (tối đa tier3_timeout) trước khi mở.
+            result = self._complete(job, result)
+            job = None
+        if result.level == Level.SAFE.value:
+            # Tầng 4 cũng phải xong (hoặc hết giờ) trước khi tự mở link.
+            result = self._apply_sandbox(result)
+        elif job is not None or self.sandbox is not None:
+            pending = self._complete_in_background(job, result)
         _LOG.info("KET QUA score=%s level=%s tier=%s tín hiệu=%s ms=%s tầng3_nền=%s", result.score, result.level,
                   result.tier_reached, [s.get("code") for s in result.signals], result.elapsed_ms,
                   pending is not None)

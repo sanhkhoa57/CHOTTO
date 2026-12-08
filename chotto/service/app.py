@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import collections
+import importlib
 import logging
 import os
 import sys
@@ -16,7 +17,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from .. import logdb, platform_setup
 from ..caller import Caller, detect_caller
@@ -26,7 +27,7 @@ from ..tier1 import BlacklistError, update_due, update_from_sources
 from . import agent as agent_mod
 from . import ipc
 from . import webui as webui_mod
-from .handler import LinkHandler, SecondsFor
+from .handler import LinkHandler, SandboxCheck, SecondsFor
 from .webui import WebUI, WebUIError
 
 if TYPE_CHECKING:
@@ -118,6 +119,25 @@ def make_webui() -> WebUI | None:
     return WebUI() if webui_mod.enabled() else None
 
 
+def load_sandbox(cfg: Config) -> SandboxCheck | None:
+    """Tầng 4 (``chotto.sandbox.apply_sandbox``) nếu được bật và có cài; thiếu hay lỗi khi nạp thì ``None``."""
+    if not cfg["sandbox_enabled"]:
+        return None
+    try:
+        module = importlib.import_module("chotto.sandbox")
+    except ImportError:
+        _LOG.info("Chưa có gói chotto.sandbox, bỏ qua Tầng 4")
+        return None
+    except Exception:  # noqa: BLE001 - Tầng 4 hỏng không được làm hỏng agent
+        _LOG.exception("Không nạp được chotto.sandbox, bỏ qua Tầng 4")
+        return None
+    check = getattr(module, "apply_sandbox", None)
+    if not callable(check):
+        _LOG.warning("chotto.sandbox không có apply_sandbox, bỏ qua Tầng 4")
+        return None
+    return cast(SandboxCheck, check)
+
+
 def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None) -> LinkHandler:
     """Dựng ``LinkHandler``: giao diện HTML nếu có, không được thì Tk, cuối cùng là hộp thoại hệ thống."""
     from .. import ui
@@ -148,6 +168,7 @@ def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None) -> 
         open_url=lambda target: platform_setup.open_in_real_browser(target, cfg),
         alert=lambda message: ui.native_alert("CHOTTO", message),
         record=_record_desktop(cfg),
+        sandbox=load_sandbox(cfg),
     )
 
 

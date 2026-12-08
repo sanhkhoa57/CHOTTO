@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "cap": 60,
+  "signals": {
+    "SB_REDIRECT_CROSS":   {"points": 0,  "reason": "Link này chuyển bạn sang trang khác: {domain}"},
+    "SB_REDIRECT_CHAIN":   {"points": 10, "reason": "Link đi vòng qua nhiều trang trung gian ({n} bước)"},
+    "SB_PASSWORD_FORM":    {"points": 25, "reason": "Trang yêu cầu nhập mật khẩu"},
+    "SB_SENSITIVE_FIELD":  {"points": 30, "reason": "Trang hỏi {what}"},
+    "SB_FORM_EXFIL":       {"points": 30, "reason": "Thông tin bạn nhập sẽ bị gửi tới nơi khác: {domain}"},
+    "SB_TELEGRAM_EXFIL":   {"points": 40, "reason": "Trang gửi dữ liệu thẳng về Telegram/Discord của người lạ"},
+    "SB_BRAND_MISMATCH":   {"points": 30, "reason": "Trang tự xưng là {brand} nhưng không phải trang chính thức của {brand}"},
+    "SB_HOTLINK_BRAND":    {"points": 15, "reason": "Trang dùng lại hình ảnh của {brand} (dấu hiệu trang sao chép)"},
+    "SB_LURE_VI":          {"points": 10, "points_strong": 20, "strong_at": 4, "min": 2,
+                            "reason": "Nội dung có lời dụ dỗ: {words}"},
+    "SB_OBFUSCATED_JS":    {"points": 15, "reason": "Trang giấu mã lệnh"},
+    "SB_FULLPAGE_IFRAME":  {"points": 15, "reason": "Trang chỉ là khung che một trang khác ({domain})"},
+    "SB_DOWNLOAD":         {"points": 40, "reason": "Link tải về một file cài đặt ({what})"},
+    "SB_TLS_INVALID":      {"points": 20, "reason": "Chứng chỉ bảo mật của trang không hợp lệ"},
+    "SB_HTTP_PLAIN_FORM":  {"points": 15, "reason": "Trang không mã hoá nhưng hỏi thông tin nhạy cảm"},
+    "SB_UNREACHABLE":      {"points": 0,  "reason": "Không đọc được trang, chỉ dùng kết quả kiểm tra link"}
+  },
+  "lure_phrases": [
+    "nhan qua", "qua tang", "tri an khach hang", "trung thuong", "nhan thuong", "phan thuong",
+    "xac minh tai khoan", "xac thuc tai khoan", "khoa tai khoan", "tai khoan bi khoa", "tai khoan cua ban da bi",
+    "mo khoa tai khoan", "hoan tien", "giai ngan", "vay tien", "vay nhanh", "nap the", "kim cuong", "quan huy",
+    "phat nguoi", "nop phat", "hoan thue", "kich hoat ngay", "vong quay", "mien phi 100", "li xi",
+    "cap nhat thong tin", "dinh danh dien tu", "lam them tai nha", "kiem tien online", "cong tac vien",
+    "khan cap", "trong vong 24 gio", "sap het han", "nhan ngay", "chi con", "uu dai dac biet",
+    "dang nhap de nhan", "dang nhap de tiep tuc", "xac nhan danh tinh", "bao hiem xa hoi", "nhan tien"
+  ],
+  "sensitive_fields": {
+    "ma OTP":            ["otp", "ma xac thuc", "ma xac minh", "one-time-code", "ma kich hoat", "verification code"],
+    "số thẻ ngân hàng":  ["so the", "card number", "cardnumber", "cc-number", "ccnumber", "card_no", "cardno"],
+    "mã CVV":            ["cvv", "cvc", "cc-csc", "ma bao mat the", "security code"],
+    "ngày hết hạn thẻ":  ["ngay het han", "cc-exp", "expiry", "exp date", "han su dung the"],
+    "số CCCD/CMND":      ["cccd", "cmnd", "can cuoc", "chung minh nhan dan", "so dinh danh"],
+    "mã PIN / mật khẩu giao dịch": ["ma pin", "pin code", "mat khau giao dich", "smart otp"],
+    "cụm từ khôi phục ví": ["seed phrase", "recovery phrase", "mnemonic", "private key", "secret phrase", "12 tu khoa"]
+  },
+  "form_sinks": [
+    "formspree.io", "getform.io", "formsubmit.co", "formcarry.com", "basin.usebasin.com", "usebasin.com",
+    "webhook.site", "pipedream.net", "requestbin.com", "script.google.com", "api.telegram.org",
+    "discord.com", "discordapp.com", "000webhostapp.com", "ngrok-free.app", "ngrok.io"
+  ],
+  "download_ext": [".apk", ".xapk", ".exe", ".msi", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".jar", ".dmg", ".pkg", ".ipa"],
+  "download_types": [
+    "application/vnd.android.package-archive", "application/x-msdownload", "application/x-msi",
+    "application/x-ms-installer", "application/java-archive", "application/x-apple-diskimage",
+    "application/x-dosexec", "application/vnd.microsoft.portable-executable"
+  ],
+  "hotlink_ignore_brands": ["google", "youtube", "facebook", "messenger", "instagram", "twitter", "linkedin",
+                            "apple", "microsoft", "amazon", "zalo", "tiktok", "whatsapp", "telegram", "discord", "meta"]
+}

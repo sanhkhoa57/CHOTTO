@@ -69,6 +69,7 @@ class Config(TypedDict):
     ml_overrides_free_hosting: bool
     ml_host_only_mode: HostOnlyMode
     ml_points_host_only_soft: int
+    sandbox_enabled: bool
 
 
 DEFAULTS: Final[Config] = {
@@ -95,6 +96,7 @@ DEFAULTS: Final[Config] = {
     "ml_overrides_free_hosting": True,  # Trang trên nền tảng mà model thấy sạch (< ngưỡng FPR 1%): bỏ dấu hiệu free_hosting
     "ml_host_only_mode": "soft",    # URL chỉ có host, model ở vùng giữa (ngưỡng 1%..0,1%): xem HOST_ONLY_MODES
     "ml_points_host_only_soft": 15,  # Chế độ "soft": điểm cộng ở vùng giữa (một mình không tới WARN)
+    "sandbox_enabled": True,        # Tầng 4: tải và đọc trang (HTML tĩnh) trước khi cho mở; cần gói chotto.sandbox
 }
 
 # Miền giá trị hợp lệ cho các khóa số: (nhỏ nhất, lớn nhất).
