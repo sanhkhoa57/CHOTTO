@@ -95,6 +95,7 @@ _REASONS_EN: Final[dict[str, Callable[[Mapping[str, Any], str], str]]] = {
     "SB_TLS_INVALID": _fill("This page's security certificate is not valid", ""),
     "SB_HTTP_PLAIN_FORM": _fill("This page is not encrypted but asks for sensitive information", ""),
     "SB_UNREACHABLE": _fill("Could not read the page, so only the link check was used", ""),
+    "SB_SEMANTIC": _fill("The page content reads like a scam page (semantic model)", ""),
     "unparseable": _fill("Chotto could not analyse this link; check it carefully before opening", ""),
     "combosquat": _fill("The domain contains the name “{brand}” but is not the official site", ""),
     "homoglyph": _fill("Uses look-alike characters (0/o, 1/l, rn/m, Cyrillic…) to imitate {brand}", ""),

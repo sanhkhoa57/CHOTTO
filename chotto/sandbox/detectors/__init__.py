@@ -79,7 +79,7 @@ def _has_phrase(haystack: str, phrase: str) -> bool:
 
 Detector = Callable[[DetectContext], Signal | None]
 
-from . import brand, content, forms, script, transport  # noqa: E402
+from . import brand, content, forms, script, semantic, transport  # noqa: E402
 
 DETECTORS: tuple[Detector, ...] = (
     transport.redirect_cross, transport.redirect_chain, transport.download, transport.tls_invalid,
@@ -87,4 +87,5 @@ DETECTORS: tuple[Detector, ...] = (
     script.telegram_exfil, script.obfuscated_js,
     brand.brand_mismatch, brand.hotlink_brand,
     content.lure_vi, content.fullpage_iframe,
+    semantic.semantic,
 )

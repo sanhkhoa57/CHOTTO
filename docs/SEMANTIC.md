@@ -1,0 +1,65 @@
+# SB_SEMANTIC: model đọc ngữ nghĩa trang (Tầng 4)
+
+## Nó làm gì
+Các detector cũ đọc **cấu trúc** (form, ô mật khẩu, form gửi đi đâu). Model này đọc **ý nghĩa** của chữ trên trang:
+tiêu đề, heading, nhãn ô nhập, nút bấm, đoạn chữ đầu trang. Nó bắt được các câu dụ dỗ viết theo kiểu mới mà
+danh sách cụm từ không có ("hệ thống phát hiện đăng nhập bất thường, vui lòng xác thực lại để tránh bị đình chỉ").
+
+```
+HTML ──page_text.build_text──► "[TITLE] … [HEAD] … [FORM] … [TEXT] …"   (KHÔNG có URL)
+     ──"query: " + văn bản──► multilingual-e5-small (ONNX int8) ──mean pool + L2──► vector 384 chiều
+     ──Logistic Regression (head.json)──► p(lừa đảo)
+p ≥ ngưỡng FPR 0,1% → SB_SEMANTIC +30 ;  p ≥ ngưỡng FPR 1% → +15
+```
+- Không chứa URL: chuỗi URL đã do Layer 2 chấm. Hai model đọc hai thứ khác nhau nên bổ sung cho nhau.
+- Bỏ qua khi trang đích tin cậy (`final_trusted`), khi trang gần như không có chữ, hoặc khi chưa có model.
+- Vẫn nằm trong trần +60 của sandbox và vẫn chỉ cộng điểm.
+
+## File
+| File | Vai trò |
+|---|---|
+| `chotto/sandbox/semantic/page_text.py` | HTML → văn bản. **Cùng một file** cho train (Kaggle) và chạy. Đổi định dạng → tăng `TEXT_VERSION` và train lại |
+| `chotto/sandbox/semantic/runtime.py` | Nạp `encoder.onnx` + `tokenizer.json` + `head.json`; thiếu file hoặc thư viện thì trả None (sandbox chạy tiếp) |
+| `chotto/sandbox/detectors/semantic.py` | Detector `SB_SEMANTIC` |
+| `tools/collect_pages.py` | Thu snapshot HTML trang lừa đảo VN ngay khi tên miền vừa lên feed (dùng DB của `zero_day_gap.py`) |
+| `chotto/ml/chotto_page_train.ipynb` | Notebook Kaggle: train, đặt ngưỡng trên model int8, xuất `chotto_semantic_model.zip` |
+
+Thư mục model (ngoài git): `$CHOTTO_SEMANTIC_DIR` → `$CHOTTO_ML_DIR/semantic` → `chotto/data/ml/semantic`.
+
+## Ghép vào repo trên PC (bản PC đã có 4 chỗ sửa, nên KHÔNG chép đè các file cũ)
+1. Chép mới: `chotto/sandbox/semantic/` (cả thư mục), `chotto/sandbox/detectors/semantic.py`, `tools/collect_pages.py`,
+   `tests/sandbox/test_semantic.py`, `tests/sandbox/test_semantic_onnx.py`, `tests/sandbox/test_collect_pages.py`,
+   `chotto/ml/chotto_page_train.ipynb` (hoặc chỗ để notebook trong repo).
+2. Sửa tay `chotto/sandbox/detectors/__init__.py`:
+   - `from . import brand, content, forms, script, semantic, transport`
+   - thêm `semantic.semantic,` vào cuối `DETECTORS`.
+3. Thêm vào `chotto/sandbox/data/signals.json` trong `"signals"`:
+   `"SB_SEMANTIC": {"points": 30, "points_low": 15, "reason": "Nội dung trang {what} trang lừa đảo (model đọc ngữ nghĩa)"}`
+4. Thêm vào `_REASONS_EN` (viewmodel.py):
+   `"SB_SEMANTIC": _fill("The page content reads like a scam page (semantic model)", ""),`
+5. Phụ thuộc mới: `tokenizers` (có wheel abi3 cho Windows, chạy được 3.14 và 3.15). `onnxruntime`, `numpy` đã có từ Layer 2.
+   Thêm `tokenizers` vào pyproject (nhóm optional giống onnxruntime nếu repo đang làm vậy).
+
+## Quy trình có model
+1. **Thu dữ liệu VN** (càng sớm càng tốt, trang lừa đảo chết rất nhanh). Thêm vào task 30 phút đang chạy `zero_day_gap collect`:
+   `python tools/collect_pages.py snap-phish --db zero_day.db --since-hours 2`
+   Thêm một lần danh sách web VN sạch: `python tools/collect_pages.py snap-benign --list benign_vn.txt`
+   Sau vài ngày: `python tools/collect_pages.py status` rồi `export --out pages_vn.jsonl.gz`.
+2. **Train trên Kaggle**: upload `page_text.py`, `url_features.py`, `pages_vn.jsonl.gz` làm dataset; bật Internet + GPU T4;
+   Save & Run All. Có thể chạy ngay bằng PhreshPhish trước khi có dữ liệu VN.
+3. Giải nén `chotto_semantic_model.zip` vào `chotto/data/ml/semantic/`. Kiểm tra:
+   `python -m chotto.sandbox inspect <url> --base-score 20`
+
+## Kiểm thử
+- 61 test sandbox qua trên Python 3.15.0 (2 test ONNX tự bỏ qua vì chưa có onnxruntime cho 3.15) và 3.14.6 (đủ 61, gồm chạy thật
+  onnxruntime + tokenizers với một model ONNX tí hon tự dựng). `mypy --strict` sạch, ruff sạch.
+- Detector test bằng encoder giả: mức +30, mức +15, không model, model lỗi (các detector khác vẫn chạy).
+
+## Chưa kiểm chứng (nói thật)
+- **Notebook chưa chạy được ở đây** (máy cloud bị chặn Hugging Face). Tên cột của PhreshPhish được dò tự động; nếu ô 1 báo lỗi
+  thì sửa `HTML_COL/URL_COL/LABEL_COL` theo bản in ra.
+- PhreshPhish phần lớn là trang tiếng Anh. Trước khi có đủ dữ liệu VN, model dựa vào khả năng hiểu đa ngôn ngữ của e5. Kết quả
+  trên trang VN phải đo bằng dòng `int8 test VN` trong notebook trước khi bật trong app.
+- Độ trễ ước tính 50–150 ms/trang trên CPU (notebook in số thật ở mục 7).
+- Theo bảng benchmark của PhreshPhish, model embedding (GTE) đạt AP 0,876 ở tỉ lệ lừa đảo 1%, trong khi model tuyến tính chỉ đạt 0,684.
+  Đó là số của bài báo, không phải số của Chotto.

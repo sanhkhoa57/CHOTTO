@@ -17,7 +17,8 @@
     "SB_DOWNLOAD":         {"points": 40, "reason": "Link tải về một file cài đặt ({what})"},
     "SB_TLS_INVALID":      {"points": 20, "reason": "Chứng chỉ bảo mật của trang không hợp lệ"},
     "SB_HTTP_PLAIN_FORM":  {"points": 15, "reason": "Trang không mã hoá nhưng hỏi thông tin nhạy cảm"},
-    "SB_UNREACHABLE":      {"points": 0,  "reason": "Không đọc được trang, chỉ dùng kết quả kiểm tra link"}
+    "SB_UNREACHABLE":      {"points": 0,  "reason": "Không đọc được trang, chỉ dùng kết quả kiểm tra link"},
+    "SB_SEMANTIC":         {"points": 30, "points_low": 15, "reason": "Nội dung trang {what} trang lừa đảo (model đọc ngữ nghĩa)"}
   },
   "lure_phrases": [
     "nhan qua", "qua tang", "tri an khach hang", "trung thuong", "nhan thuong", "phan thuong",
