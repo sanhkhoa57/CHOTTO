@@ -64,7 +64,7 @@ tắt cần PIN). Các khóa còn lại chỉ sửa trong `config.json`.
 
 ## Đồng bộ đa nền tảng
 
-Extension và Android chưa có model. `tests/test_parity.py`, `tools/gen_engine_vectors.py`, `tools/gen_view_vectors.py`,
+Từ 1.6.0 cả extension (JavaScript, `platforms/extension/src/engine/`, model ở `data/ml/`) lẫn Android (Kotlin thuần, `MlParityTest`) đều có Tầng 2.5; macOS dùng chung bản Python. Model Android sinh bằng `tools/export_android_ml.py`, danh sách bằng `tools/gen_android_ml_lists.py`; đổi model, `url_features.py` hay luật thì chạy lại cả hai. `tests/test_parity.py`, `tools/gen_engine_vectors.py`, `tools/gen_view_vectors.py`,
 `tools/zero_day_gap.py` chạy với `ml_enabled=False`; `tools/eval_accuracy.py` thêm `--ml` để đo khi bật.
 
 ## Hiệu năng (Windows, Python 3.15, numpy 2.5)

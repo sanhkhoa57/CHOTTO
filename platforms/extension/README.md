@@ -1,4 +1,4 @@
-# CHOTTO cho Zalo Web – tiện ích trình duyệt (v1.5.0)
+# CHOTTO cho Zalo Web – tiện ích trình duyệt (v1.6.0)
 
 Tiện ích Manifest V3 cho **Chrome, Edge** (≥ 111) và **Firefox** (≥ 128). Khi bạn bấm một liên kết trên
 `chat.zalo.me`, CHOTTO thẩm định nó **ngay trong trình duyệt** bằng đúng engine 3 tầng của bản Desktop.
@@ -8,14 +8,14 @@ bị khóa vài giây.
 ## Cài đặt
 
 ### Chrome / Edge (chế độ nhà phát triển)
-1. Giải nén `chotto-extension-chrome-1.5.0.zip`, hoặc dùng thẳng thư mục `platforms/extension/` này.
+1. Giải nén `chotto-extension-chrome-1.6.0.zip`, hoặc dùng thẳng thư mục `platforms/extension/` này.
 2. Mở `chrome://extensions` (Edge: `edge://extensions`) và bật **Developer mode**.
 3. Bấm **Load unpacked** rồi chọn thư mục vừa giải nén.
 4. Trang cài đặt của CHOTTO tự mở. Sau đó mở hoặc tải lại `chat.zalo.me`.
 
 ### Firefox
 1. Mở `about:debugging#/runtime/this-firefox`, bấm **Load Temporary Add-on…** rồi chọn file
-   `chotto-extension-firefox-1.5.0.zip`. Muốn cài vĩnh viễn thì gói phải được Mozilla ký.
+   `chotto-extension-firefox-1.6.0.zip`. Muốn cài vĩnh viễn thì gói phải được Mozilla ký.
 2. Firefox coi quyền truy cập trang web là quyền tùy chọn. Vào `about:addons` → CHOTTO → **Permissions**
    và bật quyền cho `chat.zalo.me`, `rdap.org`, `data.iana.org` và các nguồn danh sách đen.
 
@@ -41,11 +41,20 @@ cộng 5 giây, giống bản Desktop.
   - mục là hậu tố công cộng hoặc trùng tên miền chính thức thì bị loại.
 - **Tầng 2 – heuristics tiếng Việt.** Cài lại 1-1 bằng JavaScript. Bộ phân tích URL là chính `new URL()`
   của trình duyệt (WHATWG), nên tiện ích nhìn URL đúng như trang sẽ mở.
+- **Tầng 2.5 – mô hình AI chấm chuỗi link (từ 1.6.0).** Bản JavaScript của Tầng 2.5 trên Desktop
+  (`src/engine/{ml_features,ml_lists,tier25,url_model}.js`, model ở `data/ml/`), chạy trong trình duyệt,
+  khớp từng vector với bản Python (`tests/ml_parity.test.mjs`). Tắt được trong trang cài đặt.
 - **Tầng 3 – tuổi tên miền qua RDAP.**
   - Hỏi máy chủ nhà đăng ký theo bảng IANA bootstrap. Lỗi mạng/CORS thì thử lại qua `rdap.org`.
   - Hạn chót tổng là 1,8 giây (dùng `AbortController`). Kết quả được cache 48 giờ, thất bại được nhớ 1 giờ.
   - Trình duyệt không mở được cổng 43, nên tiện ích **không có WHOIS**. Vì vậy với `.vn` (chưa có RDAP),
     Tầng 3 không tra được và CHOTTO quay về điểm Tầng 2 kèm lời khuyên cục bộ.
+
+## Ngôn ngữ
+Cài đặt `language`: `auto` (theo `chrome.i18n.getUILanguage()`), `vi` hoặc `en`, chọn ở menu cạnh tên app.
+Manifest dùng `_locales` (mặc định `en`); màn cảnh báo tiếng Anh dùng `data/plain_en.json` do
+`tools/sync_extension_data.py` sinh. Chữ tĩnh của `options.html` viết tiếng Việt và được dịch theo nguyên văn
+qua bảng `EN` trong `options.js`, nên thêm chữ mới vào HTML thì phải thêm vào bảng đó.
 
 ## Quyền riêng tư
 - Không có URL nào được gửi tới máy chủ của CHOTTO, vì CHOTTO không có máy chủ.
@@ -57,15 +66,15 @@ cộng 5 giây, giống bản Desktop.
 ```
 cd extension
 npm install                       # chỉ công cụ phát triển: fake-indexeddb, playwright, typescript, @types
-npm test                          # 16 test Node: engine, IndexedDB, cập nhật, khớp 2.521 URL với bản Python
+npm test                          # 26 test Node: engine, Tầng 2.5, IndexedDB, cập nhật, khớp bộ URL dùng chung với bản Python
 npm run typecheck                 # tsc kiểm tra kiểu JSDoc (// @ts-check) toàn bộ mã
-npm run e2e                       # 8 test end-to-end với Chromium thật và trang chat.zalo.me giả lập
+npm run e2e                       # 12 test end-to-end với Chromium thật và trang chat.zalo.me giả lập
 node e2e/screenshots.mjs out/     # chụp ảnh minh họa trải nghiệm
 
 cd ..
 python tools/sync_extension_data.py            # sau khi sửa chotto/data hoặc chotto/advisor.py
 python tools/gen_engine_vectors.py --phish ... --crux ...   # sinh lại bộ URL dùng chung khi đổi luật
-python tools/build_extension.py                # dist/chotto-extension-{chrome,firefox}-1.5.0.zip
+python tools/build_extension.py                # dist/chotto-extension-{chrome,firefox}-1.6.0.zip
 ```
 **Quy tắc khi đổi luật:** sửa `chotto/data/rules.json`, rồi chạy `sync_extension_data.py` và
 `gen_engine_vectors.py`. Sau đó cả `python -m unittest` lẫn `npm test` phải xanh. `tests/test_parity.py`

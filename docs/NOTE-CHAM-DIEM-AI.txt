@@ -119,6 +119,6 @@ Tình huống 4: Link lừa đảo lộ liễu (luật cứng đã bắt gọn)
 - Không sửa rules.json vì AI. Giữ lõi luật Tầng 1-2-3 đồng bộ 100% giữa 3 bản.
 - Bộ test đối chiếu đa nền tảng (engine_vectors.json / test_parity.py) luôn chạy
   với ml_enabled = False để đảm bảo phần lõi không lệch nhau.
-- AI là lớp bảo vệ cộng thêm cục bộ trên Desktop (có thể bật/tắt trong config.json),
-  hiển thị rõ tín hiệu riêng trên UI/nhật ký để người dùng không bị khó hiểu nếu
-  so sánh với Android/Extension.
+- AI là lớp bảo vệ cộng thêm cục bộ (có thể bật/tắt trong Cài đặt, khóa `ml_enabled`),
+  hiển thị rõ tín hiệu riêng trên UI/nhật ký. Từ 1.6.0 Android và extension cũng có Tầng 2.5
+  (cùng công thức `combine_ml`, kiểm bằng vector chung), nên không còn chênh giữa các bản.

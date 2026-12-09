@@ -7,9 +7,12 @@ What it does
   Checks every link you click on chat.zalo.me before it opens. Safe links open as usual.
   Suspicious links show a "Khoan đã!" ("Hold on!") warning that reveals where the link
   really goes; the open button stays locked for a few seconds. Works in Chrome and Edge.
-  Note: the extension's screens are in Vietnamese; English meanings are given below.
+  The screens are in English or Vietnamese (automatic by browser language; change it in the menu
+  next to the app name on the settings page). It includes the on-device AI analyzer (Tier 2.5).
 
 Install (about 1 minute)
+  Easiest: install "CHOTTO - Hold on" from the Chrome Web Store (chotto.id.vn has the link); Edge can
+  add it from there too. It updates by itself. Or install from this zip:
   1. Unzip this file into a folder you will KEEP. Do not delete or move it afterwards:
      the browser reads the extension from that folder.
   2. Open chrome://extensions  (in Edge: edge://extensions).
@@ -42,9 +45,12 @@ TIẾNG VIỆT
 Tiện ích làm gì
   Kiểm tra mọi link bạn bấm trên chat.zalo.me trước khi mở. Link an toàn mở như bình thường.
   Link đáng ngờ hiện cảnh báo "Khoan đã" cho thấy link thật sự dẫn tới đâu; nút mở link
-  bị khóa vài giây. Dùng được trên Chrome và Edge.
+  bị khóa vài giây. Dùng được trên Chrome và Edge. Giao diện có tiếng Việt và tiếng Anh (tự theo
+  ngôn ngữ trình duyệt; đổi ở menu cạnh tên app trong trang cài đặt). Có bộ phân tích AI trên máy (Tầng 2.5).
 
 Cài đặt (khoảng 1 phút)
+  Dễ nhất: cài "CHOTTO - Hold on" từ Chrome Web Store (link ở chotto.id.vn); Edge cũng thêm được từ đó.
+  Bản này tự cập nhật. Hoặc cài từ file zip này:
   1. Giải nén file này vào một thư mục bạn sẽ GIỮ LẠI. Không xóa hay di chuyển thư mục sau đó:
      trình duyệt đọc tiện ích trực tiếp từ thư mục này.
   2. Mở chrome://extensions  (Edge: edge://extensions).

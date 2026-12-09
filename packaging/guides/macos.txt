@@ -4,8 +4,8 @@ CHOTTO for macOS - Installation and Usage Guide  /  Hướng dẫn cài đặt v
 ENGLISH
 -------
 What it does
-  CHOTTO checks every link you tap in the Zalo app before it opens. Safe links open
-  right away. Suspicious links show a "Hold on" warning that reveals where the link
+  CHOTTO checks every link you tap in the Zalo app before it opens (links from other apps
+  open directly). Safe links open right away. Suspicious links show a "Hold on" warning that reveals where the link
   really goes; the "Open anyway" button stays locked for a few seconds so you have
   time to think.
 
@@ -40,10 +40,13 @@ Daily use
   - When a warning appears, read the reasons. "Close, don't open" is the safe choice.
     "Open anyway" unlocks after the countdown and is meant for links you fully trust.
   - "Check a link" lets you paste a link and test it without opening it.
-  - "Settings" lets you turn online domain-age lookup and the activity log on or off.
+  - "Settings" lets you turn the on-device AI analyzer (Tier 2.5), online domain-age lookup and the
+    activity log on or off.
+  - The CHOTTO mascot above the Dock can answer questions about scams and scan QR codes
+    (double-click it; QR scanning asks for the Screen Recording permission).
 
 Privacy
-  Links are checked on your Mac. Only if you leave "Look up domain age online"
+  Links are checked on your Mac, including by the AI analyzer. Only if you leave "Look up domain age online"
   on, the domain name (never the full link) is sent to public domain-registry servers.
 
 Uninstall
@@ -57,7 +60,8 @@ Uninstall
 TIẾNG VIỆT
 ----------
 Chotto làm gì
-  CHOTTO kiểm tra mọi link bạn bấm trong ứng dụng Zalo trước khi mở. Link an toàn mở ngay.
+  CHOTTO kiểm tra mọi link bạn bấm trong ứng dụng Zalo trước khi mở (link từ ứng dụng khác mở thẳng).
+  Link an toàn mở ngay.
   Link đáng ngờ hiện màn hình cảnh báo "Khoan đã" cho thấy link thật sự dẫn tới đâu; nút
   "Vẫn mở link" bị khóa vài giây để bạn kịp suy nghĩ.
 
@@ -92,10 +96,12 @@ Sử dụng hằng ngày
   - Khi có cảnh báo, hãy đọc lý do. "Đóng, không mở" là lựa chọn an toàn.
     "Vẫn mở link" chỉ mở khóa sau khi đếm ngược, dành cho link bạn hoàn toàn tin tưởng.
   - "Kiểm tra link": dán link vào để thử mà không mở trang.
-  - "Cài đặt": bật/tắt tra tuổi tên miền qua mạng và nhật ký hoạt động.
+  - "Cài đặt": bật/tắt bộ phân tích AI trên máy (Tầng 2.5), tra tuổi tên miền qua mạng và nhật ký hoạt động.
+  - Nhân vật CHOTTO phía trên Dock trả lời câu hỏi về lừa đảo và quét mã QR (nhấn đúp vào nhân vật;
+    quét QR cần quyền Ghi màn hình).
 
 Quyền riêng tư
-  Link được kiểm tra ngay trên máy Mac của bạn. Chỉ khi để bật "Tra tuổi tên miền qua mạng",
+  Link được kiểm tra ngay trên máy Mac của bạn, kể cả bởi bộ phân tích AI. Chỉ khi để bật "Tra tuổi tên miền qua mạng",
   tên miền (không phải cả link) mới được gửi tới máy chủ tra cứu tên miền công khai.
 
 Gỡ cài đặt

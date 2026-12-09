@@ -4,6 +4,8 @@ Nhận xét của thầy: *giao diện cảnh báo chưa đạt, đang hiển th
 Tài liệu này ghi vấn đề, nguyên tắc, hai phương án bố cục đã cân nhắc, ảnh trước/sau và các quyết định thiết kế.
 Nhánh làm việc: `ui-redesign` (tách từ `zero-day-study`, không đụng engine, luật hay điểm số).
 
+> **Ghi chú 2026-12-09:** tài liệu này ghi lại đợt thiết kế lại tháng 11 và giữ nguyên làm lịch sử. Từ đó: bản tiếng Anh có ở cả Desktop, tiện ích (cài đặt `language`) và Android; Android có bản Kotlin của `shield` (`ShieldView.kt`); màn hình cảnh báo thêm dòng "Phát hiện ở: Tầng …"; cửa sổ ứng dụng Desktop đã đổi sang bảng điều khiển ngang skin "Zeno" (tài liệu này chỉ nói về màn hình cảnh báo).
+
 ## 1. Vấn đề của bản cũ
 
 ![Bản cũ trên tiện ích (giả danh Vietcombank)](ui/before/ext-high.png)
@@ -156,7 +158,7 @@ Các ca còn lại của Tk: `ui/after/tk-warn.png`, `tk-blocked.png`, `tk-idn.p
 - **Nút "Vẫn mở link" của tiện ích không nhận phím.** Đây là cơ chế chống bấm phản xạ có từ trước (Enter/Space không mở được; phải bấm chuột thật sau khi hết khóa). Người dùng chỉ dùng bàn phím vẫn thoát an toàn bằng Esc. Bản Desktop cho phép Enter sau khi hết khóa.
 - **Tab "Kiểm tra link" trong cửa sổ ứng dụng Desktop** vẫn dùng `friction_view` cũ (hiển thị điểm và lý do kỹ thuật) vì đó là công cụ chẩn đoán, không phải màn hình cảnh báo. Có thể chuyển sang `shield_view` sau.
 - **Tk** thay vòng đếm tròn bằng thanh tiến trình mảnh và không có biểu tượng cho từng dòng "Xem vì sao".
-- **Bản tiếng Anh chỉ có ở Desktop** (tiện ích vốn chỉ có tiếng Việt). Bảng chữ tiếng Anh đã có test chống lẫn chữ Việt.
+- **Bản tiếng Anh** (lúc viết chỉ có ở Desktop; nay có ở cả ba nền tảng). Bảng chữ tiếng Anh đã có test chống lẫn chữ Việt.
 - Các ảnh chụp do trình duyệt Chromium không đầu (headless) tạo ra; cần kiểm bằng mắt trên máy thật, đặc biệt font Newsreader/Onest, độ co giãn ở DPI 125–150% và cửa sổ Desktop thật.
 
 ## 8. Cách chạy lại

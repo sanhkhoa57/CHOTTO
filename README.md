@@ -1,6 +1,8 @@
-# CHOTTO – Khoan đã! (v1.5.0)
+# CHOTTO – Khoan đã! (v1.6.0)
 
-Trạm kiểm soát link Zalo trên máy tính (Windows / macOS). CHOTTO đăng ký làm trình duyệt mặc định,
+Trạm kiểm soát link Zalo cho Windows, macOS, Android và tiện ích trình duyệt (Zalo Web). Phần mô tả bên dưới
+nói về bản Desktop; Android nằm ở `platforms/android/`, tiện ích ở `platforms/extension/`. Trên Desktop,
+CHOTTO đăng ký làm trình duyệt mặc định,
 nhận link được bấm trong Zalo, chấm điểm rủi ro rồi mới quyết định mở thẳng hay hiện màn hình cảnh báo
 có **độ trễ có chủ ý** (nút “vẫn mở” bị khóa vài giây để người dùng kịp suy nghĩ).
 
@@ -19,6 +21,18 @@ Firefox, trong thư mục [`platforms/extension/`](platforms/extension/README.md
 bản Desktop; một bộ 2.521 URL dùng chung (`tests/data/engine_vectors.json`) bảo đảm hai bản cho cùng điểm,
 cùng mức, cùng lý do và cùng lời khuyên.
 
+Bản 1.5 đổi sang giao diện HTML (song ngữ EN/VI), thêm bộ cài Windows (Inno Setup và MSIX cho Microsoft Store),
+bản macOS, Android, nhân vật trên taskbar (hỏi đáp AI, quét QR) và Bảo vệ Gia đình (PIN). Từ 1.5.1, Windows
+**chỉ cảnh báo link đến từ Zalo** (`unknown_source_policy = "forward"`; Bảo vệ Gia đình bật thì link không rõ
+nguồn vẫn bị kiểm).
+
+Bản 1.6 thêm **Tầng 2.5**: một mô hình học máy nhỏ chấm chuỗi link, chạy hoàn toàn trên máy (numpy thuần ở
+Desktop, Kotlin thuần ở Android, JavaScript ở tiện ích), kèm luật cho các trang tự dựng (Google Sites,
+GitHub Pages…). Điểm Tầng 2.5 không cộng thẳng mà bị chặn trên (`engine.combine_ml`), tắt được trong Cài đặt
+(`ml_enabled`); tắt thì chấm y như bản 1.5.1. Màn hình cảnh báo và ô Kiểm tra link ghi tầng nào phát hiện.
+Thiết kế và cách huấn luyện: [`docs/ML-MODEL.md`](docs/ML-MODEL.md). Danh sách đen cũng không còn chặn cả tên
+miền rút gọn (ví dụ `bit.ly`).
+
 ## Yêu cầu
 - Python **3.11+** (cần có `tkinter`; trên Linux: `sudo apt install python3-tk`).
 - Lõi chương trình chỉ dùng thư viện chuẩn. Giao diện HTML (màn hình đệm và cửa sổ ứng dụng kiểu mới) cần
@@ -36,6 +50,9 @@ CHOTTO/
 │   ├── tier1.py              Tầng 1: danh sách đen offline (dấu vân tay 64-bit trong RAM, SQLite làm gốc, cập nhật theo ETag)
 │   ├── tier2.py              Tầng 2: heuristics tiếng Việt (thương hiệu giả, TLD rủi ro, từ khóa dụ dỗ...)
 │   ├── tier3.py              Tầng 3: tuổi tên miền (RDAP theo IANA bootstrap ‖ WHOIS), cache SQLite 48h, timeout 1,8s
+│   ├── ml/                   Tầng 2.5: url_features.py (đặc trưng), npmodel.py (cây + char-CNN int8 bằng numpy), url_model.py (nạp model, kiểm sha256)
+│   ├── guardian.py           Bảo vệ Gia đình: PIN scrypt + mã khôi phục, khóa sau 5 lần sai
+│   ├── plain.py, shield.py   chữ giải thích dễ hiểu cho màn hình cảnh báo
 │   ├── advisor.py            AI's Advices: lời khuyên cục bộ theo tổ hợp dấu hiệu, rồi từng dấu hiệu
 │   ├── platforms/            mọi thứ phụ thuộc hệ điều hành, sau một API chung (__init__.py)
 │   │   ├── common.py         dùng chung: lệnh khởi chạy, chống vòng lặp, quy tắc nhận diện Zalo
@@ -45,7 +62,8 @@ CHOTTO/
 │   │   ├── window.py         chọn thủ thuật cửa sổ theo hệ điều hành cho giao diện pywebview và nhân vật
 │   │   ├── win32_window.py   Win32 (ctypes): focus, snap, làm mờ, căn giữa, khung tự vẽ, cửa sổ overlay
 │   │   └── cocoa_window.py   AppKit: focus, căn giữa, tải lại trang khi hiện
-│   ├── mascot/               nhân vật taskbar: recolor.py (tô màu), brain.py (state machine), taskbar.py (cửa sổ), assets/
+│   ├── mascot/               nhân vật taskbar: recolor.py (tô màu), brain.py (state machine), taskbar.py (cửa sổ), assets/;
+│   │                         hỏi đáp AI (speech.py, ai.py, local_ai.py), quét QR (qr.py, snip.py, scan.py)
 │   ├── messages.py           câu thông báo EN/VI của cửa sổ ứng dụng và các tác vụ (một bảng duy nhất)
 │   ├── ui.py                 giao diện Tkinter Dark Mode (dự phòng): màn hình đệm + cửa sổ cài đặt
 │   ├── viewmodel.py          Result → dữ liệu hiển thị (tách đường link thành phần ngụy trang / nơi thật sự tới)
@@ -71,7 +89,7 @@ CHOTTO/
 │       └── blacklist.seed.txt   danh sách đen khởi tạo
 ├── platforms/
 │   ├── android/              ứng dụng Android (Kotlin + Compose)
-│   ├── PC/windows/           build_windows.bat (PyInstaller), chotto.iss (bộ cài Inno Setup), chotto.ico
+│   ├── PC/windows/           build_windows.bat (PyInstaller), chotto.iss (bộ cài Inno Setup), build_msix.py (gói Microsoft Store), chotto.ico
 │   ├── PC/macos/             macos_setup.py (py2app → CHOTTO.app), chotto.icns
 │   └── extension/            tiện ích trình duyệt cho Zalo Web (xem platforms/extension/README.md)
 │   ├── manifest.json         Manifest V3 (Chrome/Edge; bản Firefox sinh lúc đóng gói)
@@ -90,7 +108,7 @@ CHOTTO/
 │   ├── sync_extension_data.py   đồng bộ chotto/data → platforms/extension/data (--check để kiểm tra lệch)
 │   ├── gen_engine_vectors.py    sinh bộ URL dùng chung cho test khớp Python ↔ JavaScript
 │   └── build_extension.py    đóng gói dist/chotto-extension-{chrome,firefox}-<phiên bản>.zip
-└── tests/                    151 test: engine + ca tấn công trong audit, URL, PSL, Tầng 1/3, cấu hình,
+└── tests/                    510 test (2026-12-09): engine + ca tấn công trong audit, URL, PSL, Tầng 1/3, cấu hình,
                               nhật ký, luồng xử lý link, IPC/agent/launcher, lệnh mở trình duyệt,
                               nhận diện Zalo, giao diện Tk (tự bỏ qua nếu máy không có Tk), danh sách
                               phổ biến, lời khuyên tổ hợp, RDAP bootstrap, cập nhật tăng dần,
@@ -100,7 +118,7 @@ CHOTTO/
 ## Chạy thử (không cần cài đặt gì)
 Chạy các lệnh sau từ thư mục gốc dự án:
 ```bash
-python -m unittest discover -s tests                          # chạy 147 test
+python -m unittest discover -s tests                          # chạy 510 test (cần `uv sync --extra ml` hoặc numpy để chạy phần Tầng 2.5)
 mypy --strict main.py chotto                                  # kiểm tra kiểu (thêm --platform win32 / darwin)
 python main.py check "https://vcb-digibanks.top/xac-nhan"     # xem điểm + lý do (JSON)
 python main.py --force "https://vcb-digibanks.top/xac-nhan"   # xem thử màn hình cảnh báo (bỏ qua bước "có từ Zalo không")
@@ -136,11 +154,12 @@ Chép `dist/CHOTTO.app` vào `/Applications`, rồi vào **Cài đặt hệ th�
 Mở CHOTTO.app một lần và bấm **Cài làm trình duyệt mặc định** trong cửa sổ cài đặt: CHOTTO ghi nhớ trình duyệt thật và tạo LaunchAgent để tự chạy nền khi đăng nhập.
 
 ### Cửa sổ ứng dụng
-Chạy `python main.py` không tham số (hoặc mở `CHOTTO.app` trực tiếp) để mở cửa sổ ứng dụng gồm bốn mục:
-**Tổng quan** (trạng thái bảo vệ, số liệu 7 ngày từ nhật ký), **Kiểm tra link** (dán một link để xem phân tích
-mà không mở trang), **Nhật ký** (xuất CSV) và **Cài đặt** (lưu ngay: Tầng 3, lời khuyên, nhật ký, link không
-rõ nguồn, thời gian khóa nút “vẫn mở”; cài/gỡ handler, cập nhật danh sách đen). Với giao diện Tk dự phòng,
-cửa sổ cài đặt giữ như bản cũ.
+Chạy `python main.py` không tham số (hoặc mở `CHOTTO.app` trực tiếp) để mở cửa sổ ứng dụng gồm các mục:
+**Tổng quan** (trạng thái bảo vệ, bìa giới thiệu), **Kiểm tra link** (dán một link để xem phân tích
+mà không mở trang), **Nhật ký** (xuất CSV, xóa nhật ký), **Cài với Zalo** (hướng dẫn 5 bước), **Bảo vệ Gia đình**
+(PIN), **Nhân vật** (màu, cỡ, chế độ AI, nhân vật tự tạo) và **Cài đặt** (lưu ngay: Tầng 2.5, Tầng 3, lời khuyên,
+nhật ký, link không rõ nguồn, thời gian khóa nút “vẫn mở”; cài/gỡ handler, cập nhật danh sách đen). Lần đầu mở
+có tour hướng dẫn. Với giao diện Tk dự phòng, cửa sổ cài đặt giữ như bản cũ.
 
 ### Giao diện HTML hoạt động thế nào
 pywebview phải chạy trên luồng chính, mà luồng chính của agent thuộc về Tk (IPC, Apple Event). Vì vậy agent
@@ -167,13 +186,14 @@ mở `chotto/web/friction.html?demo` hoặc `chotto/web/app.html?demo`.
 ## Cách CHOTTO quyết định
 | Điều kiện | Kết quả |
 |---|---|
-| Link không phải từ Zalo (Word, Excel, terminal...) | Mở thẳng trình duyệt thật, không kiểm tra |
+| Link không phải từ Zalo (Word, Excel, terminal...) hoặc không rõ nguồn | Mở thẳng trình duyệt thật, không kiểm tra (mặc định `unknown_source_policy = "forward"`; `"inspect"` hoặc Bảo vệ Gia đình bật thì link không rõ nguồn vẫn bị kiểm) |
 | Link không phải http/https | Từ chối, không mở |
 | Link bọc (Zalo, Messenger, Google, AMP, Safe Links...) | Bóc tối đa 8 lớp rồi chấm điểm đích cuối; quá 8 lớp thì cộng điểm `nested_redirect` |
 | Trùng danh sách đen (Tầng 1) ở bất kỳ lớp nào | `BLOCKED`, 100 điểm |
 | Không phân tích được URL, hoặc engine lỗi | `WARN` 50 điểm (an toàn khi lỗi: không bao giờ mở thẳng) |
 | Đích thuộc tên miền tin cậy, tên miền chính thức của thương hiệu, hoặc 3.232 tên miền .vn phổ biến | Không chấm điểm Tầng 2 (Tầng 1 vẫn kiểm tra; URL nhúng trong tham số vẫn bị chấm, chống chuyển hướng mở) |
 | Điểm Tầng 2 trong khoảng 10–50, Tầng 3 bật, không phải IP / link rút gọn / nền tảng hosting miễn phí | Tra tuổi tên miền, điểm theo đường cong liên tục `age_curve`: 0 ngày **+50**, 7 ngày **+40**, 30 ngày **+22**, 90 ngày **+10**, 180–365 ngày **0**, 2 năm **−10** (nội suy tuyến tính giữa các mốc; không trừ nếu tên miền giả thương hiệu) |
+| Tầng 2.5 bật và model có sẵn | Cộng tối đa `ml_confirm_points` (12) điểm khi model xác nhận Tầng 2: `max(t2 + min(AI, 12), AI)`, không cộng thẳng. Tầng 3 chạy khi điểm sau AI ≥ 10 và điểm Tầng 2 gốc ≤ 50 |
 | Tổng điểm < 30 | `SAFE`: mở trình duyệt ngay |
 | 30–59 | `WARN`: màn hình đệm, nút “vẫn mở” khóa theo cấu hình (mặc định 5 giây), tối đa 4 lý do |
 | ≥ 60 | `HIGH`: như trên, khóa thêm 3 giây |
@@ -197,6 +217,9 @@ phương pháp và hạn chế: [`docs/BAO-CAO-DO-CHINH-XAC.md`](docs/BAO-CAO-DO
 | Bắt được, lừa đảo nhắm VN | 16,5% | 23,8% |
 | Bắt được, lừa đảo toàn cầu | 11,2% | 40,1% |
 
+Bảng trên đo **Tầng 2 của bản 1.3**; chưa đo lại cho Tầng 2.5 (v1.6). Tầng 2.5 làm tăng cả số link bị cảnh báo
+lẫn báo nhầm, nên cần đo lại bằng `python tools/eval_accuracy.py --ml` trước khi trích số mới.
+
 ## Dữ liệu và quyền riêng tư
 CHOTTO lưu dữ liệu tại:
 
@@ -217,6 +240,7 @@ Gồm `config.json`, `agent.key` (khóa xác thực IPC, chỉ người dùng hi
 `decisions.db` (nhật ký) và `chotto.log`.
 
 - Khi **Tầng 3 bật**, chỉ **tên miền** (không kèm đường dẫn) được gửi tới máy chủ RDAP của nhà đăng ký (theo bảng IANA, dự phòng `rdap.org`) và máy chủ WHOIS. Khi **tắt**, CHOTTO không gửi tên miền nào ra ngoài.
+- **Tầng 2.5** chạy hoàn toàn trên máy, không gửi link đi đâu. Hỏi đáp AI của nhân vật có ba chế độ: Miễn phí (câu hỏi đi qua máy chủ `chotto.id.vn`, 3 lượt/ngày), khóa API riêng (câu hỏi gửi thẳng nhà cung cấp bạn chọn, khóa mã hóa trên máy) và AI Local (chạy trên máy). Chi tiết ở `privacy.html`.
 - Agent tự tải danh sách đen mỗi ngày (chỉ tải xuống, không gửi gì về link bạn bấm). Tắt bằng `"auto_update": false` trong `config.json`.
 - Nhật ký chỉ lưu **tên miền đăng ký** (không đường dẫn, không query như mã OTP), điểm, mã tín hiệu, quyết định và thời gian cân nhắc; tự xóa sau 90 ngày; tắt được trong cài đặt.
 
@@ -231,10 +255,10 @@ Gồm `config.json`, `agent.key` (khóa xác thực IPC, chỉ người dùng hi
 - **Pylance báo `Import "setuptools" could not be resolved`**: `pip install -r requirements.txt` trong đúng môi trường VS Code đang chọn.
 
 ## Hạn chế đã biết
-- **Chưa kiểm thử trên máy thật** các phần: giao diện Tkinter, ghi registry, gọi WinAPI nhận diện Zalo, khởi chạy trình duyệt thật, `::tk::mac::LaunchURL`. Phần logic thuần của chúng (tách lệnh registry, dựng argv, quyết định nguồn gọi, luồng xử lý link) đã có test; phần gọi hệ điều hành cần thử tay.
-- **Giao diện HTML**: đã chạy thử trên Windows 11 (WebView2). Chưa thử trên macOS và chưa thử bản đóng gói
-  PyInstaller/py2app. Ở chế độ một tiến trình (agent chưa chạy), tiến trình giao diện khởi động lạnh nên
+- **Đã thử trên máy thật:** Windows 11 (cả bộ cài Inno lẫn MSIX) và macOS (Apple silicon), cả giao diện HTML. Vẫn chỉ thử qua test/giả lập: giao diện Tkinter dự phòng, Linux (chỉ đủ để chạy thử), Firefox, Zalo Web thật và bộ cài MSIX/Inno 1.5.1 trên mọi cấu hình. Ở chế độ một tiến trình (agent chưa chạy), tiến trình giao diện khởi động lạnh nên
   màn hình đệm hiện chậm hơn khoảng 1 giây; agent thường trú giữ sẵn nên không bị.
+- **Nguồn link trên Android:** Zalo không cho biết nguồn link, nên mặc định app kiểm mọi link không rõ nguồn (app khác cũng bị cảnh báo); có thể cấp quyền “Truy cập dữ liệu sử dụng” để chỉ kiểm khi app ngay trước đó là Zalo (đoán, có thể sai).
+- **Chưa ký số:** Windows (SmartScreen), macOS (Gatekeeper báo “không thể xác minh”, mở qua Quyền riêng tư & Bảo mật) và Android (APK cài ngoài Play bị “Cài đặt bị hạn chế”).
 - **Launcher vẫn là một tiến trình Python**: thời gian khởi động trình thông dịch (~0,1 giây trên máy thử Linux, có thể lâu hơn trên Windows) cộng ~10 ms giao link. Mục tiêu dưới 100 ms của lộ trình cần launcher viết bằng ngôn ngữ biên dịch; để sau.
 - **Agent chưa chạy** (vừa cài, bị tắt, hoặc `agent_enabled = false` trong `config.json`): launcher tự xử lý link như bản 1.0 và khởi động agent cho lần sau. Agent khác phiên bản launcher (vừa cập nhật) sẽ tự tắt.
 - **Cấu trúc gói**: mới tách phần dịch vụ ra `chotto/service/`; việc dời các module còn lại vào `detect/`, `platform/`, `storage/` như lộ trình chỉ là đổi chỗ file, chưa làm để tránh xáo trộn.
@@ -246,7 +270,7 @@ Gồm `config.json`, `agent.key` (khóa xác thực IPC, chỉ người dùng hi
 - **Trọng số Tầng 2**: 6 dấu hiệu từ vựng phổ biến (http, hosting miễn phí, gạch ngang, TLD, entropy, chữ số) được hiệu chỉnh bằng hồi quy logistic; các dấu hiệu hiếm (mạo danh thương hiệu, đồng hình, @, IP...) giữ trọng số viết tay vì không đủ dữ liệu để học.
 - **Báo nhầm với trang hợp pháp chứa tên thương hiệu** nhưng chưa có trong danh sách (ví dụ đại lý `dangky5gviettel.com.vn`) vẫn khoảng 1,25%. Thêm tên miền chính thức vào `brands[].domains` trong `rules.json` để sửa từng trường hợp.
 - **Danh sách tên miền mới đăng ký (NRD)** chưa có: chưa tìm được nguồn có giấy phép rõ ràng tải được tự động.
-- **AI's Advices** hiện là bộ tư vấn dựa trên luật, không phải mô hình ngôn ngữ. Giữ nguyên chữ ký `advise(result) -> str` thì có thể thay bằng LLM chạy local (Ollama...) sau này.
+- **AI's Advices** là bộ tư vấn dựa trên luật, không phải mô hình ngôn ngữ (khác với Tầng 2.5, là mô hình học máy chấm link, và với hỏi đáp AI của nhân vật).
 - **Báo nhầm** ở vùng xám vẫn có thể xảy ra (ví dụ tên miền hợp pháp chứa từ “momo”); Tầng 3 giúp giảm nhưng không loại bỏ.
 ## Giấy phép dữ liệu đi kèm
 - `chotto/web/fonts/`: Newsreader và Onest, SIL Open Font License 1.1 (`OFL-newsreader.txt`, `OFL-onest.txt`), tải từ Google Fonts.

@@ -1,5 +1,7 @@
 # Báo cáo độ chính xác CHOTTO v1.3 (Giai đoạn 2)
 
+> **Ghi chú 2026-12-09:** báo cáo này là bản chụp của v1.3 (chỉ Tầng 2) và được giữ nguyên làm lịch sử. Từ v1.6.0 có thêm Tầng 2.5 (model AI); số liệu của nó nằm ở `docs/ML-MODEL.md` và chưa đo lại bằng `tools/eval_accuracy.py --ml`. Danh sách đen không còn chặn cả tên miền rút gọn như `bit.ly`.
+
 Đo ngày 21/10/2026 bằng `tools/eval_accuracy.py`. Chỉ đo **Tầng 2** (Tầng 1 và Tầng 3 tắt), tức khả năng
 nhận ra link lừa đảo **chưa ai báo cáo** (zero-hour). Link đã có trong danh sách đen thì Tầng 1 chặn 100%.
 
