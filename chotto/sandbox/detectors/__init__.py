@@ -1,7 +1,7 @@
 """Detector = hàm thuần (không mạng, không I/O): DetectContext -> Signal | None."""
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -78,6 +78,8 @@ def _has_phrase(haystack: str, phrase: str) -> bool:
 
 
 Detector = Callable[[DetectContext], Signal | None]
+# Chạy SAU detector luật cứng, nhận các tín hiệu đã có (prior) để gating theo cấu trúc.
+PostDetector = Callable[[DetectContext, Sequence[Signal]], Sequence[Signal]]
 
 from . import brand, content, forms, script, semantic, transport  # noqa: E402
 
@@ -87,5 +89,5 @@ DETECTORS: tuple[Detector, ...] = (
     script.telegram_exfil, script.obfuscated_js,
     brand.brand_mismatch, brand.hotlink_brand,
     content.lure_vi, content.fullpage_iframe,
-    semantic.semantic,
 )
+POST_DETECTORS: tuple[PostDetector, ...] = (semantic.semantic,)

@@ -63,3 +63,34 @@ Thư mục model (ngoài git): `$CHOTTO_SEMANTIC_DIR` → `$CHOTTO_ML_DIR/semant
 - Độ trễ ước tính 50–150 ms/trang trên CPU (notebook in số thật ở mục 7).
 - Theo bảng benchmark của PhreshPhish, model embedding (GTE) đạt AP 0,876 ở tỉ lệ lừa đảo 1%, trong khi model tuyến tính chỉ đạt 0,684.
   Đó là số của bài báo, không phải số của Chotto.
+
+## Chuẩn bị v3 (09/12/2026): đo đúng trước, train sau
+
+### Thay đổi khi chạy
+| Phần | Nội dung |
+|---|---|
+| Chế độ | `sandbox_semantic_mode`: `off` / `shadow` (mặc định) / `on`. Shadow chạy model, ghi vào `$CHOTTO_DATA_DIR/semantic_shadow.sqlite3` (hash URL, tên miền đích, p, kit, mã luật cứng), KHÔNG cộng điểm |
+| Gating | Trang có ô nhập đòi thông tin (không tính ô tìm kiếm) hoặc có tín hiệu luật cứng về cấu trúc: +15 / +30 theo ngưỡng thường. Không có: chỉ +15 khi p ≥ `thr.strict` (mặc định 0,98). `SB_LURE_VI` không tính là cấu trúc vì bài báo cảnh báo cũng có |
+| kNN theo kit | `kits.json` cạnh model: trang mới gần một kit đã xác minh (cosine ≥ ngưỡng) → `SB_KIT_MATCH`. Model và kit không cộng dồn (lấy mức cao hơn) |
+| Đầu vào v2 | `TEXT_VERSION = 2`: `[TITLE] [H] [FORM] [BTN] [BODY]`, bỏ nav/footer/aside/cookie banner/menu, bỏ ô tìm kiếm. Model v1/v2 cũ tự bị từ chối vì lệch phiên bản |
+| Đặc trưng cấu trúc | `semantic/struct.py`: 15 đặc trưng (ô nhập, ô mật khẩu, hỏi thông tin bí mật, tự xưng thương hiệu, các mã luật cứng). Head có thể có `ws` (trọng số) + `struct_version`. Cùng code cho train và chạy |
+
+### Bộ đánh giá (`tools/semantic_eval.py`)
+```
+collect_pages.py ... → pages.sqlite3 → semantic_eval.py build → challenge.jsonl.gz (có cột split)
+semantic_eval.py audit            kiểm đường tắt (ngôn ngữ, trang chủ, độ dài, số link, có form)
+semantic_eval.py score --model-dir D → scores.jsonl
+semantic_eval.py report           TPR tại FPR 0,5% trên trang Việt sạch, RIÊNG từng nhóm, thô và có gating
+semantic_eval.py build-kits --model-dir D → kits.json
+```
+- Khử trùng gần đúng: SimHash 64 bit trên shingle 3 từ, gom các trang lệch ≤ 9 bit, cộng gộp theo tên miền.
+- Chia theo cụm + thời gian: mỗi nhóm, cụm mới nhất vào test; val/test chỉ giữ một đại diện mỗi cụm.
+- Ngưỡng đặt trên tập val tiếng Việt, đo trên test. Dữ liệu tổng hợp (`source` bắt đầu bằng `synth`) bị loại khỏi build.
+
+### Kết quả audit đầu tiên trên 2.989 trang đã thu (đo thật)
+| Thuộc tính | Lừa đảo | Sạch | Kết luận |
+|---|---|---|---|
+| Tiếng Việt | 12,9% | 97,3% | Đường tắt: đây chính là lý do v2 không bắt được lừa đảo tiếng Việt |
+| Số link (log) | 3,12 | 4,77 | Đường tắt (SMD −1,10): trang sạch toàn trang chủ nhiều link |
+| Hard negative | | 0% | Thiếu hoàn toàn |
+Các nhóm lừa đảo theo kịch bản (bank, game, social…) đều dưới 50 mẫu: chưa đủ để đánh giá.

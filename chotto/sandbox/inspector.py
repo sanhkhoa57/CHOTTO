@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from ._urlfeat import host_of, is_platform_or_shortener, reg_of
 from .cache import VerdictCache
-from .detectors import DETECTORS, DetectContext, Detector
+from .detectors import DETECTORS, POST_DETECTORS, DetectContext, Detector, PostDetector
 from .fetcher import SafeFetcher
 from .models import FetchError, FetchResult, SandboxVerdict, Signal
 from .table import SignalTable, load_table
@@ -33,6 +33,7 @@ class SandboxInspector:
                  is_trusted: Callable[[str], bool] = lambda _host: False,
                  fetcher: SafeFetcher | None = None, cache: VerdictCache | None = None,
                  table: SignalTable | None = None, detectors: Sequence[Detector] = DETECTORS,
+                 post_detectors: Sequence[PostDetector] = POST_DETECTORS,
                  enabled: bool = True, min_score: int = policy.DEFAULT_MIN_SCORE, max_workers: int = 2) -> None:
         self.rescore = rescore
         self.thresholds = dict(thresholds)
@@ -41,6 +42,7 @@ class SandboxInspector:
         self.cache = cache
         self.table = table or load_table()
         self.detectors = tuple(detectors)
+        self.post_detectors = tuple(post_detectors)
         self.enabled = enabled
         self.min_score = min_score
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="chotto-sandbox")
@@ -122,6 +124,12 @@ class SandboxInspector:
                 continue
             if sig is not None:
                 signals.append(sig)
+        prior = tuple(signals)
+        for post in self.post_detectors:
+            try:
+                signals.extend(post(ctx, prior))
+            except Exception:
+                log.exception("detector %s lỗi", getattr(post, "__name__", post))
         if fetch.error is not None and fetch.error is not FetchError.TLS_ERROR and not signals:
             signals.append(self.table.make("SB_UNREACHABLE", fetch.error.value))
 

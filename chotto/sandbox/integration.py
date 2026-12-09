@@ -10,6 +10,8 @@ Hợp đồng với chotto/service/handler.py: `LinkHandler.sandbox: Callable[[E
 Cấu hình đọc từ engine.cfg (không cần thêm vào DEFAULTS):
     sandbox_enabled (True) · sandbox_min_score (10) · sandbox_deadline_s (6) · sandbox_user_agent
     sandbox_cache_path (mặc định $CHOTTO_DATA_DIR/sandbox_cache.sqlite3, không có thì cache trong RAM)
+    sandbox_semantic_mode ("shadow"): off | shadow | on, xem semantic/runtime.py
+    sandbox_semantic_shadow_path (mặc định $CHOTTO_DATA_DIR/semantic_shadow.sqlite3, không có thì không ghi)
 """
 from __future__ import annotations
 
@@ -57,6 +59,7 @@ def build_inspector(engine: Engine) -> SandboxInspector:
         from chotto.tier2 import is_trusted as _is_trusted
         return bool(_is_trusted(host, engine.rules))
 
+    _configure_semantic(cfg)
     cache_path = cfg.get("sandbox_cache_path")
     if cache_path is None and os.environ.get("CHOTTO_DATA_DIR"):
         cache_path = Path(os.environ["CHOTTO_DATA_DIR"]) / "sandbox_cache.sqlite3"
@@ -66,6 +69,18 @@ def build_inspector(engine: Engine) -> SandboxInspector:
         rescore=rescore, thresholds=_thresholds(engine), is_trusted=is_trusted, fetcher=fetcher,
         cache=VerdictCache(cache_path), enabled=bool(cfg.get("sandbox_enabled", True)),
         min_score=int(cfg.get("sandbox_min_score", 10)))
+
+
+def _configure_semantic(cfg: Mapping[str, Any]) -> None:
+    from .semantic import runtime
+    from .semantic.shadow import ShadowLog
+
+    runtime.set_mode(str(cfg.get("sandbox_semantic_mode", "shadow")))
+    path = cfg.get("sandbox_semantic_shadow_path")
+    if path is None and os.environ.get("CHOTTO_DATA_DIR"):
+        path = Path(os.environ["CHOTTO_DATA_DIR"]) / "semantic_shadow.sqlite3"
+    if runtime.get_mode() != "off" and path is not None and runtime.get_shadow_log() is None:
+        runtime.set_shadow_log(ShadowLog(path))
 
 
 def _inspector_for(engine: Engine) -> SandboxInspector:
