@@ -125,11 +125,13 @@ def make_row(url: str, final: str, label: int, source: str, ts: float, html: str
 
 def assign_splits(rows: list[dict[str, Any]], test_frac: float, val_frac: float, seed: int,
                   max_per_cluster: int) -> None:
-    """Cụm = gần trùng (SimHash) ∪ cùng tên miền. Mỗi nhóm: cụm MỚI NHẤT -> test, còn lại ngẫu nhiên -> val/train."""
+    """Cụm = gần trùng (SimHash) ∪ cùng tên miền (với trang lừa đảo). Mỗi nhóm: cụm MỚI NHẤT -> test, còn lại ngẫu nhiên -> val/train."""
     cl = dedupe.clusters([r["simhash"] for r in rows])
     parent = {i: c for i, c in enumerate(cl)}
     by_domain: dict[str, int] = {}
-    for i, r in enumerate(rows):              # gộp cụm cùng tên miền đăng ký
+    for i, r in enumerate(rows):              # gộp cụm cùng tên miền đăng ký (CHỈ trang lừa đảo: một kit/tên miền)
+        if r["label"] != 1:                   # trang sạch: nhiều bài khác nhau trên cùng một tờ báo là mẫu riêng
+            continue
         d = r["domain"]
         if d in by_domain:
             a, b = parent[i], parent[by_domain[d]]
