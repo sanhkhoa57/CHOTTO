@@ -3,7 +3,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Phiên bản | 1.0 · 08/12/2026 |
+| Phiên bản | 1.1 · 09/12/2026 (thêm mục 14: model đọc ngữ nghĩa SB_SEMANTIC) |
 | Nhánh | `feat/sandbox-layer4` |
 | Package | `chotto/sandbox/` |
 | Ngôn ngữ | Python, chạy trên 3.14 và 3.15, chỉ dùng thư viện chuẩn |
@@ -18,6 +18,8 @@ Tài liệu mô tả thiết kế của Tầng 4 Sandbox trong CHOTTO, để ng�
 
 ### 1.2 Phạm vi
 Tầng 4 tải trang web mà người dùng vừa bấm trong một môi trường cô lập: không chạy JavaScript, không gửi cookie, không ghi file xuống đĩa. Sau đó nó phân tích nội dung tĩnh để tìm dấu hiệu lừa đảo, rồi **cộng thêm** điểm rủi ro vào kết quả của các tầng trước khi người dùng được mở link.
+
+Tầng 4 đọc trang bằng hai cách: **luật cứng** (14 detector đọc cấu trúc trang: form, ô mật khẩu, nơi gửi dữ liệu, logo thương hiệu…) và **model đọc ngữ nghĩa** `SB_SEMANTIC` (đọc chữ trên trang như người đọc, đoán trang có "giọng" lừa đảo không; mục 14).
 
 Giai đoạn 1 áp dụng cho bản Desktop (Python). Tiện ích trình duyệt và renderer có chạy JS là hướng phát triển (mục 13).
 
@@ -136,6 +138,10 @@ chotto/service/handler.py  LinkHandler.sandbox = apply_sandbox
 | `text.py` | Fold tiếng Việt (bỏ dấu, đ → d), tách token | `unicodedata` |
 | `_urlfeat.py` | Dùng lại `url_features.py` của Tầng AI (tên miền đăng ký, danh sách thương hiệu, nền tảng) | `url_features` |
 | `__main__.py` | CLI debug | inspector |
+| `semantic/page_text.py` | HTML → văn bản đầu vào cho model ngữ nghĩa (dùng chung cho train và chạy) | `html.parser` |
+| `semantic/runtime.py` | Nạp và chạy model ONNX; thiếu model hoặc thư viện thì trả None | `onnxruntime`, `tokenizers`, `numpy` (tuỳ chọn) |
+| `detectors/semantic.py` | Detector `SB_SEMANTIC` | semantic.runtime |
+| `tools/collect_pages.py` | Thu snapshot HTML trang sạch / lừa đảo để train | fetcher, page_text |
 
 ---
 
@@ -318,6 +324,8 @@ python -m chotto.sandbox inspect <url> [--base-score N] [--json]
 | Lỗi chứng chỉ (trừ 20/21) | `SB_TLS_INVALID` +20 |
 | Lỗi chứng chỉ 20/21 | Fail-open (`tls_unverifiable`) |
 | Quá 5 lần chuyển hướng | `TOO_MANY_REDIRECTS`, fail-open |
+| URL/Location có ký tự Unicode hoặc khoảng trắng | Mã hoá `%XX` trước khi gửi (trước đây làm fetcher crash; phát hiện khi thu 3.232 web VN) |
+| Chưa có model ngữ nghĩa / model lỗi | Detector `SB_SEMANTIC` im lặng, các detector khác vẫn chạy |
 | Detector lỗi | Bỏ detector đó |
 | Inspector hoặc integration lỗi | Trả nguyên `Result` |
 
@@ -332,9 +340,11 @@ python -m chotto.sandbox inspect <url> [--base-score N] [--json]
 | `test_fetcher.py` | Server HTTP cục bộ: redirect 3xx, vòng lặp, meta refresh, JS redirect, SSRF qua redirect, rebinding, body 5 MB, bom gzip, slowloris, file apk, cp1258, không cookie/referer |
 | `test_detectors.py` | Fixture: trang giả Vietcombank, form Telegram, trang đăng nhập thật của Vietcombank, bài báo, diễn đàn; tải file; TLS; timeout; JS làm rối; iframe; detector lỗi |
 | `test_core.py` | Bất biến của scorer, các nhánh của policy, cache và TTL, rebase, `apply_sandbox` với `Result` thật và `rules.json` thật |
-| `test_real_world.py` | 6 test hồi quy từ lần chạy thật trên PC (TLS 20/21 và TLS hết hạn, trang đích tin cậy, trang trên nền tảng host vẫn bị bắt, `zalo://`) |
+| `test_real_world.py` | 7 test hồi quy từ lần chạy thật trên PC (TLS 20/21 và TLS hết hạn, trang đích tin cậy, trang trên nền tảng host vẫn bị bắt, `zalo://`, đường dẫn có dấu tiếng Việt) |
+| `test_semantic.py`, `test_semantic_onnx.py` | Detector ngữ nghĩa với encoder giả (+30, +15, không model, model lỗi); chạy thật ONNX với model tí hon (tự bỏ qua khi máy chưa cài onnxruntime) |
+| `test_collect_pages.py` | Thu trang lừa đảo/sạch, bỏ trùng, xuất dữ liệu (DB giả đúng schema của `zero_day_gap.py`) |
 
-Kết quả: 46 test sandbox qua trên Python 3.15.0 và 3.14.6 (cloud). Trên PC sau khi ghép: 52 test sandbox (46 + 6 `test_real_world.py`), toàn repo 342 test qua trên Python 3.14.0; `mypy --strict main.py chotto` không có lỗi trong `chotto/sandbox`, chỉ còn 1 lỗi có từ trước ở `chotto/ui_shield.py:44`.
+Kết quả trên PC (Python 3.14.0, 09/12/2026): toàn repo **358 test qua, 8 bỏ qua** (2 test ONNX bỏ qua vì PC chưa cài onnxruntime). `mypy --strict main.py chotto` không có lỗi trong `chotto/sandbox`, chỉ còn 1 lỗi có từ trước ở `chotto/ui_shield.py:44`.
 
 ### 11.2 Ma trận truy vết
 | Yêu cầu | Thành phần | Test |
@@ -366,10 +376,73 @@ Lưu snapshot HTML của các link lừa đảo zero-day (thu bằng `tools/zero
 ## 13. Hạn chế và hướng phát triển
 | Giai đoạn | Nội dung |
 |---|---|
-| Hạn chế hiện tại | Không chạy JS; cloaking; lộ IP người dùng; `brand_domains.json` là bản khởi tạo, cần rà lại; chưa đo độ trễ và báo nhầm trên dữ liệu thật |
+| Hạn chế hiện tại | Không chạy JS; cloaking; lộ IP người dùng; `brand_domains.json` là bản khởi tạo, cần rà lại; chưa đo độ trễ và báo nhầm trên dữ liệu thật; model ngữ nghĩa chưa đủ dữ liệu lừa đảo tiếng Việt nên chưa bật (mục 14) |
 | 2 | Tiện ích trình duyệt: service worker MV3 (`redirect: "manual"` không đọc được Location chéo nguồn), hoặc gọi sang Desktop qua native messaging |
 | 3 | Renderer có JS (Chromium headless trong tiến trình riêng, profile tạm, chặn mạng nội bộ); hoặc fetch qua VPS để giấu IP người dùng |
 | Khi onnxruntime hỗ trợ 3.15 | Chuyển cả dự án lên 3.15, đổi `MappingProxyType` sang `frozendict` và nạp `ssl`/`sqlite3` bằng `lazy import` |
+
+---
+
+## 14. Model đọc ngữ nghĩa trang (`SB_SEMANTIC`)
+
+### 14.1 Vì sao cần
+Luật cứng chỉ bắt được kiểu lừa đảo đã biết trước (cụm từ có trong danh sách, form có ô mật khẩu…). Kẻ gian đổi câu chữ là lọt. Model ngữ nghĩa đọc **ý nghĩa** của chữ trên trang, nên nhận ra câu dụ dỗ viết theo kiểu mới, ví dụ "hệ thống phát hiện đăng nhập bất thường, vui lòng xác thực lại để tránh bị đình chỉ".
+
+### 14.2 Thiết kế
+```
+HTML ──page_text.build_text──► "[TITLE] … [HEAD] … [FORM] … [TEXT] …"   (không chứa URL)
+     ──"query: " + văn bản──► multilingual-e5-small (ONNX int8, 118 MB) ──mean pool + L2──► vector 384 chiều
+     ──Logistic Regression (head.json)──► p(lừa đảo)
+p ≥ ngưỡng FPR 0,1% → SB_SEMANTIC +30 ;  p ≥ ngưỡng FPR 1% → +15
+```
+| # | Quyết định | Lý do |
+|---|---|---|
+| SD-1 | Văn bản đầu vào **không chứa URL** | URL đã do Layer 2 chấm; hai model đọc hai thứ khác nhau để bổ sung cho nhau, không học lặp |
+| SD-2 | Encoder đa ngôn ngữ `multilingual-e5-small` + đầu tuyến tính | Hiểu tiếng Việt sẵn; nhỏ (384 chiều), chạy CPU được; đầu tuyến tính train nhanh, dễ đặt ngưỡng |
+| SD-3 | Lượng tử hoá int8, **đặt ngưỡng lại trên chính model int8** | int8 làm vector lệch nhẹ (cosine 0,98 so với fp32), ngưỡng phải tính bằng đúng model chạy trong app |
+| SD-4 | `page_text.py` là **một file dùng chung** cho train và chạy | Tránh lệch đầu vào giữa lúc train và lúc dùng; đổi định dạng thì tăng `TEXT_VERSION` |
+| SD-5 | Model là **tuỳ chọn**: thiếu file hoặc thư viện thì detector im lặng | App chạy bình thường khi chưa có model; vẫn chỉ cộng điểm và nằm trong trần +60 |
+| SD-6 | Bỏ qua trang đích tin cậy và trang gần như không có chữ | Giảm báo nhầm |
+
+Thư mục model (ngoài git): `$CHOTTO_SEMANTIC_DIR` → `$CHOTTO_ML_DIR/semantic` → `chotto/data/ml/semantic`. Có file ở đó là detector tự bật.
+
+### 14.3 Dữ liệu và quy trình train
+1. **PhreshPhish** (Hugging Face, ~614k trang thật năm 2025): lấy 100.000 trang/lớp, đọc kiểu streaming, lọc trang rỗng / đã bị gỡ / trùng / nhãn mâu thuẫn → 154.534 trang.
+2. **Trang Việt do Chotto tự thu** (`tools/collect_pages.py`, chạy trên PC): trang chủ của 3.232 web VN phổ biến (danh sách CrUX trong `chotto/data/popular_vn.txt`) và trang lừa đảo mới trong 24 giờ từ feed của `zero_day_gap.py`. Sau lọc: 2.585 trang sạch, 352 trang lừa đảo.
+3. Chia train/val/test theo **tên miền đăng ký** để một bộ kit lừa đảo không lọt từ train sang test. Trang VN nhân trọng số ×5.
+4. Train trên Kaggle (GPU T4) bằng `chotto/ml/chotto_page_train.ipynb`; từ PC đẩy dataset và notebook qua Kaggle API, chờ chạy xong rồi tải `chotto_semantic_model.zip` về.
+
+### 14.4 Kết quả đo (model int8, tập test giữ riêng)
+| Chỉ số | v1 (chỉ PhreshPhish) | v2 (+ trang Việt) |
+|---|---|---|
+| Test toàn bộ: AUC / AP | 0,960 / 0,945 | 0,957 / 0,935 |
+| Ngưỡng +15: bắt được / báo nhầm | 67% / 1,8% | 62% / 1,7% |
+| Ngưỡng +30: bắt được / báo nhầm | 41% / 0,3% | 37% / 0,2% |
+| Test web Việt (589 trang, 532 sạch): AUC | không đo được (chưa có dữ liệu) | 0,994 |
+| Báo nhầm trên trang Việt sạch | gần như mọi trang Việt bị chấm ≈ 0,99 | **0 / 532** ở cả hai ngưỡng |
+| Độ trễ CPU (Kaggle) | 116 ms/trang | 174 ms/trang |
+
+Ca kiểm thử tự viết (tiếng Việt):
+| Ca | Mong đợi | v1 | v2 |
+|---|---|---|---|
+| Trang Vietcombank giả hỏi mật khẩu + OTP | cao | 0,990 CAO | 0,799 thấp (bỏ sót) |
+| Nhận kim cương Free Fire, đăng nhập Facebook | cao | 0,955 CAO | 0,552 thấp (bỏ sót) |
+| Bài báo cảnh báo lừa đảo | thấp | 0,998 CAO (nhầm) | 0,975 CAO (nhầm) |
+| Trang bán giày | thấp | 0,995 CAO (nhầm) | 0,902 VỪA (nhầm) |
+| Trang đăng nhập diễn đàn Otofun | thấp | 0,919 VỪA (nhầm) | 0,452 thấp (đúng) |
+
+Số trên là đo thật trong notebook. So sánh với bài báo PhreshPhish (model embedding đạt AP 0,876 ở tỉ lệ lừa đảo 1%) chỉ để tham khảo, vì hai bên đo trên tập khác nhau.
+
+### 14.5 Đánh giá và quyết định
+- **v1**: model học thành "tiếng Việt = lừa đảo", vì trong PhreshPhish trang tiếng Việt gần như toàn là lừa đảo. Không dùng.
+- **v2**: thêm trang Việt sạch đã sửa được báo nhầm trên trang chủ web Việt thật. Nhưng model vẫn **chưa nhận ra trang lừa đảo tiếng Việt**, vì 352 trang lừa đảo thu được đều từ feed nước ngoài (feed ChốngLừaĐảo trên máy đang lỗi DNS).
+- **Quyết định: chưa bật `SB_SEMANTIC` trong app.** Luật cứng của Tầng 4 vẫn hoạt động đầy đủ. Model v2 được lưu ngoài repo để đối chiếu.
+
+### 14.6 Bước tiếp theo
+1. Thu trang lừa đảo **tiếng Việt** thật: sửa feed ChốngLừaĐảo, cho `collect_pages.py snap-phish` chạy sau mỗi lần `zero_day_gap collect` (30 phút) trong vài ngày.
+2. Thêm trang Việt sạch dạng **trang con** (bài báo, trang sản phẩm, trang đăng nhập thật), không chỉ trang chủ.
+3. Train lại, chỉ bật khi đạt: báo nhầm trên trang Việt sạch ≤ 0,5% (NFR-4) và các ca tự viết đúng hết.
+4. Đo độ trễ trên máy người dùng (CPU thường), giữ trong hạn 6 s của sandbox.
 
 ---
 
@@ -391,5 +464,6 @@ Lưu snapshot HTML của các link lừa đảo zero-day (thu bằng `tools/zero
 | `SB_TLS_INVALID` | Chứng chỉ không hợp lệ (trừ lỗi 20/21) | +20 |
 | `SB_HTTP_PLAIN_FORM` | Trang http hỏi thông tin bí mật | +15 |
 | `SB_UNREACHABLE` | Không tải được | 0 |
+| `SB_SEMANTIC` | Model ngữ nghĩa: p ≥ ngưỡng FPR 0,1% → +30; p ≥ ngưỡng FPR 1% → +15 (chưa bật, mục 14) | +15/+30 |
 
 Tổng điểm sandbox tối đa +60.
