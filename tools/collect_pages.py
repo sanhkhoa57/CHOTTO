@@ -406,6 +406,7 @@ def cmd_export(a: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--store", default="data/pages.sqlite3")
+    ap.add_argument("--log", help="nối đuôi kết quả vào file này (dùng khi chạy bằng Task Scheduler / pythonw)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snap-phish")
     p.add_argument("--db", default="zero_day.db")
@@ -464,7 +465,11 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--out", default="pages_vn.jsonl.gz")
     e.set_defaults(fn=cmd_export)
     a = ap.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
+    if a.log:
+        Path(a.log).parent.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(a.log, "a", encoding="utf-8", errors="replace")  # noqa: SIM115
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), a.cmd, flush=True)
+    elif hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     return int(a.fn(a))
 
