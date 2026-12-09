@@ -52,6 +52,8 @@ class FetchLimits:
     max_raw: int = 1024 * 1024 + 2 * 1024 * 1024  # byte đọc từ mạng (nén hoặc không)
     max_meta_delay_s: int = 15
     js_redirect_max_html: int = 8 * 1024        # chỉ theo JS redirect trên trang nhỏ (trang chuyển tiếp)
+    # Loại nội dung được đọc body THÊM vào TEXT_TYPES. App để trống; công cụ thu dữ liệu dùng cho sitemap XML.
+    extra_text_types: frozenset[str] = frozenset()
 
 
 class _PinnedHTTP(http.client.HTTPConnection):
@@ -194,7 +196,8 @@ class SafeFetcher:
         disposition = hdrs.get("content-disposition", "").lower()
         info: dict[str, Any] = {"status": resp.status, "headers": hdrs, "ctype": ctype, "body": b"", "text": None,
                       "truncated": False}
-        if 300 <= resp.status < 400 or ctype not in TEXT_TYPES or "attachment" in disposition:
+        if (300 <= resp.status < 400 or (ctype not in TEXT_TYPES and ctype not in self.limits.extra_text_types)
+                or "attachment" in disposition):
             return info  # chuyển hướng / file: không đọc body
         enc = (resp.getheader("Content-Encoding") or "").lower().strip()
         dec = None

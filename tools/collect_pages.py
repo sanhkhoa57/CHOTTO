@@ -168,8 +168,16 @@ def parse_list_lines(lines: Iterable[str]) -> list[str]:
     return out
 
 
+_XML_FETCHER: list[SafeFetcher] = []
+
+
 def _fetch_text(fetcher: SafeFetcher, url: str) -> str:
-    r = fetcher.fetch(url)
+    """Tải robots.txt / sitemap XML / danh sách txt (fetcher của app không đọc body XML)."""
+    if not _XML_FETCHER:
+        _XML_FETCHER.append(SafeFetcher(limits=FetchLimits(
+            deadline_s=20.0, max_body=8 * 1024 * 1024, max_raw=10 * 1024 * 1024,
+            extra_text_types=frozenset({"application/xml", "text/xml", "application/rss+xml"}))))
+    r = _XML_FETCHER[0].fetch(url)
     if r.error is not None or r.status != 200:
         return ""
     if r.text is not None:
@@ -205,7 +213,7 @@ def parse_sitemap(xml: str) -> tuple[list[str], list[str]]:
     return [], locs
 
 
-def sitemap_pages(fetcher: SafeFetcher, site: str, max_children: int = 3) -> list[str]:
+def sitemap_pages(fetcher: SafeFetcher, site: str, max_children: int = 4, seed: int = 0) -> list[str]:
     base = site if "://" in site else "https://" + site
     base = base.rstrip("/")
     roots: list[str] = []
@@ -217,7 +225,9 @@ def sitemap_pages(fetcher: SafeFetcher, site: str, max_children: int = 3) -> lis
     for root in roots[:3]:
         children, urls = parse_sitemap(_fetch_text(fetcher, root))
         pages += urls
-        for child in children[-max_children:]:   # sitemap con mới nhất thường ở cuối
+        # sitemap index có thể có hàng nghìn sitemap con (theo ngày): lấy 2 cái đầu + ngẫu nhiên phần còn lại
+        pick = children[:2] + random.Random(seed).sample(children[2:], max(0, min(max_children - 2, len(children) - 2)))
+        for child in pick:
             pages += parse_sitemap(_fetch_text(fetcher, child))[1]
     host = urllib.parse.urlsplit(base).hostname or ""
     return [u for u in pages if (urllib.parse.urlsplit(u).hostname or "").endswith(host.removeprefix("www."))
@@ -232,7 +242,7 @@ def cmd_snap_sitemap(a: argparse.Namespace) -> int:
     con = store_connect(Path(a.store))
     tot_ok = tot_fail = 0
     for site in sites[: a.limit]:
-        pages = sitemap_pages(fetcher, site)
+        pages = sitemap_pages(fetcher, site, a.children, a.seed)
         if a.path_filter:
             rx = re.compile(a.path_filter, re.I)
             pages = [u for u in pages if rx.search(urllib.parse.urlsplit(u).path)]
@@ -424,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--sites", required=True)
     sm.add_argument("--per-site", type=int, default=10)
     sm.add_argument("--group", default="vn_page")
+    sm.add_argument("--children", type=int, default=4, help="số sitemap con đọc mỗi site")
     sm.add_argument("--path-filter", help="regex trên đường dẫn, vd. 'lua-dao|canh-bao' để lấy bài viết về lừa đảo")
     sm.add_argument("--limit", type=int, default=500)
     sm.add_argument("--seed", type=int, default=0)
