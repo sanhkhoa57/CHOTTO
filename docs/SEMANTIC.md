@@ -94,3 +94,21 @@ semantic_eval.py build-kits --model-dir D → kits.json
 | Số link (log) | 3,12 | 4,77 | Đường tắt (SMD −1,10): trang sạch toàn trang chủ nhiều link |
 | Hard negative | | 0% | Thiếu hoàn toàn |
 Các nhóm lừa đảo theo kịch bản (bank, game, social…) đều dưới 50 mẫu: chưa đủ để đánh giá.
+
+### Kết quả v3 (09/12/2026, đo thật, model int8, challenge set v1 tập test)
+Dữ liệu: PhreshPhish 100k/lớp + challenge set 5.379 trang (407 trang còn sống từ 7.500 tên miền ChốngLừaĐảo, 401 bài cảnh báo lừa đảo, 1.478 trang con, 2.437 trang chủ). Ngưỡng: thr_low 0,922 · thr_high 0,987.
+
+| Nhóm (test) | n | Chỉ số | Thô | Có gating |
+|---|---|---|---|---|
+| Bài báo cảnh báo lừa đảo | 100 | FPR | 0,0% | 0,0% |
+| Trang chủ Việt | 609 | FPR | 0,7% | 0,5% |
+| Trang con Việt | 371 | FPR | 0,3% | 0,3% |
+| Lừa đảo: đầu tư | 22 | TPR | 27,3% | 9,1% |
+| Lừa đảo: khác | 88 | TPR | 18,2% | 6,8% |
+| Lừa đảo: bank / game / ecom / loan / social / gov | 1–6 mỗi nhóm | TPR | 0–17% | 0% |
+
+- FPR có gating trên trang Việt sạch: **0,42%** (đạt NFR-4 ≤ 0,5%). Bài báo cảnh báo: không báo nhầm bài nào.
+- **Bắt lừa đảo tiếng Việt vẫn rất yếu**, và các nhóm kịch bản quá nhỏ để kết luận. Nhãn từ danh sách ChốngLừaĐảo có nhiễu (nhiều trang cờ bạc, đầu tư, không phải form lừa đảo).
+- Thư viện kit: 63 kit nhưng ngưỡng cosine tự đặt ra 1,01 (có trang sạch trùng gần như y hệt một "kit"), tức là lớp kNN tự tắt. Cần duyệt nhãn các cụm trước khi dùng.
+- PhreshPhish test: AUC 0,954, AP 0,937. Độ trễ int8 CPU 156 ms/trang.
+- **Quyết định: chưa bật `on`.** Có thể chạy `shadow` để thu ca bất đồng khi đã cài onnxruntime.
