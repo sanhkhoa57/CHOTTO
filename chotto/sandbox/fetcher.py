@@ -18,7 +18,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 from . import netguard
 from .models import FetchError, FetchResult, Hop
@@ -156,6 +156,8 @@ class SafeFetcher:
         path = sp.path or "/"
         if sp.query:
             path += "?" + sp.query
+        # URL/Location có ký tự Unicode hoặc khoảng trắng: mã hoá %XX (giữ nguyên %XX đã có)
+        path = quote(path, safe="/?&=%:;@+$,!~*'()[]-._")
         headers = {
             "User-Agent": self.user_agent,
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",

@@ -44,14 +44,13 @@ class CollectPagesTest(unittest.TestCase):
                 db = Path(d) / "zd.db"
                 con = sqlite3.connect(db)
                 con.executescript("""
-                    CREATE TABLE sightings(domain TEXT, source TEXT, first_seen REAL, baseline INTEGER);
-                    CREATE TABLE verdicts(domain TEXT PRIMARY KEY, url TEXT, score INTEGER, level TEXT,
-                                          reasons TEXT, first_seen REAL, baseline INTEGER);""")
+                    CREATE TABLE sightings(domain TEXT NOT NULL, source TEXT NOT NULL, first_seen INTEGER NOT NULL,
+                                           run_id INTEGER NOT NULL, baseline INTEGER NOT NULL, url TEXT NOT NULL,
+                                           PRIMARY KEY (domain, source)) WITHOUT ROWID;""")   # giống tools/zero_day_gap.py
                 now = time.time()
                 for dom, url, age in (("scam-a.top", "http://scam-a.top/", 600), ("scam-b.top", "scam-b.top/", 600),
                                       ("dead.top", "http://dead.top/", 600), ("old.top", "http://old.top/", 99999)):
-                    con.execute("INSERT INTO verdicts VALUES(?,?,0,'SAFE','[]',?,0)", (dom, url, now - age))
-                    con.execute("INSERT INTO sightings VALUES(?,?,?,0)", (dom, "ChongLuaDao", now - age))
+                    con.execute("INSERT INTO sightings VALUES(?,?,?,1,0,?)", (dom, "ChongLuaDao", int(now - age), url))
                 con.commit()
                 con.close()
                 lst = Path(d) / "benign.txt"

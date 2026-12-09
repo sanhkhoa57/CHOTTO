@@ -72,8 +72,9 @@ def cmd_snap_phish(a: argparse.Namespace) -> int:
     zd = sqlite3.connect(a.db)
     since = time.time() - a.since_hours * 3600
     rows = zd.execute(
-        "SELECT v.url, GROUP_CONCAT(s.source) FROM verdicts v JOIN sightings s ON s.domain=v.domain "
-        "WHERE v.first_seen >= ? AND v.baseline=0 GROUP BY v.domain LIMIT ?", (since, a.limit)).fetchall()
+        "SELECT MIN(url), GROUP_CONCAT(source) FROM sightings "
+        "WHERE first_seen >= ? AND baseline=0 GROUP BY domain ORDER BY MAX(first_seen) DESC LIMIT ?",
+        (since, a.limit)).fetchall()
     zd.close()
     items = []
     for url, sources in rows:

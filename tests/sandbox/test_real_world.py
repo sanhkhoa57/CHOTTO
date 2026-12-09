@@ -89,6 +89,20 @@ class RealWorldFalsePositiveTests(unittest.TestCase):
             fr = fetcher.fetch("https://old.example.com/")
         self.assertIs(fr.error, FetchError.TLS_ERROR)
 
+    def test_unicode_path_is_percent_encoded(self) -> None:
+        # Location kiểu "/tin-tức mới" từng làm http.client ném UnicodeEncodeError (lộ ra khi thu 3.232 web VN)
+        seen: list[str] = []
+
+        def fake_request(self: object, method: str, path: str, *a: object, **k: object) -> None:
+            seen.append(path)
+            raise OSError("dừng sau khi gửi")
+
+        fetcher = SafeFetcher(resolver=lambda host, port: ["93.184.216.34"])  # type: ignore[call-arg]
+        with mock.patch("http.client.HTTPConnection.request", fake_request):
+            fr = fetcher.fetch("http://example.vn/tin-tức mới?q=đà nẵng&x=%41")
+        self.assertIs(fr.error, FetchError.CONN_ERROR)
+        self.assertEqual(seen, ["/tin-t%E1%BB%A9c%20m%E1%BB%9Bi?q=%C4%91%C3%A0%20n%E1%BA%B5ng&x=%41"])
+
 
 if __name__ == "__main__":
     unittest.main()
