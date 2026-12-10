@@ -534,7 +534,6 @@ document.getElementById("search-input").addEventListener("input", (e) => {
 });
 document.getElementById("user-chip-btn").addEventListener("click", () => openModal("account"));
 document.getElementById("settings-tool").addEventListener("click", () => openModal("account"));
-document.getElementById("gallery-tool").addEventListener("click", () => document.querySelector(".gallery-featured")?.click());
 document.getElementById("image-viewer-close").addEventListener("click", closeImageViewer);
 document.getElementById("image-viewer").addEventListener("click", (event) => {
   if (event.target.id === "image-viewer") closeImageViewer();
