@@ -296,6 +296,9 @@ class CloudBackend:
                 "redirect_to": redirect,
                 "code_challenge": challenge,
                 "code_challenge_method": "s256",
+                # Supabase forwards this to Google: always show the account chooser
+                # instead of silently reusing the account signed in to the browser.
+                "prompt": "select_account",
             })
             return f"{SUPABASE_URL}/auth/v1/authorize?{query}"
 
