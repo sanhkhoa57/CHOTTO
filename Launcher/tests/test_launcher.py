@@ -125,7 +125,25 @@ class TestLocalDevBackend(unittest.TestCase):
         apps = list_apps()
         ids = {a["app_id"]: a for a in apps}
         self.assertIn("chotto-link", ids)
-        self.assertIn(ids["chotto-link"]["status"], ("dev", "installed"))
+        self.assertIn(ids["chotto-link"]["status"], ("not_installed", "installed"))
+
+    def test_store_product_id(self) -> None:
+        from Launcher.registry import store_product_id
+
+        self.assertEqual(store_product_id("https://apps.microsoft.com/detail/9NG5N5HX0JZK"), "9NG5N5HX0JZK")
+        self.assertIsNone(store_product_id("https://apps.microsoft.com/"))
+
+    def test_source_checkout_counts_only_in_dev_mode(self) -> None:
+        from unittest import mock
+
+        from Launcher import registry
+
+        entry = registry.ECOSYSTEM_APPS[0]
+        with mock.patch.object(registry, "_has_protocol_handler", return_value=False):
+            with mock.patch.dict("os.environ", {"CHOTTO_LAUNCHER_DEV": ""}):
+                self.assertEqual(registry.detect_status(entry), "not_installed")
+            with mock.patch.dict("os.environ", {"CHOTTO_LAUNCHER_DEV": "1"}):
+                self.assertEqual(registry.detect_status(entry), "dev")
 
 
 if __name__ == "__main__":

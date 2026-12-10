@@ -87,7 +87,13 @@ def detect_status(entry: AppEntry) -> InstallStatus:
         return "coming_soon"
     if _has_protocol_handler(entry.scheme):
         return "installed"
-    if entry.dev_entry and (ROOT_DIR / entry.dev_entry).is_file():
+    # Running from source is opt-in: a repo checkout is not an installed app.
+    if (
+        entry.dev_entry
+        and os.environ.get("CHOTTO_LAUNCHER_DEV") == "1"
+        and not getattr(sys, "frozen", False)
+        and (ROOT_DIR / entry.dev_entry).is_file()
+    ):
         return "dev"
     return "not_installed"
 
@@ -140,5 +146,21 @@ def launch_app(app_id: str) -> dict[str, Any]:
             creationflags=creationflags,
         )
         return {"ok": True, "launched": "dev"}
+    product_id = store_product_id(entry.store_url)
+    if product_id and os.name == "nt":
+        try:
+            os.startfile(f"ms-windows-store://pdp/?productid={product_id}")  # type: ignore[attr-defined]
+            return {"ok": True, "launched": "store_app"}
+        except OSError:
+            pass  # Store app missing or disabled: fall back to the web page.
     webbrowser.open(entry.store_url)
     return {"ok": True, "launched": "store"}
+
+
+def store_product_id(store_url: str) -> str | None:
+    """Product ID from an apps.microsoft.com/detail/<ID> link, if any."""
+    prefix = "https://apps.microsoft.com/detail/"
+    if not store_url.startswith(prefix):
+        return None
+    pid = store_url[len(prefix):].split("?")[0].strip("/")
+    return pid if pid.isalnum() else None
