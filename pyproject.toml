@@ -2,12 +2,9 @@
 name = "chotto"
 version = "1.6.1"
 requires-python = ">=3.15"
+# Thư viện app cần LÚC CHẠY. Giữ khớp requirements.txt (pip/CI dùng file đó); tests/test_dependencies.py so hai file.
 dependencies = [
     "pywebview>=6.0",
-    "mypy==2.4.0",
-    "py2app>=0.28 ; sys_platform == 'darwin'",
-    "pyinstaller>=6.10 ; sys_platform == 'win32'",
-    "setuptools>=70",
     "pillow>=10",
     "zxing-cpp>=2.3 ; sys_platform == 'win32' or sys_platform == 'darwin'",
     "truststore>=0.10.5",
@@ -15,8 +12,18 @@ dependencies = [
 
 [project.optional-dependencies]
 # Tầng 2.5: model ML offline (chotto/ml) chạy bằng numpy thuần. Không cài thì CHOTTO tự bỏ qua tầng này.
+# Bộ cài Windows/macOS LUÔN kèm numpy (uv sync --extra ml trước khi đóng gói).
 ml = [
     "numpy>=2.0",
+]
+
+[dependency-groups]
+# Công cụ đóng gói và kiểm tra kiểu, không vào gói cài đặt. `uv sync` cài nhóm dev theo mặc định.
+dev = [
+    "mypy==2.4.0",
+    "py2app>=0.28 ; sys_platform == 'darwin'",
+    "pyinstaller>=6.10 ; sys_platform == 'win32'",
+    "setuptools>=70",
 ]
 
 [[tool.mypy.overrides]]

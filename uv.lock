@@ -86,15 +86,11 @@ wheels = [
 
 [[package]]
 name = "chotto"
-version = "1.6.0"
+version = "1.6.1"
 source = { virtual = "." }
 dependencies = [
-    { name = "mypy" },
     { name = "pillow" },
-    { name = "py2app", marker = "sys_platform == 'darwin'" },
-    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
     { name = "pywebview" },
-    { name = "setuptools" },
     { name = "truststore" },
     { name = "zxing-cpp", marker = "sys_platform == 'darwin' or sys_platform == 'win32'" },
 ]
@@ -104,19 +100,31 @@ ml = [
     { name = "numpy" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "py2app", marker = "sys_platform == 'darwin'" },
+    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
+    { name = "setuptools" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "mypy", specifier = "==2.4.0" },
     { name = "numpy", marker = "extra == 'ml'", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10" },
-    { name = "py2app", marker = "sys_platform == 'darwin'", specifier = ">=0.28" },
-    { name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.10" },
     { name = "pywebview", specifier = ">=6.0" },
-    { name = "setuptools", specifier = ">=70" },
     { name = "truststore", specifier = ">=0.10.5" },
     { name = "zxing-cpp", marker = "sys_platform == 'darwin' or sys_platform == 'win32'", specifier = ">=2.3" },
 ]
 provides-extras = ["ml"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = "==2.4.0" },
+    { name = "py2app", marker = "sys_platform == 'darwin'", specifier = ">=0.28" },
+    { name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.10" },
+    { name = "setuptools", specifier = ">=70" },
+]
 
 [[package]]
 name = "clr-loader"

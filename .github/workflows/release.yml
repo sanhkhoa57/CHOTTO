@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - run: pip install -r requirements.txt
       - run: choco install innosetup -y --no-progress
       - run: cmd /c platforms\PC\windows\build_windows.bat
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - run: pip install -r requirements.txt
       - name: Đóng gói bằng py2app
         run: |
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - run: python tools/build_extension.py
       - run: |
           cp dist/chotto-extension-chrome-*.zip dist/chotto-extension-chrome.zip
