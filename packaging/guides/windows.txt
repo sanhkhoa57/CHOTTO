@@ -34,6 +34,8 @@ Daily use
   - "Check a link" lets you paste a link and test it without opening it.
   - "Settings" lets you turn the on-device AI analyzer (Tier 2.5), online domain-age lookup and the
     activity log on or off.
+  - The AI analyzer is part of Pro (free during the beta): install Chotto Launcher from https://chotto.id.vn,
+    sign in with Google and switch to Pro. Without it, all other protection works.
   - The CHOTTO mascot on your taskbar can answer questions about scams and scan QR codes
     (double-click it). "Family Guardian" lets you protect the settings with a PIN.
 
@@ -78,6 +80,8 @@ Sử dụng hằng ngày
     "Vẫn mở link" chỉ mở khóa sau khi đếm ngược, dành cho link bạn hoàn toàn tin tưởng.
   - "Kiểm tra link": dán link vào để thử mà không mở trang.
   - "Cài đặt": bật/tắt bộ phân tích AI trên máy (Tầng 2.5), tra tuổi tên miền qua mạng và nhật ký hoạt động.
+  - Bộ phân tích AI thuộc gói Pro (miễn phí trong thời gian thử nghiệm): cài Chotto Launcher tại https://chotto.id.vn,
+    đăng nhập Google rồi chuyển sang Pro. Không cài thì các lớp bảo vệ khác vẫn chạy.
   - Nhân vật CHOTTO trên thanh taskbar trả lời câu hỏi về lừa đảo và quét mã QR (nhấn đúp vào nhân vật).
     "Bảo vệ Gia đình" cho phép khóa cài đặt bằng PIN.
 

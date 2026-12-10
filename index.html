@@ -579,6 +579,13 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         </div>
         <div class="guide-content" style="text-align: left">
           <div id="platforms"></div>
+          <div class="card" id="launcherCard" style="margin-top: 14px; padding: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+            <div style="flex: 1 1 280px">
+              <h3 data-t="lcT" style="margin: 0; font-size: 20px; font-weight: 600"></h3>
+              <p data-t="lcD" style="margin: 6px 0 0; font-size: 14px; color: var(--k21)"></p>
+            </div>
+            <a class="btn btn-g" href="downloads/ChottoLauncher-Setup.exe" download data-t="lcBtn"></a>
+          </div>
           <div class="install-guide" id="cai-dat" style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
             <button class="btn btn-g" id="openInstallGuide" type="button" aria-haspopup="dialog" aria-controls="installDialog" data-t="guideButton">Hướng dẫn tải</button>
             <p data-t="linuxNote" style="margin: 0; flex: 1 1 260px; font-size: 13px; color: var(--k55)"></p>
@@ -613,7 +620,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         navLabel: 'Main', navHow: 'How it works', navDl: 'Download', navInstall: 'Download guide', navFaq: 'FAQ', navCommunity: 'Community', langLabel: 'Language', themeLabel: 'Switch light or dark theme', sakuraLabel: 'Sakura theme',
         hero: 'Think before you click',
         heroSub: 'Chotto checks every link you tap in Zalo before it opens',
-        otherVer: 'Other versions', heroMeta: 'Official release · Version 1.6.0 · Free · No account needed',
+        otherVer: 'Other versions', heroMeta: 'Official release · Windows 1.6.1 · Free · No account needed',
         dlWin: 'Download for Windows', dlMac: 'Download for macOS', dlAndroid: 'Download for Android (beta)',
         mockAria: 'Chotto checks one link after another and gives a verdict',
         resultsLbl: 'Check results', openLink: 'Open link', close: 'Close',
@@ -642,7 +649,8 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
           ['Hold on!', 'Raises a hand until you close the warning.']
         ],
         maNote: 'Optional, Windows only. Turn it on in Settings.',
-        dlH: 'Download Chotto', dlBtn: 'Download', dlMeta: 'Version 1.6.0', current: 'Your computer',
+        dlH: 'Download Chotto', dlBtn: 'Download', dlMeta: 'Windows 1.6.1', current: 'Your computer',
+        lcT: 'Chotto Launcher for Windows', lcD: 'Sign in with Google to turn on Pro (AI link analyzer, free during the beta). .exe installer, 75 MB. If Windows shows a warning, choose “More info”, then “Run anyway”.', lcBtn: 'Download Launcher (.exe)',
         fmt: 'Format', req: 'Requires', size: 'App size', beta: 'Beta',
         linuxNote: 'On Linux or iPhone? Chotto isn’t available there yet. The Android app is a beta: it works, but has been tested on only a few phones.',
         plat: {
@@ -687,7 +695,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
           }
         },
         faqH: 'Frequently asked questions',
-        q1: 'Does Chotto cost anything?', a1: 'No. Chotto is free and needs no account.',
+        q1: 'Does Chotto cost anything?', a1: 'No. Chotto is free. Checking links needs no account. On Windows, the AI analyzer is part of Pro (free during the beta): sign in with Google in Chotto Launcher.',
         q2: 'Does Chotto read my Zalo messages?', a2: 'No. Chotto only receives a link when you tap it, and the log only keeps domain names on your computer.',
         q3: 'What if Windows or macOS shows a warning when I open Chotto?', a3: 'Open the download and installation guide below the download cards and follow the steps for your system.',
         q4: 'How is the browser extension different from the desktop app?', a4: 'The extension checks links opened in Chrome or Edge, including Zalo Web. The desktop app also protects links opened from the Zalo app.',
@@ -699,7 +707,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       navLabel: 'Mục chính', navHow: 'Cách hoạt động', navDl: 'Tải xuống', navInstall: 'Hướng dẫn', navFaq: 'Hỏi đáp', navCommunity: 'Cộng đồng', langLabel: 'Ngôn ngữ', themeLabel: 'Đổi giao diện sáng hoặc tối', sakuraLabel: 'Giao diện hoa anh đào',
       hero: 'Chậm một nhịp, rồi hãy bấm',
       heroSub: 'Chotto kiểm tra mọi link bạn bấm trong Zalo trước khi mở',
-      otherVer: 'Các phiên bản khác', heroMeta: 'Bản chính thức · Phiên bản 1.6.0 · Miễn phí · Không cần tài khoản',
+      otherVer: 'Các phiên bản khác', heroMeta: 'Bản chính thức · Windows 1.6.1 · Miễn phí · Không cần tài khoản',
       dlWin: 'Tải cho Windows', dlMac: 'Tải cho macOS', dlAndroid: 'Tải cho Android (beta)',
       mockAria: 'Chotto kiểm tra lần lượt từng link và đưa ra kết luận',
       resultsLbl: 'Kết quả kiểm tra', openLink: 'Mở link', close: 'Đóng',
@@ -728,7 +736,8 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         ['Khoan đã!', 'Giơ tay chờ bạn đóng cảnh báo.']
       ],
       maNote: 'Tùy chọn, chỉ có trên Windows. Bật trong Cài đặt.',
-      dlH: 'Tải Chotto', dlBtn: 'Tải xuống', dlMeta: 'Phiên bản 1.6.0', current: 'Máy của bạn',
+      dlH: 'Tải Chotto', dlBtn: 'Tải xuống', dlMeta: 'Windows 1.6.1', current: 'Máy của bạn',
+      lcT: 'Chotto Launcher cho Windows', lcD: 'Đăng nhập Google để bật gói Pro (AI chấm link, miễn phí trong thời gian thử nghiệm). Bộ cài .exe, 75 MB. Nếu Windows cảnh báo, bấm “More info” rồi “Run anyway”.', lcBtn: 'Tải Launcher (.exe)',
       fmt: 'Định dạng', req: 'Yêu cầu', size: 'Dung lượng app', beta: 'Beta',
       linuxNote: 'Dùng Linux hoặc iPhone? Chotto chưa có bản cho các nền tảng này. Bản Android là bản beta: đã chạy được nhưng mới thử trên ít máy.',
       plat: {
@@ -773,7 +782,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         }
       },
       faqH: 'Câu hỏi thường gặp',
-      q1: 'Chotto có mất phí không?', a1: 'Không. Chotto miễn phí và không cần tài khoản.',
+      q1: 'Chotto có mất phí không?', a1: 'Không. Chotto miễn phí. Kiểm tra link không cần tài khoản. Trên Windows, bộ phân tích AI thuộc gói Pro (miễn phí trong thời gian thử nghiệm): đăng nhập Google trong Chotto Launcher.',
       q2: 'Chotto có đọc tin nhắn Zalo của tôi không?', a2: 'Không. Chotto chỉ nhận link khi bạn bấm vào, và nhật ký chỉ lưu tên miền trên máy bạn.',
       q3: 'Windows hoặc macOS hiện cảnh báo khi mở Chotto thì sao?', a3: 'Mở “Hướng dẫn tải” bên dưới các ô tải xuống và làm theo các bước cho hệ điều hành của bạn.',
       q4: 'Tiện ích trình duyệt khác gì bản cài trên máy?', a4: 'Tiện ích kiểm tra link mở trong Chrome hoặc Edge, kể cả Zalo Web. Bản cài trên máy bảo vệ cả link mở từ ứng dụng Zalo.',
