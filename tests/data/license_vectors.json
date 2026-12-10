@@ -1,0 +1,31 @@
+{
+  "_note": "TEST KEY ONLY (seed = bytes 0..31). Ed25519 is deterministic: Python sign_token and server/supabase/functions/_shared/token.ts must produce these exact tokens.",
+  "private_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "public_key_b64": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+  "cases": [
+    {
+      "uid": "6f1c2b0e-8d3a-4f5e-9b7c-1a2d3e4f5a6b",
+      "tier": "pro",
+      "mid": "0123456789abcdef0123456789abcdef",
+      "iat": 1765324800,
+      "exp": 1765929600,
+      "token": "eyJleHAiOjE3NjU5Mjk2MDAsImlhdCI6MTc2NTMyNDgwMCwibWlkIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJ0aWVyIjoicHJvIiwidWlkIjoiNmYxYzJiMGUtOGQzYS00ZjVlLTliN2MtMWEyZDNlNGY1YTZiIiwidiI6MX0.pBUxuQei2_xxBHYE3bWndRS4nXpOVRvo-lfhsIuEjjK2l7VGsLV2p4g57bT8iXXPoUj4wE8SCDvQC2491S8FCw"
+    },
+    {
+      "uid": "8a7b6c5d-0000-4111-8222-933344445555",
+      "tier": "free",
+      "mid": "ffffffffffffffffffffffffffffffff",
+      "iat": 1700000000,
+      "exp": 1700604800,
+      "token": "eyJleHAiOjE3MDA2MDQ4MDAsImlhdCI6MTcwMDAwMDAwMCwibWlkIjoiZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJ0aWVyIjoiZnJlZSIsInVpZCI6IjhhN2I2YzVkLTAwMDAtNDExMS04MjIyLTkzMzM0NDQ0NTU1NSIsInYiOjF9.KSlARCI1MnNbugDD8onoYsKupX35rx3_jPTGQXZF3FmX9lprvroPQ6lokVrK7gvbf7BXiNMvwbjmFgQLr_y9CQ"
+    },
+    {
+      "uid": "user-ü用😀\"\\/\n",
+      "tier": "ultra",
+      "mid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "iat": 1,
+      "exp": 2,
+      "token": "eyJleHAiOjIsImlhdCI6MSwibWlkIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJ0aWVyIjoidWx0cmEiLCJ1aWQiOiJ1c2VyLVx1MDBmY1x1NzUyOFx1ZDgzZFx1ZGUwMFwiXFwvXG4iLCJ2IjoxfQ.Tho23ZQgn4xzT4fwCRTuEjqYCzU0PXohN8G_V4AWgHspGd5VGHEpLnP319qveXjnL9FBMdboEmK0CUZgsy-6DA"
+    }
+  ]
+}

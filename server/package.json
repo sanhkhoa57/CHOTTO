@@ -1,0 +1,9 @@
+{
+  "name": "chotto-license-server",
+  "private": true,
+  "type": "module",
+  "description": "Supabase Edge Function for CHOTTO licenses. Tests run on Node >= 23.6 (built-in TypeScript type stripping), no dependencies.",
+  "scripts": {
+    "test": "node --test tests/*.test.ts"
+  }
+}
