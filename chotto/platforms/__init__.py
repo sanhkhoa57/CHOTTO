@@ -31,6 +31,7 @@ __all__ = [
     "handler_released",
     "install",
     "is_default_handler",
+    "list_browsers",
     "open_in_real_browser",
     "spawn_agent",
     "split_windows_command",
@@ -54,6 +55,7 @@ class _Backend(Protocol):
     def install(self, cfg: MutableMapping[str, Any]) -> str: ...
     def uninstall(self, cfg: Mapping[str, Any]) -> str: ...
     def open_url(self, url: str, cfg: Mapping[str, Any]) -> bool: ...
+    def list_browsers(self) -> list[dict[str, str]]: ...
     def detect_caller(self, cfg: Mapping[str, Any]) -> Caller: ...
 
 
@@ -163,6 +165,15 @@ def any_process_running(names: Iterable[str]) -> bool:
     except OSError:
         _LOG.debug("Không liệt kê được tiến trình", exc_info=True)
         return False
+
+
+def list_browsers() -> list[dict[str, str]]:
+    """Trình duyệt thật đã cài (``[{"id", "name"}]``, trừ CHOTTO) cho mục "Trình duyệt mở link" trong Cài đặt."""
+    try:
+        return _OS.list_browsers()
+    except (OSError, ValueError):
+        _LOG.warning("Không liệt kê được trình duyệt", exc_info=True)
+        return []
 
 
 def open_in_real_browser(url: str, cfg: Mapping[str, Any]) -> bool:

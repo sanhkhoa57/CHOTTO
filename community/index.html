@@ -41,7 +41,7 @@
     button,input { font:inherit }
     :focus-visible { outline:2px solid var(--focus); outline-offset:3px }
 
-    .community-scene { min-height:100svh; display:grid; grid-template-rows:auto minmax(520px,1fr) auto; margin-inline:var(--gutter) }
+    .community-scene { min-height:100svh; display:grid; grid-template-rows:auto auto minmax(520px,1fr) auto; margin-inline:var(--gutter) }
     .site-header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:70px; padding-block:8px }
     .identity { display:flex; align-items:center; gap:clamp(9px,1.5vw,17px); min-width:0 }
     .home { display:flex; align-items:center; gap:8px; font-weight:700; text-decoration:none }
@@ -63,6 +63,49 @@
       button:not(:disabled):hover:not(:active) { transform:translateY(-1px) }
       .primary:not(:disabled):hover { border-color:transparent; background:var(--accent-hover) }
       .chat-toggle[aria-expanded="true"]:hover { border-color:#435247; background:#435247 }
+    }
+
+
+    /* Sheets: one tab per tree, and a search that reaches all of them. */
+    .sheets { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 14px; padding-bottom:10px }
+    .sheet-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; flex:1 1 430px; min-width:0 }
+    .sheet-tab {
+      display:grid; gap:1px; grid-template-columns:minmax(0,1fr); min-width:0; min-height:0; padding:8px 12px 9px;
+      border-radius:11px; text-align:left; font-weight:400;
+    }
+    .sheet-tab[aria-selected="true"] { border-color:var(--ink); background:var(--surface); box-shadow:0 0 0 1px var(--ink), var(--shade) }
+    .sheet-tab:not([aria-selected="true"]) { background:var(--soft) }
+    .sheet-name { font-size:15px; font-weight:700; letter-spacing:-.01em; white-space:nowrap }
+    .sheet-name small { margin-left:6px; color:var(--muted); font-size:12px; font-weight:500 }
+    .sheet-count { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .sheet-count b { color:var(--ink); font-size:13px }
+    .sheet-bar { height:4px; margin-top:3px; border-radius:2px; background:var(--line); overflow:hidden }
+    .sheet-bar i { display:block; height:100%; width:0; border-radius:2px; background:var(--green) }
+    .sheet-tab[data-state="full"] .sheet-bar i { background:var(--amber) }
+    .sheet-tab[data-state="empty"] .sheet-bar i { background:transparent }
+    .sheet-state { display:flex; white-space:nowrap; align-items:center; gap:6px; margin-top:2px; color:var(--muted); font-size:12px; font-weight:600 }
+    .sheet-state::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#7c8076 }
+    .sheet-tab[data-state="accepting"] .sheet-state { color:var(--green) }
+    .sheet-tab[data-state="accepting"] .sheet-state::before { background:var(--green); box-shadow:0 0 0 3px #2c704c2e }
+    .sheet-tab[data-state="full"] .sheet-state { color:var(--amber) }
+    .sheet-tab[data-state="full"] .sheet-state::before { background:var(--amber) }
+    .sheet-tab[data-state="empty"] .sheet-state::before { background:transparent; border:1.5px solid #7c8076 }
+    .find { display:flex; flex:0 1 330px; gap:6px; min-width:0 }
+    .find input { flex:1; min-width:0; min-height:44px; padding:8px 10px; border:1px solid #aeb7ab; border-radius:9px; color:var(--ink); background:var(--surface); font-size:16px }
+    .find input::placeholder { color:var(--muted) }
+    .find-result { flex:1 0 100%; margin:0; color:var(--muted); font-size:13px; overflow-wrap:anywhere }
+    .find-result:empty { display:none }
+    .find-go { min-height:34px; margin-left:4px; padding:3px 10px }
+    @media (max-width:680px) {
+      .sheets { gap:8px }
+      .sheet-tabs { flex-basis:100% }
+      .sheet-tab { padding:7px 8px 8px }
+      .sheet-name small { display:none }
+      .sheet-count { font-size:11px }
+      .sheet-max { display:none }
+      .sheet-count b { font-size:12px }
+      .sheet-state { font-size:11px; gap:4px; letter-spacing:-.02em }
+      .find { flex-basis:100% }
     }
 
     .stage { position:relative; overflow:hidden; isolation:isolate; min-width:0; min-height:520px; border-radius:var(--radius); background:linear-gradient(#276ab8,#bfe0ef 55%,#c3beb3) }
@@ -121,6 +164,7 @@
     .counts i { display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--green) }
     .counts span:nth-child(2) i { background:var(--amber) }
     .counts span:nth-child(3) i { background:#7c8076 }
+    .counts span:nth-child(4) i { background:#3b82d6 }
 
     .chat {
       position:absolute; z-index:3; inset:0 0 0 auto; width:min(390px,100%); display:flex; flex-direction:column;
@@ -163,7 +207,7 @@
       .info { inset:auto auto calc(var(--inset) + 60px) var(--inset) }
     }
     @media (max-width:680px) {
-      .community-scene { grid-template-rows:auto minmax(525px,1fr) auto }
+      .community-scene { grid-template-rows:auto auto minmax(525px,1fr) auto }
       .site-header { min-height:60px }
       .stage { min-height:525px }
       canvas { touch-action:pan-y pinch-zoom }
@@ -217,7 +261,34 @@
       </div>
       <button id="chat-toggle" class="primary chat-toggle" type="button" aria-expanded="false" aria-controls="community-chat">Mở phòng chat</button>
     </header>
-    <div class="stage">
+    <div class="sheets">
+      <div class="sheet-tabs" role="tablist" aria-label="Ba cây canh gác">
+        <button id="sheet-tab-1" class="sheet-tab" type="button" role="tab" data-sheet="1" aria-controls="stage" aria-selected="true" tabindex="0">
+          <span class="sheet-name">Cây 1<small>Sheet 1</small></span>
+          <span class="sheet-count"><b>0</b><span class="sheet-max"> / 1.000.000</span></span>
+          <span class="sheet-bar" aria-hidden="true"><i></i></span>
+          <span class="sheet-state">Đang tải…</span>
+        </button>
+        <button id="sheet-tab-2" class="sheet-tab" type="button" role="tab" data-sheet="2" aria-controls="stage" aria-selected="false" tabindex="-1">
+          <span class="sheet-name">Cây 2<small>Sheet 2</small></span>
+          <span class="sheet-count"><b>0</b><span class="sheet-max"> / 1.000.000</span></span>
+          <span class="sheet-bar" aria-hidden="true"><i></i></span>
+          <span class="sheet-state">Đang tải…</span>
+        </button>
+        <button id="sheet-tab-3" class="sheet-tab" type="button" role="tab" data-sheet="3" aria-controls="stage" aria-selected="false" tabindex="-1">
+          <span class="sheet-name">Cây 3<small>Sheet 3</small></span>
+          <span class="sheet-count"><b>0</b><span class="sheet-max"> / 1.000.000</span></span>
+          <span class="sheet-bar" aria-hidden="true"><i></i></span>
+          <span class="sheet-state">Đang tải…</span>
+        </button>
+      </div>
+      <form id="find-form" class="find" role="search" autocomplete="off">
+        <input id="find-text" type="search" inputmode="url" maxlength="253" placeholder="Tìm tên miền ở cả 3 cây…" aria-label="Tìm một tên miền trong cả ba cây">
+        <button class="primary" type="submit">Tìm</button>
+      </form>
+      <p id="find-result" class="find-result" role="status" aria-live="polite"></p>
+    </div>
+    <div id="stage" class="stage" role="tabpanel" aria-labelledby="sheet-tab-1">
       <div id="landscape" class="landscape" aria-hidden="true"></div>
       <canvas class="hero__stage" tabindex="0" aria-keyshortcuts="Enter" aria-label="Kéo ngang để xoay cây, cuộn để thu phóng, chạm vào lá hoặc nhấn Enter để xem hồ sơ">Trình duyệt cần hỗ trợ canvas để xem cây.</canvas>
       <div class="story hero__over">
@@ -249,7 +320,7 @@
           <div class="record" id="record">Danh sách chặn · Phishing.Database</div>
           <code id="domain" hidden></code>
         </div>
-        <p class="src" id="src">Mỗi lá là một tên miền lừa đảo thật, gộp từ <a href="https://github.com/Phishing-Database/Phishing.Database" target="_blank" rel="noopener">Phishing.Database</a> và <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener">malware-filter</a> (OpenPhish · PhishTank · IPThreat), cập nhật mỗi ngày. Tên miền ngừng hoạt động ở mọi nguồn thì lá rụng xuống đất và nằm đó 7 ngày.</p>
+        <p class="src" id="src">Mỗi lá là một tên miền lừa đảo thật, gộp từ <a href="https://github.com/Phishing-Database/Phishing.Database" target="_blank" rel="noopener">Phishing.Database</a> và <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener">malware-filter</a> (OpenPhish · PhishTank · IPThreat), cập nhật mỗi ngày. Tên miền ngừng hoạt động ở mọi nguồn thì lá rụng xuống đất và nằm đó 7 ngày. Lá xanh dương là tên miền người dùng CHOTTO tự đẩy lên, chưa xác định, tự rụng sau 2 ngày.</p>
         <p class="src stale" id="stale" hidden></p>
       </aside>
       <section id="community-chat" class="chat" aria-labelledby="chat-title" inert>
@@ -279,6 +350,7 @@
       <span><i></i><b id="live"></b> <small>còn hoạt động</small></span>
       <span><i></i><b id="fresh"></b> <small>mới thêm 24 giờ</small></span>
       <span><i></i><b id="dead"></b> <small>đã rụng 7 ngày qua</small></span>
+      <span><i></i><b id="blue"></b> <small>lá xanh chưa xác định</small></span>
     </footer>
   </section>
   </main>

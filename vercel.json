@@ -2,6 +2,7 @@
   "builds": [
     { "src": "api/mascot-chat.js", "use": "@vercel/node", "config": { "maxDuration": 25 } },
     { "src": "api/community-chat.js", "use": "@vercel/node" },
+    { "src": "api/community-push.js", "use": "@vercel/node", "config": { "maxDuration": 15, "includeFiles": ["chotto/data/popular_vn.txt", "chotto/data/rules.json"] } },
     { "src": "index.html", "use": "@vercel/static" },
     { "src": "privacy.html", "use": "@vercel/static" },
     { "src": "community/index.html", "use": "@vercel/static" },
@@ -26,6 +27,7 @@
     { "src": "/api/mascot-chat", "dest": "/api/mascot-chat.js" },
     { "src": "/privacy/?", "dest": "/privacy.html" },
     { "src": "/api/community-chat", "dest": "/api/community-chat.js" },
+    { "src": "/api/community-push", "dest": "/api/community-push.js" },
     { "src": "/community(\\.html)?", "status": 308, "headers": { "Location": "/community/" } },
     { "src": "/community/", "dest": "/community/index.html" }
   ]

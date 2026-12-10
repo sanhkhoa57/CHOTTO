@@ -2,7 +2,7 @@
 ; Luồng cho người dùng: bấm đúp Setup -> chọn thư mục -> Install -> Finish. Có sẵn biểu tượng trên Desktop. Giao diện bộ cài dùng tiếng Anh.
 ; Không cần quyền quản trị: cài vào thư mục của người dùng, đúng với việc CHOTTO ghi cấu hình vào HKCU.
 #ifndef AppVersion
-  #define AppVersion "1.6.0"
+  #define AppVersion "1.6.1"
 #endif
 
 [Setup]

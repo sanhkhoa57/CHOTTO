@@ -23,7 +23,7 @@ from .config import data_dir
 if TYPE_CHECKING:
     from .engine import Result
 
-__all__ = ["clear", "export_csv", "recent", "record", "summary"]
+__all__ = ["best_rows", "clear", "delete_hosts", "export_csv", "recent", "record", "summary"]
 
 _LOG = logging.getLogger(__name__)
 _SCHEMA_VERSION: Final[int] = 2
@@ -134,6 +134,44 @@ def recent(limit: int = 30) -> list[dict[str, object]]:
         return []
     return [{"ts": float(ts), "host": str(host), "score": int(score), "level": str(level), "decision": str(decision)}
             for ts, host, score, level, decision in rows]
+
+
+def best_rows(hosts: list[str]) -> list[dict[str, object]]:
+    """Dòng điểm cao nhất của từng tên miền trong ``hosts``: ``host``, ``score``, ``level``, ``signals`` (list mã).
+
+    Raises:
+        sqlite3.Error: Không đọc được nhật ký.
+    """
+    wanted = sorted({str(h) for h in hosts if h})
+    if not wanted:
+        return []
+    marks = ",".join("?" * len(wanted))
+    with _connect() as con:
+        rows = con.execute(
+            f"SELECT host, score, level, signals FROM decisions WHERE host IN ({marks}) "     # noqa: S608 - chỉ dấu ?
+            "ORDER BY CASE level WHEN 'BLOCKED' THEN 1 ELSE 0 END DESC, score DESC, ts DESC", wanted).fetchall()
+    best: dict[str, dict[str, object]] = {}
+    for host, score, level, signals in rows:
+        best.setdefault(str(host), {"host": str(host), "score": int(score), "level": str(level),
+                                    "signals": [s for s in str(signals or "").split(",") if s]})
+    return list(best.values())
+
+
+def delete_hosts(hosts: list[str]) -> int:
+    """Xóa MỌI dòng nhật ký của đúng các tên miền ``hosts`` (dòng của tên miền khác giữ nguyên).
+
+    Returns:
+        Số dòng đã xóa.
+
+    Raises:
+        sqlite3.Error: Không xóa được.
+    """
+    wanted = sorted({str(h) for h in hosts if h})
+    if not wanted:
+        return 0
+    marks = ",".join("?" * len(wanted))
+    with _connect() as con, con:
+        return int(con.execute(f"DELETE FROM decisions WHERE host IN ({marks})", wanted).rowcount)   # noqa: S608
 
 
 def clear() -> int:

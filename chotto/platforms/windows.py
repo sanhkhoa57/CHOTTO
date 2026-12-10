@@ -344,6 +344,12 @@ def _progid_command(progid: str) -> str | None:
 
 def _start_menu_clients() -> Iterator[tuple[str, str]]:
     """Các trình duyệt đã đăng ký trong ``StartMenuInternet`` (tên khóa, lệnh mở), trừ CHOTTO."""
+    for name, command, _label in _start_menu_entries():
+        yield name, command
+
+
+def _start_menu_entries() -> Iterator[tuple[str, str, str]]:
+    """Như ``_start_menu_clients`` kèm tên hiển thị (giá trị mặc định của khóa, vd. "Firefox" thay "Firefox-308046B0AF4A39CB")."""
     import winreg
 
     locations = (
@@ -366,7 +372,9 @@ def _start_menu_clients() -> Iterator[tuple[str, str]]:
                     command = _reg_read(root, rf"Software\Clients\StartMenuInternet\{name}\shell\open\command",
                                         flags=flags)
                     if command:
-                        yield name, command
+                        label = _reg_read(root, rf"Software\Clients\StartMenuInternet\{name}", flags=flags)
+                        label = (label or "").strip()                     # "@file.dll,-1" = chuỗi tài nguyên, không đọc được
+                        yield name, command, label if label and not label.startswith("@") else name
         except OSError:
             continue
 
@@ -399,9 +407,15 @@ def _usable_argv(command: str) -> list[str] | None:
     return args
 
 
-def _candidates(cfg: Mapping[str, Any]) -> Iterator[list[str]]:
-    """Các argv mẫu của trình duyệt thật theo thứ tự ưu tiên (đã loại CHOTTO)."""
+def _candidates(cfg: Mapping[str, Any], pick: bool = True) -> Iterator[list[str]]:
+    """Các argv mẫu của trình duyệt thật theo thứ tự ưu tiên (đã loại CHOTTO).
+
+    ``pick=False``: bỏ lựa chọn "Trình duyệt mở link" (``install`` ghi nhớ trình duyệt mặc định thật, không phải nó).
+    """
     commands: list[str] = []
+    picked = str(cfg.get("browser_pick") or "").casefold() if pick else ""   # người dùng chọn: luôn đứng đầu
+    if picked:                                                  # tên khóa registry không phân biệt hoa thường
+        commands.extend(command for name, command in _start_menu_clients() if name.casefold() == picked)
     saved_progid = str(cfg.get("browser_progid") or "")
     if saved_progid and not _is_ours(saved_progid):
         command = _progid_command(saved_progid)
@@ -427,6 +441,23 @@ def _candidates(cfg: Mapping[str, Any]) -> Iterator[list[str]]:
             continue
         seen.add(key)
         yield argv
+
+
+def list_browsers() -> list[dict[str, str]]:
+    """Trình duyệt thật cài trên máy (``id`` = tên khóa StartMenuInternet, ``name`` hiển thị), trừ CHOTTO."""
+    found: dict[str, dict[str, str]] = {}
+    ids: set[str] = set()
+    for name, command, label in sorted(_start_menu_entries(), key=lambda item: _preference_rank(item[0])):
+        # Internet Explorer: Windows 11 chuyển sang Edge hoặc không mở được, chọn nó chỉ gây rối
+        if name.upper() == "IEXPLORE.EXE" or name.casefold() in ids:
+            continue
+        argv = _usable_argv(command)
+        if argv is None or os.path.basename(argv[0]).lower() == "iexplore.exe":
+            continue
+        if os.path.normcase(argv[0]) not in found:
+            ids.add(name.casefold())        # cùng tên khóa ở HKCU và HKLM: một nút (``_candidates`` lấy bản đầu)
+            found[os.path.normcase(argv[0])] = {"id": name, "name": label}
+    return list(found.values())
 
 
 def open_url(url: str, cfg: Mapping[str, Any]) -> bool:
@@ -490,7 +521,7 @@ def install(cfg: MutableMapping[str, Any]) -> str:
         if command and _usable_argv(command) is not None:
             cfg["browser_command"] = command
     if not cfg.get("browser_command"):
-        first = next(_candidates(cfg), None)
+        first = next(_candidates(cfg, pick=False), None)
         if first is not None:
             cfg["browser_command"] = subprocess.list2cmdline(first) + ' "%1"'
     if packaged_aumid():                     # MSIX: http/https đã khai báo trong manifest, ghi HKCU chỉ vào hive ảo

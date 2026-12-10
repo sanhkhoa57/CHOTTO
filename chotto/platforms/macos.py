@@ -203,16 +203,50 @@ def handler_released() -> bool | None:
 
 
 # ---------------- trình duyệt thật ----------------
-def _candidates(cfg: Mapping[str, Any]) -> Iterator[str]:
-    """Các bundle id trình duyệt thật theo thứ tự ưu tiên (đã loại CHOTTO)."""
+def _candidates(cfg: Mapping[str, Any], pick: bool = True) -> Iterator[str]:
+    """Các bundle id trình duyệt thật theo thứ tự ưu tiên (đã loại CHOTTO).
+
+    ``pick=False``: bỏ lựa chọn "Trình duyệt mở link" (gỡ cài trả về trình duyệt mặc định CŨ, không phải lựa chọn đó).
+    """
     seen: set[str] = set()
-    ordered = [str(cfg.get("browser_bundle_id") or ""), _current_default_bundle() or ""]
+    ordered = [str(cfg.get("browser_pick") or "") if pick else "", str(cfg.get("browser_bundle_id") or ""),
+               _current_default_bundle() or ""]
     ordered += [bundle for bundle, path in _FALLBACKS if os.path.exists(path)]
     for bundle in ordered:
         bundle = bundle.lower()
         if bundle and bundle != OWN_BUNDLE and bundle not in seen:
             seen.add(bundle)
             yield bundle
+
+
+def _launch_services_browsers() -> list[dict[str, str]] | None:
+    """Mọi app mở được link https theo LaunchServices (cài ở bất cứ đâu, cả ``~/Applications``); ``None`` nếu không hỏi được."""
+    try:
+        import AppKit  # type: ignore[import-untyped,import-not-found,unused-ignore]
+
+        apps = AppKit.NSWorkspace.sharedWorkspace().URLsForApplicationsToOpenURL_(   # macOS 12+
+            AppKit.NSURL.URLWithString_("https://example.com"))
+        found: dict[str, dict[str, str]] = {}
+        for app_url in apps or []:
+            bundle = AppKit.NSBundle.bundleWithURL_(app_url)
+            ident = str(bundle.bundleIdentifier() or "").lower() if bundle is not None else ""
+            if not ident or ident == OWN_BUNDLE or ident in found or not _SAFE_BUNDLE.match(ident):
+                continue
+            name = str(AppKit.NSFileManager.defaultManager().displayNameAtPath_(app_url.path()))
+            found[ident] = {"id": ident, "name": name.removesuffix(".app")}
+    except Exception:  # noqa: BLE001 - thiếu PyObjC / macOS cũ: lùi về danh sách cố định
+        _LOG.debug("Không hỏi được danh sách trình duyệt qua NSWorkspace", exc_info=True)
+        return None
+    return sorted(found.values(), key=lambda item: item["name"].casefold())
+
+
+def list_browsers() -> list[dict[str, str]]:
+    """Trình duyệt thật cài trên máy (``id`` = bundle id chữ thường), trừ CHOTTO."""
+    live = _launch_services_browsers()
+    if live:
+        return live
+    return [{"id": bundle, "name": os.path.basename(path).removesuffix(".app")}
+            for bundle, path in _FALLBACKS if os.path.exists(path)]
 
 
 def open_url(url: str, cfg: Mapping[str, Any]) -> bool:
@@ -246,7 +280,7 @@ def uninstall(cfg: Mapping[str, Any]) -> str:
     """Trả trình mở link về trình duyệt đã ghi nhớ lúc cài (nếu CHOTTO đang là mặc định)."""
     # Xin đổi trừ khi chắc chắn CẢ http lẫn https đã không còn là CHOTTO (CHOTTO có thể chỉ còn giữ http).
     if handler_released() is not True:
-        bundle = next(_candidates(cfg), "com.apple.safari")
+        bundle = next(_candidates(cfg, pick=False), "com.apple.safari")
         if _set_url_handler(bundle):
             return "macOS sẽ hỏi bạn có đổi trình duyệt mặc định về trình duyệt cũ không: hãy đồng ý."
     return "Hãy chọn lại trình duyệt mặc định trong Cài đặt Hệ thống > Màn hình nền & Dock."

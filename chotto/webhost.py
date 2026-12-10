@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import secrets
+import sqlite3
 import sys
 import threading
 import time
@@ -30,8 +32,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, TextIO
 
-from . import __version__, guardian, logdb, platforms
+from . import __version__, community, guardian, logdb, platforms
 from .config import SETTINGS_KEYS, config_stamp, load_config, resource_path, update_config, validate_config
+from .messages import MESSAGES as _MESSAGES
 from .messages import msg as _msg
 from .platforms import win32_window
 from .platforms import window as osw
@@ -287,6 +290,34 @@ def _blacklist_text(stamp: float | None, now: datetime | None = None, lang: str 
     return _msg(lang, "date", date=f"{when:%d/%m/%Y}")
 
 
+def _push_message(outcome: community.PushOutcome, lang: str) -> str:
+    """Câu kết quả đẩy lên cây: số tên miền đã đẩy, số bị từ chối kèm lý do, hoặc lỗi (khi đó không xóa gì)."""
+    limits = {"min": community.PUSH_MIN_SCORE, "max": community.PUSH_MAX_DOMAINS}
+    parts: list[str] = []
+    if outcome.error is not None:
+        parts.append(_msg(lang, "push_failed", reason=_msg(lang, f"push_err_{outcome.error}")))
+    elif outcome.accepted:
+        key = "push_done_kept" if outcome.delete_failed else "push_done"
+        parts.append(_msg(lang, key, count=len(outcome.accepted)))
+    if outcome.rejected:
+        reasons: dict[str, list[str]] = {}
+        for host, why in outcome.rejected:
+            key = f"push_why_{why}" if f"push_why_{why}" in _MESSAGES["en"] else "push_why_server"
+            reasons.setdefault(_msg(lang, key, **limits), []).append(host)
+        text = "; ".join(f"{', '.join(hosts)} ({why})" for why, hosts in reasons.items())
+        parts.append(_msg(lang, "push_rejected", count=len(outcome.rejected), reasons=text))
+    return " ".join(parts)
+
+
+def _pushable_hosts(recent: list[dict[str, Any]]) -> list[str]:
+    """Tên miền trong ``recent`` đẩy được lên cây, xét dòng điểm CAO NHẤT của tên miền (cùng quy tắc ``build_reports``)."""
+    try:
+        rows = logdb.best_rows([str(r.get("host") or "") for r in recent])
+    except sqlite3.Error:
+        return []
+    return sorted(str(r["host"]) for r in rows if community.eligible(r["score"], r["level"]))
+
+
 class AppApi:
     """Cầu nối JavaScript của cửa sổ ứng dụng (Tổng quan, Kiểm tra link, Nhật ký, Cài đặt)."""
 
@@ -296,20 +327,27 @@ class AppApi:
         self._engine: Engine | None = None
         self._engine_stamp: tuple[int, int] | None = None
         self._engine_lock = threading.Lock()
+        self._push_pending: tuple[str, list[str], float] | None = None    # (mã một lần, tên miền, lúc hỏi xác nhận)
+        self._push_lock = threading.Lock()          # kiểm + lấy mã một lần là MỘT bước: hai lời gọi cùng lúc không gửi hai lần
 
     def state(self) -> dict[str, Any]:
         """Toàn bộ dữ liệu cho cửa sổ."""
         cfg = load_config()
+        recent = logdb.recent(30) if cfg["log_decisions"] else []
         return {
             "version": __version__,
             "settings": _settings_of(cfg),
             "summary": logdb.summary(7),
-            "recent": logdb.recent(30) if cfg["log_decisions"] else [],
+            "recent": recent,
+            "push_min_score": community.PUSH_MIN_SCORE,          # tab Nhật ký: chỉ dòng điểm lớn hơn số này được đẩy lên cây
+            "push_hosts": _pushable_hosts(recent),               # tên miền đẩy được (xét dòng điểm cao nhất, như lúc gửi)
             "default_handler": platforms.is_default_handler(),
+            "browsers": platforms.list_browsers(),               # mục "Trình duyệt mở link" trong Cài đặt
             "blacklist_text": _blacklist_text(last_update_success(), lang=cfg["ui_language"]),
             "mascot_supported": _mascot_supported(),
             "ml_available": url_model.installed(),                # Tầng 2.5: bản cài có kèm model + numpy không
             "uninstall_opens_browser": sys.platform == "win32",   # Windows: gỡ mở trang Chrome trong Cài đặt
+            "background_toggle": sys.platform == "win32",         # nút "Chạy ngầm": macOS luôn thường trú (app là agent)
             "mascot_ai": _mascot_ai_state(),
             # File hỏng khi đang tắt: coi như chưa có PIN để đặt lại được (đang bật thì vẫn khóa).
             "guardian": {"has_pin": guardian.has_pin() and not (guardian.is_corrupt() and not cfg["guardian_enabled"]),
@@ -420,8 +458,27 @@ class AppApi:
         except OSError as exc:
             _LOG.exception("Không lưu được cấu hình")
             return {"ok": False, "error": _msg(lang, "save_failed", error=exc)}
+        if wanted["agent_enabled"] != current["agent_enabled"]:
+            self._apply_background(wanted["agent_enabled"])
         self._host.config_changed()
         return {"ok": True, "settings": _settings_of(load_config())}
+
+    @staticmethod
+    def _apply_background(enabled: bool) -> None:
+        """Bật: đăng ký tự khởi động + chạy agent ngay. Tắt: gỡ tự khởi động (agent đang chạy tự thoát khi
+        cửa sổ cài đặt đóng, xem ``run_resident``). Lỗi chỉ ghi log: cấu hình đã lưu."""
+        try:
+            if not enabled:
+                platforms.disable_autostart()
+                return
+            try:
+                platforms.enable_autostart()
+            except Exception:  # noqa: BLE001 - lỗi ghi tự khởi động không được chặn việc chạy agent ngay bây giờ
+                _LOG.exception("Không bật được tự khởi động")
+            if not platforms.spawn_agent():
+                _LOG.warning("Không khởi động được agent sau khi bật chạy ngầm")
+        except Exception:  # noqa: BLE001 - không để lỗi hệ điều hành làm hỏng việc lưu cài đặt
+            _LOG.exception("Không áp dụng được cài đặt chạy ngầm (enabled=%s)", enabled)
 
     def mascot_place(self, on: bool) -> None:
         """Bật/tắt chế độ "chọn vị trí" bằng file cờ (cửa sổ này có thể không cùng tiến trình với agent)."""
@@ -476,6 +533,52 @@ class AppApi:
         custom.clear()
         self._host.config_changed()
         return {"ok": True, "custom": custom.preview_urls()}
+
+    # ---- Đẩy lên Cây Canh Gác ----
+    def push_prepare(self, hosts: list[str]) -> dict[str, Any]:
+        """Bước 1: kiểm các dòng đã chọn, trả chữ hộp xác nhận + mã một lần. CHƯA gửi gì."""
+        lang = load_config()["ui_language"]
+        chosen = [str(h) for h in hosts][:200] if isinstance(hosts, list) else []
+        try:
+            reports, _origin, _skipped = community.build_reports(chosen)
+        except sqlite3.Error:
+            _LOG.exception("Không đọc được nhật ký để đẩy lên cây")
+            return {"ok": False, "message": _msg(lang, "push_failed", reason=_msg(lang, "push_err_log"))}
+        if not reports:
+            return {"ok": False, "message": _msg(lang, "push_none", min=community.PUSH_MIN_SCORE)}
+        token = secrets.token_urlsafe(16)
+        self._push_pending = (token, chosen, time.monotonic())
+        return {"ok": True, "token": token, "count": len(reports),
+                "title": _msg(lang, "push_title", count=len(reports)), "body": _msg(lang, "push_body"),
+                "yes": _msg(lang, "push_yes"), "no": _msg(lang, "push_no")}
+
+    def push_cancel(self) -> None:
+        """Người dùng bấm Hủy: bỏ mã một lần (không gửi, không xóa gì)."""
+        self._push_pending = None
+
+    def push_reset_device(self) -> None:
+        """Đặt lại mã máy ẩn danh dùng khi đẩy lên cây."""
+        community.reset_device_id()
+
+    def push(self, token: str, pin: str = "") -> dict[str, Any]:
+        """Bước 2 (sau khi người dùng bấm "Đẩy lên"): gửi, rồi xóa nhật ký của đúng những tên miền máy chủ nhận.
+
+        Chỉ chạy với mã một lần ``push_prepare`` vừa cấp (trong 10 phút): không qua hộp xác nhận thì không gửi.
+        Bảo vệ Gia đình bật thì cần PIN như "Xóa nhật ký" (đẩy lên cây cũng xóa dòng nhật ký).
+        """
+        lang = load_config()["ui_language"]
+        with self._push_lock:
+            pending = self._push_pending
+            if pending is None or not secrets.compare_digest(str(token), pending[0]) or time.monotonic() - pending[2] > 600:
+                return {"ok": False, "message": _msg(lang, "unknown")}
+            if load_config()["guardian_enabled"] or pin:
+                refusal = self._pin_gate(pin)
+                if refusal is not None:
+                    return refusal                  # PIN sai/thiếu: giữ mã để nhập lại PIN
+            self._push_pending = None
+        outcome = community.push(pending[1])
+        return {"ok": outcome.error is None and bool(outcome.accepted), "accepted": len(outcome.accepted),
+                "message": _push_message(outcome, lang)}
 
     def check(self, url: str) -> dict[str, Any]:
         """Kiểm tra một link người dùng dán vào (không mở trang)."""

@@ -6,6 +6,7 @@ const { stat } = require('node:fs/promises');
 const { pipeline } = require('node:stream/promises');
 const { resolve, extname } = require('node:path');
 const chat = require('../../api/community-chat');
+const push = require('../../api/community-push');
 const config = require('../../vercel.json');
 
 const root = resolve(__dirname, '..', '..');
@@ -93,6 +94,38 @@ function hide(id) {
 
 const handleChat = chat.withStore(memoryStore());
 
+// Lá xanh (api/community-push.js) lưu trong RAM, DNS tra thật. Cùng ngữ nghĩa với script PUSH của Redis:
+// lá sống 2 ngày kể từ lần đẩy đầu, đẩy lại chỉ thêm máy báo; mỗi máy 30 tên miền/ngày.
+function blueStore() {
+  const leaves = new Map(), perDevice = new Map();
+  return {
+    push(domain, meta, device, source, now) {
+      const old = leaves.get(domain);
+      const alive = old && old.expires > now;
+      if (alive && old.devices.has(device)) return 'refreshed';
+      if (!alive && [...leaves.values()].filter((l) => l.expires > now).length >= push.MAX_LEAVES) return 'full';
+      const today = (perDevice.get(device) || []).filter((t) => now - t < 86400);
+      if (today.length >= 30) return 'limit';
+      perDevice.set(device, [...today, now]);
+      if (alive) { old.devices.add(device); return 'refreshed'; }
+      leaves.set(domain, { domain, meta, expires: now + push.LEAF_LIFE_S, devices: new Set([device]) });
+      return 'added';
+    },
+    list(now) {
+      for (const [d, l] of leaves) if (l.expires <= now) leaves.delete(d);
+      return [...leaves.values()].map((l) => ({ domain: l.domain, expires: l.expires, meta: l.meta, reports: l.devices.size }));
+    },
+    markChecked(domain, meta) { if (leaves.has(domain)) leaves.get(domain).meta = meta; },
+    drop(domain, expires) {
+      const leaf = leaves.get(domain);
+      if (!leaf || (expires !== undefined && leaf.expires !== expires)) return 0;
+      leaves.delete(domain);
+      return 1;
+    }
+  };
+}
+const handlePush = push.withOptions({ store: blueStore() });
+
 function json(res, status, body) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.statusCode = status;
@@ -101,7 +134,7 @@ function json(res, status, body) {
 
 async function serve(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/community-chat') {
+  if (url.pathname === '/api/community-chat' || url.pathname === '/api/community-push') {
     req.query = Object.fromEntries(url.searchParams);
     if (req.method === 'POST') {
       let size = 0;
@@ -121,7 +154,7 @@ async function serve(req, res) {
       return res;
     };
     res.json = (body) => json(res, res.statusCode, body);
-    return handleChat(req,res);
+    return url.pathname === '/api/community-push' ? handlePush(req,res) : handleChat(req,res);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
@@ -154,5 +187,6 @@ const server = createServer((req,res) => {
 });
 server.listen(port,'127.0.0.1',() => {
   console.log(`Community preview: http://localhost:${server.address().port}/community/`);
-  console.log('Local chat messages are stored in memory until this process stops.');
+  console.log('Local chat messages and blue leaves are stored in memory until this process stops.');
+  console.log(`App push target: CHOTTO_COMMUNITY_API=http://127.0.0.1:${server.address().port}/api/community-push`);
 });

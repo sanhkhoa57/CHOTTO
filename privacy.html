@@ -107,6 +107,16 @@
       <li>Nhà cung cấp hosting (Vercel) có thể lưu nhật ký truy cập thông thường của máy chủ.</li>
     </ul>
     </div>
+    <div class="blk">
+      <h2>Đẩy lên Cây Canh Gác (ứng dụng Windows/macOS)</h2>
+      <ul>
+      <li><b>Khi nào gửi:</b> chỉ khi bạn tự chọn dòng trong tab Nhật ký, bấm "Đẩy lên cây" và bấm "Đẩy lên" trong hộp xác nhận. Ứng dụng không bao giờ tự gửi. Chỉ dòng có điểm trên 80 mới chọn được.</li>
+      <li><b>Gửi gì:</b> với mỗi tên miền: tên miền đăng ký (ví dụ <code>vi-du.top</code>), mã tín hiệu (như <code>typosquat</code>), điểm và thời điểm báo; kèm một mã máy ẩn danh sinh ngẫu nhiên. Không gửi đường dẫn, tham số (query), nội dung trang, tên, email hay thông tin nào khác về bạn. Mã máy chỉ để máy chủ đếm trùng và giới hạn lượt; nó nằm trong thư mục dữ liệu của ứng dụng và đổi thành mã mới khi bạn bấm "Đặt lại mã máy ẩn danh" trong tab Nhật ký hoặc xóa ứng dụng.</li>
+      <li><b>Máy chủ làm gì:</b> kiểm lại điểm và định dạng tên miền, rồi tra DNS tên miền đó (chỉ tra DNS, không truy cập trang). Tên miền đạt yêu cầu hiện công khai trên Cây Canh Gác thành lá xanh dương "Chưa xác định", chỉ dưới dạng chữ, kèm số máy đã báo.</li>
+      <li><b>Giữ bao lâu:</b> lá xanh, điểm, mã tín hiệu và <i>mã băm</i> của mã máy bị xóa đúng 2 ngày sau lần đẩy đầu tiên (sớm hơn nếu tên miền mất bản ghi DNS). Để chống spam, máy chủ giữ số lượt đẩy trong ngày theo mã băm của mã máy và mã băm địa chỉ IP (không lưu IP gốc) tối đa 24 giờ. Dữ liệu lưu trên Upstash Redis (kết nối qua Vercel).</li>
+      <li><b>Trên máy bạn:</b> máy chủ nhận tên miền nào thì mọi dòng nhật ký của tên miền đó trên máy bị xóa. Gửi lỗi hay bị từ chối thì không xóa gì.</li>
+    </ul>
+    </div>
 
     <div class="blk">
       <h2>Quyền của bạn</h2>
@@ -200,6 +210,16 @@
       <li>To stop spam, the server keeps a <i>hash</i> of your IP address (never the IP itself) for up to 24 hours. The guest ID hash is kept for as long as the message stays among the latest 1,000 (and in the review copy if it is reported). When you report a message, that IP hash is kept with the message until 7 days after its last report (so one person cannot report twice).</li>
       <li>Messages with links, profanity or fake moderator names are refused. Messages reported by several people are hidden from the room; a copy (the latest 500 at most) is kept until a moderator deletes it or newer ones replace it.</li>
       <li>Our hosting provider (Vercel) may keep standard server request logs.</li>
+    </ul>
+    </div>
+    <div class="blk">
+      <h2>Push to the Watch Tree (Windows/macOS app)</h2>
+      <ul>
+      <li><b>When:</b> only when you select rows in the Activity tab yourself, click "Push to the tree" and then "Push" in the confirmation box. The app never sends anything on its own. Only rows scored above 80 can be selected.</li>
+      <li><b>What:</b> for each domain: the registered domain (for example <code>example-scam.top</code>), signal codes (such as <code>typosquat</code>), the score and the report time, together with an anonymous random device ID. No paths, query strings, page content, names, emails or anything else about you. The device ID only lets the server count duplicates and apply limits; it lives in the app's data folder and is replaced by a new one when you click "Reset anonymous device ID" in the Activity tab or remove the app.</li>
+      <li><b>What the server does:</b> it re-checks the score and domain format, then looks the domain up in DNS (a DNS lookup only, the site is never visited). Accepted domains appear publicly on the Watch Tree as blue "Unverified" leaves, as plain text, with the number of devices that reported them.</li>
+      <li><b>How long:</b> the blue leaf, score, signal codes and the <i>hash</i> of the device ID are deleted exactly 2 days after the first push (earlier if the domain loses its DNS records). To stop spam, the server keeps daily push counts per device-ID hash and per IP-address hash (never the IP itself) for up to 24 hours. Data is stored in Upstash Redis (connected through Vercel).</li>
+      <li><b>On your device:</b> for every domain the server accepts, all activity log rows of that domain on this computer are deleted. If sending fails or a domain is refused, nothing is deleted.</li>
     </ul>
     </div>
 

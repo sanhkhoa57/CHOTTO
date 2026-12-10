@@ -682,6 +682,18 @@ const treeGL = (() => {
   // Images opened straight from disk may not be uploaded to WebGL; fall back then.
   let blocked = false;
   return {
+    // Gives back the vertex buffer and the drawing surface when a sheet is torn down.
+    release() {
+      data = new Float32Array(STRIDE*65536);   // the batch grew with the old tree: start small again
+      length = 0;
+      cachedOpaqueVerts = 0;
+      cachedSpriteBatches = [];
+      try {
+        if (buffer && !lost) { gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,1,gl.STATIC_DRAW); }
+      } catch {}
+      surface.width = 1;
+      surface.height = 1;
+    },
     draw(tree,view,pen) {
       if (lost || blocked) return null;
       try { return draw(tree,view,pen); }

@@ -73,6 +73,11 @@ def uninstall(cfg: Mapping[str, Any]) -> str:
     return _UNSUPPORTED
 
 
+def list_browsers() -> list[dict[str, str]]:
+    """Linux dùng ``xdg-open``: không có danh sách để chọn."""
+    return []
+
+
 def open_url(url: str, cfg: Mapping[str, Any]) -> bool:
     """Mở bằng ``xdg-open`` trừ khi CHOTTO đang là trình duyệt mặc định (tránh vòng lặp)."""
     xdg_open = shutil.which("xdg-open")

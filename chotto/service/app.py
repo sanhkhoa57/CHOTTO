@@ -583,7 +583,24 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     mascot = _start_mascot(open_flag.set, web, open_scanned, window)
     handlers = _HandlerCache(window, web, mascot.notify if mascot is not None else None)
 
+    bg_watch: dict[str, Any] = {"stamp": None, "off": False}
+
+    def background_turned_off() -> bool:
+        """Windows: người dùng tắt "Chạy ngầm" (xem ``AppApi.save``). Chỉ tắt khi cửa sổ cài đặt của agent này đã đóng,
+        không thì cửa sổ đang dùng biến mất ngay dưới tay người dùng."""
+        if sys.platform != "win32":
+            return False
+        stamp = config_stamp()
+        if stamp != bg_watch["stamp"]:
+            bg_watch["stamp"] = stamp
+            bg_watch["off"] = not load_config()["agent_enabled"]
+        return bg_watch["off"] is True and not (web is not None and web.settings_open)
+
     def drain() -> None:
+        if background_turned_off() and not core.quit_requested.is_set():
+            _LOG.info("Đã tắt chạy ngầm: agent thoát")
+            bg_watch["quit"] = True
+            core.request_quit()
         if open_flag.is_set():
             open_flag.clear()
             window.after(0, open_settings)
@@ -612,6 +629,10 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
         _stop_local_ai_unless_selected(force=True)
         if server is not None:
             server.stop()
+        if bg_watch.get("quit") and load_config()["agent_enabled"]:
+            # Người dùng bật lại chạy ngầm trong lúc agent này đang tắt: agent mới của họ gặp pipe còn bận nên đã thoát.
+            _LOG.info("Chạy ngầm được bật lại lúc agent đang tắt: khởi động lại agent")
+            platforms.spawn_agent()
         if window.winfo_exists():
             window.destroy()
 

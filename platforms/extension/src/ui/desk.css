@@ -193,3 +193,16 @@
 .opt .always { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
 /* Ghi chú dưới nút gỡ: mở trang Chrome trong Cài đặt Windows */
 .uninstall-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+/* Nhật ký: ô chọn dòng để đẩy lên Cây Canh Gác (dòng điểm thấp: ô mờ, di chuột xem lý do) */
+.row.row--pick { grid-template-columns: auto 1fr auto; grid-template-areas: "k d c" "k t c"; }
+.row--pick .pick { grid-area: k; display: grid; place-items: center; width: 32px; height: 32px; margin-left: -6px; cursor: pointer; }
+.row--pick .pick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.row--pick .pick:has(input:disabled) { cursor: not-allowed; }
+.row--pick .pick input:disabled { opacity: .35; }
+[data-pane="log"] .btn-row .link-danger { white-space: nowrap; }
+[data-pane="log"] .link-danger.link-quiet { color: var(--muted); }
+.push-note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+
+/* "Trình duyệt mở link": trình duyệt đã chọn bị gỡ (.opt small đặt display:block nên phải tự ẩn khi [hidden]) */
+.opt small.browser-gone { color: var(--caution); }
+.opt small.browser-gone[hidden] { display: none; }

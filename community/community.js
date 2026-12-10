@@ -178,27 +178,33 @@ function limb(joints, radii, colors, sides = 8, grain = false, sculpted = false)
   }
 }
 
-// Keep the base broad where it meets the buttresses, then give the trunk a long climb.
-const trunk = [[5,33,6],[0,68,5],[-9,111,0],[-4,164,-6],[0,218,0]];
-// The bole leans and wanders as it climbs instead of standing like a post.
-for (let y = 296; y <= 1436; y += 95) {
-  trunk.push([30*Math.sin(y*.0042+.6)+11*Math.sin(y*.013)-20,y,22*Math.cos(y*.0035)+9*Math.sin(y*.017+2)-28]);
+// The tree is rebuilt for each sheet (see activateSheet): these arrays are emptied and refilled in place,
+// because the terrain, the lantern and the WebGL renderer read them as globals.
+const trunk = [], trunkRadii = [], rootContacts = [];
+function growTrunk() {
+  // Keep the base broad where it meets the buttresses, then give the trunk a long climb.
+  trunk.push([5,33,6],[0,68,5],[-9,111,0],[-4,164,-6],[0,218,0]);
+  // The bole leans and wanders as it climbs instead of standing like a post.
+  for (let y = 296; y <= 1436; y += 95) {
+    trunk.push([30*Math.sin(y*.0042+.6)+11*Math.sin(y*.013)-20,y,22*Math.cos(y*.0035)+9*Math.sin(y*.017+2)-28]);
+  }
+  trunkRadii.push(104,...trunk.map((_,i) => i < 5 ? [90,86,82,79,77][i] : Math.max(5,76*(1-((i-5)/13)**2.2))));
+  // Burls (swellings) and hollows scattered up the bole, sized to the wood around them.
+  // Few and gentle: broad swellings, not warts.
+  for (let n = 0; n < 7; n++) {
+    const i = 2+Math.floor(random()*(trunk.length-5)), angle = random()*fullTurn;
+    const [x,y,z] = trunk[i], r = trunkRadii[i+1];
+    const hollow = n%3 === 2;
+    burls.push({ centre:[x+Math.cos(angle)*r,y+(random()-.5)*40,z+Math.sin(angle)*r],
+      size:r*(.55+random()*.3), height:r*(hollow ? -.08 : .07+random()*.07) });
+  }
+  limb([[8,-19,8],...trunk],trunkRadii,barkColors,34,true,true);
+  // A raised fold winds down the left side of the bole into the arched side root.
+  limb([[-22,305,8],[-5,263,32],[-17,221,36],[-37,185,15],[-43,154,8],
+    [-68,132,21],[-92,115,31],[-110,66,37],[-128,23,50],[-144,-7,54]],
+    [3,7,10,12,15,13,9,5,3,2],barkColors,10,true,true);
+
 }
-const trunkRadii = [104,...trunk.map((_,i) => i < 5 ? [90,86,82,79,77][i] : Math.max(5,76*(1-((i-5)/13)**2.2)))];
-// Burls (swellings) and hollows scattered up the bole, sized to the wood around them.
-// Few and gentle: broad swellings, not warts.
-for (let n = 0; n < 7; n++) {
-  const i = 2+Math.floor(random()*(trunk.length-5)), angle = random()*fullTurn;
-  const [x,y,z] = trunk[i], r = trunkRadii[i+1];
-  const hollow = n%3 === 2;
-  burls.push({ centre:[x+Math.cos(angle)*r,y+(random()-.5)*40,z+Math.sin(angle)*r],
-    size:r*(.55+random()*.3), height:r*(hollow ? -.08 : .07+random()*.07) });
-}
-limb([[8,-19,8],...trunk],trunkRadii,barkColors,34,true,true);
-// A raised fold winds down the left side of the bole into the arched side root.
-limb([[-22,305,8],[-5,263,32],[-17,221,36],[-37,185,15],[-43,154,8],
-  [-68,132,21],[-92,115,31],[-110,66,37],[-128,23,50],[-144,-7,54]],
-  [3,7,10,12,15,13,9,5,3,2],barkColors,10,true,true);
 
 // Raised buttresses divide into smaller, weight-bearing roots before reaching the rock.
 const rootSystem = [
@@ -212,33 +218,34 @@ const rootSystem = [
   { angle:.57, reach:136, lift:94, knee:28, width:20 }
 ];
 const groundHeight = (x,z) => 1.8*Math.sin(x*.103+z*.064)+1.2*Math.sin(z*.137-x*.041);
-const rootContacts = [];
-rootSystem.forEach(({angle,reach,lift,knee,width}, index) => {
-  // Heavier buttresses carry the thicker tower trunk.
-  width *= 1.9; reach *= 1.65; lift *= 1.3;
-  const rootPoint = (distance,height,bend) => [
-    Math.cos(angle)*distance-Math.sin(angle)*bend,height,
-    Math.sin(angle)*distance+Math.cos(angle)*bend
-  ];
-  // The last bend still carries weight when it disappears into the scree.
-  const entry = reach*(.84+.045*Math.sin(index*2.2));
-  const joints = [
-    rootPoint(11,lift+9,0),rootPoint(48,lift*.64,8),rootPoint(reach*.48,knee*.72,14),
-    rootPoint(reach*.7,knee*.26,-8),rootPoint(entry,0,-17),rootPoint(reach,-23,-10)
-  ];
-  limb(joints,[width*.42,width*.94,width*.72,width*.56,width*.37,width*.2],rootColors,10,true,true);
-  rootContacts.push({point:joints[4],angle,width:width*.45});
-  for (let fork = 0; fork < 3; fork++) {
-    const start = joints[2+fork%2];
-    const side = (index+fork)%2 ? 1 : -1;
-    const splay = side*(28+fork*12);
-    const foot = rootPoint(reach*(.68+fork*.11),0,splay);
-    limb([start,lerp(start,foot,.38),rootPoint(reach*(.62+fork*.1),9,splay*.83),foot,
-      rootPoint(reach*(.78+fork*.1),-9,splay+side*9)],
-      [width*.28,width*.21,width*.17,width*.115,1.5],rootColors,7,true);
-    rootContacts.push({point:foot,angle:angle+side*.4,width:width*.15});
-  }
-});
+function growRoots() {
+  rootSystem.forEach(({angle,reach,lift,knee,width}, index) => {
+    // Heavier buttresses carry the thicker tower trunk.
+    width *= 1.9; reach *= 1.65; lift *= 1.3;
+    const rootPoint = (distance,height,bend) => [
+      Math.cos(angle)*distance-Math.sin(angle)*bend,height,
+      Math.sin(angle)*distance+Math.cos(angle)*bend
+    ];
+    // The last bend still carries weight when it disappears into the scree.
+    const entry = reach*(.84+.045*Math.sin(index*2.2));
+    const joints = [
+      rootPoint(11,lift+9,0),rootPoint(48,lift*.64,8),rootPoint(reach*.48,knee*.72,14),
+      rootPoint(reach*.7,knee*.26,-8),rootPoint(entry,0,-17),rootPoint(reach,-23,-10)
+    ];
+    limb(joints,[width*.42,width*.94,width*.72,width*.56,width*.37,width*.2],rootColors,10,true,true);
+    rootContacts.push({point:joints[4],angle,width:width*.45});
+    for (let fork = 0; fork < 3; fork++) {
+      const start = joints[2+fork%2];
+      const side = (index+fork)%2 ? 1 : -1;
+      const splay = side*(28+fork*12);
+      const foot = rootPoint(reach*(.68+fork*.11),0,splay);
+      limb([start,lerp(start,foot,.38),rootPoint(reach*(.62+fork*.1),9,splay*.83),foot,
+        rootPoint(reach*(.78+fork*.1),-9,splay+side*9)],
+        [width*.28,width*.21,width*.17,width*.115,1.5],rootColors,7,true);
+      rootContacts.push({point:foot,angle:angle+side*.4,width:width*.15});
+    }
+  });
+}
 
 // Cache the clipped outline in world space. Bark, ink and hatching all stop at this edge.
 function exposedBark(points) {
@@ -319,26 +326,39 @@ function grow(start, dir, length, radius, depth) {
     grow(at(t),child,length*(depth === 2 ? .42 : .6+random()*.14),thick,depth+1);
   }
 }
-// Four tiers of limbs up the tower: the lowest reach furthest, the highest climb steepest.
-for (const [from,angle,rise,length,radius] of [
-  [9,.3,.35,485,40],[9,1.9,.4,450,38],[9,3.5,.35,500,40],[9,5.0,.4,465,39],
-  [12,1.1,.5,390,34],[12,2.8,.45,410,34],[12,4.5,.5,380,33],
-  [14,.2,.6,305,27],[14,2.2,.6,320,28],[14,4.2,.55,290,26],
-  [16,1.3,.7,225,20],[16,4.0,.7,235,20]
-]) grow(trunk[from],unit([Math.cos(angle),rise,Math.sin(angle)]),length,radius,0);
-// A leader carries the top of the crown.
-grow(trunk.at(-1),[0,1,0],215,14,1);
+let crowns = [];
+function growCrown() {
+  // Four tiers of limbs up the tower: the lowest reach furthest, the highest climb steepest.
+  for (const [from,angle,rise,length,radius] of [
+    [9,.3,.35,485,40],[9,1.9,.4,450,38],[9,3.5,.35,500,40],[9,5.0,.4,465,39],
+    [12,1.1,.5,390,34],[12,2.8,.45,410,34],[12,4.5,.5,380,33],
+    [14,.2,.6,305,27],[14,2.2,.6,320,28],[14,4.2,.55,290,26],
+    [16,1.3,.7,225,20],[16,4.0,.7,235,20]
+  ]) grow(trunk[from],unit([Math.cos(angle),rise,Math.sin(angle)]),length,radius,0);
+  // A leader carries the top of the crown.
+  grow(trunk.at(-1),[0,1,0],215,14,1);
 
-// One leaf mass at the end of each boughlet, lifted a little above the wood.
-const crowns = seats.map(({ point,dir,inner },i) => {
-  const r = (inner ? 125 : 98)+((i*37)%7)*5;
-  return point.map((v,k) => v+dir[k]*r*.2+(k===1 ? r*.25 : 0)).concat(r);
-});
+  // One leaf mass at the end of each boughlet, lifted a little above the wood.
+  crowns = seats.map(({ point,dir,inner },i) => {
+    const r = (inner ? 125 : 98)+((i*37)%7)*5;
+    return point.map((v,k) => v+dir[k]*r*.2+(k===1 ? r*.25 : 0)).concat(r);
+  });
+}
+
+// Grows the whole tree of one sheet; the same seed always gives the same tree.
+function growTree(treeSeed) {
+  for (const list of [mesh,trunk,trunkRadii,rootContacts,burls,boughs,seats]) list.length = 0;
+  seed = treeSeed;
+  growTrunk();
+  growRoots();
+  growCrown();
+}
 
 // One leaf per phishing domain in the blacklist (community-leaves.js), numbered in list
-// order. Leaves are not stored: an object is made only for a leaf that is shown as a hit
-// target, selected, dropped or falling, with traits derived from its number.
-const leafCount = leafSource.count;
+// order within its tree. Leaves are not stored: an object is made only for a leaf that is shown
+// as a hit target, selected, dropped or falling, with traits derived from its number.
+// Only one sheet (tree) is alive at a time: leafCount and activeTree describe that sheet.
+let leafCount = 0, activeTree = 1;
 const leafCache = new Map();
 function leafHash(id, salt) {
   let h = Math.imul(id^salt,2654435761)>>>0;
@@ -358,23 +378,28 @@ function leafAt(id) {
   return leaf;
 }
 
+// A gzip text file of the leaf data. The build time in the query keeps packs and index in step.
+function fetchGzText(path) {
+  return fetch(`leaves/${path}?v=${leafSource.built}`)
+    .then((response) => { if (!response.ok) throw new Error(response.status); return response.arrayBuffer(); })
+    .then((data) => {
+      const bytes = new Uint8Array(data);
+      // A host may already have unpacked it (Content-Encoding); only gunzip real gzip.
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    });
+}
+
 // Domains load in gzip packs of leafSource.shard names, only when a leaf is opened.
 const packs = new Map();
 function domainOf(id) {
-  const n = Math.floor((id-1)/leafSource.shard);
-  if (!packs.has(n)) {
-    packs.set(n,fetch(`leaves/leaves-${String(n).padStart(3,"0")}.txt.gz`)
-      .then((response) => { if (!response.ok) throw new Error(response.status); return response.arrayBuffer(); })
-      .then(async (data) => {
-        const bytes = new Uint8Array(data);
-        // A host may already have unpacked it (Content-Encoding); only gunzip real gzip.
-        if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
-        return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-      })
+  const tree = activeTree, n = Math.floor((id-1)/leafSource.shard), key = tree+":"+n;
+  if (!packs.has(key)) {
+    packs.set(key,fetchGzText(`leaves-tree${tree}-${String(n).padStart(3,"0")}.txt.gz`)
       .then((text) => text.split("\n"))
-      .catch((error) => { packs.delete(n); throw error; }));
+      .catch((error) => { packs.delete(key); throw error; }));
   }
-  return packs.get(n).then((names) => names[(id-1)%leafSource.shard]);
+  return packs.get(key).then((names) => names[(id-1)%leafSource.shard]);
 }
 
 function project([x,y,z]) {
@@ -491,6 +516,7 @@ function drawTree(split) {
 
 function draw(now) {
   frame = 0;
+  if (switching) return;          // a sheet is being torn down or built: nothing may run
   // Wind alone is capped at 60 fps, also on 120 and 144 Hz screens.
   if (idle && now < windDue-3) { render(); idle = true; return; }
   idle = false;
@@ -507,7 +533,8 @@ function draw(now) {
   landscape.style.transform = `matrix(${view.zoom},0,0,${view.zoom},${left},${top})`;
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
   ctx.clearRect(0,0,view.width,view.height);
-  if (!painting.ready) return;
+  if (!painting?.ready) return;
+  const sprout = !leafCount;      // an empty sheet shows a seedling instead of a tree
   const minute = clockMinute();
   const sky = crater.skyState(minute/60);
   // Ground leaves brown with age, so the scene is also repainted every ten minutes,
@@ -521,20 +548,34 @@ function draw(now) {
     const pen=scene.getContext("2d");
     pen.setTransform(view.dpr,0,0,view.dpr,0,0);
     crater.draw(pen,view,painting);
-    drawGroundShadow(pen);
-    drawGroundLeaves(pen);
-    treeImage.width=canvas.width;
-    treeImage.height=canvas.height;
-    const treePen=treeImage.getContext("2d");
-    treePen.setTransform(view.dpr,0,0,view.dpr,0,0);
-    shown=painting.draw(treePen,view);
-    applyLight(pen,sky);
-    applyLight(treePen,sky);
-    visible=null;
-    painting.prepareAccents(painting.targets(shown,view,true));
+    if (sprout) {
+      applyLight(pen,sky);
+      shown=[];
+      visible=null;
+    } else {
+      drawGroundShadow(pen);
+      drawGroundLeaves(pen);
+      treeImage.width=canvas.width;
+      treeImage.height=canvas.height;
+      const treePen=treeImage.getContext("2d");
+      treePen.setTransform(view.dpr,0,0,view.dpr,0,0);
+      shown=painting.draw(treePen,view);
+      applyLight(pen,sky);
+      applyLight(treePen,sky);
+      visible=null;
+      painting.prepareAccents(painting.targets(shown,view,true));
+    }
   }
   const animateWind = !reducedMotion.matches;
   const seconds = windClock(now,animateWind);
+  if (sprout) {
+    crater.drawSky(ctx,view,seconds,sky);
+    ctx.drawImage(scene,0,0,view.width,view.height);
+    drawCompass(sky);
+    lit(sky,(pen) => drawSprout(pen,seconds,animateWind));
+    if (animateWind && !document.hidden) { render(); idle = true; }
+    return;
+  }
   const horizon = view.y-view.distance*view.scale*Math.tan(view.pitch);
   const split = Math.round(horizon*view.dpr);
   swayBase = split/view.dpr;
@@ -557,6 +598,11 @@ function draw(now) {
   if (sky.lamp) lantern.drawLight(ctx,lamp,sky.lamp,seconds,animateWind);
   if (usedGL) treeGL.drawFront(ctx,view,seconds,animateWind,sky.wash,lamp.depth,lamp.box);
   lit(sky,(pen) => painting.drawAccents(pen,seconds,animateWind));
+  if (blueLeaves.length) {
+    drawBlueGlow(seconds,animateWind);
+    lit(sky,(pen) => drawBlueLeaves(pen,seconds,animateWind));
+    drawBlueShine(seconds,animateWind);
+  } else blueHits = [];
   if (selected?.ground) {
     const hit = groundHits.find((h) => h.leaf === selected);
     if (hit) {
@@ -567,13 +613,15 @@ function draw(now) {
       ctx.stroke();
     }
   } else if (selected) {
-    const accent = painting.accentPoints.get(selected.id);
-    const point = accent || painting.leafPoint(selected,view);
-    const x = accent ? point.x : point.x+canopyOffset(point.y);
+    // A blue leaf borrows another leaf's spot, so it must not pick up that leaf's accent position.
+    const blue = selected.blue ? blueHits.find((h) => h.leaf === selected) : null;
+    const accent = selected.blue ? null : painting.accentPoints.get(selected.id);
+    const point = blue || accent || painting.leafPoint(selected,view);
+    const x = blue || accent ? point.x : point.x+canopyOffset(point.y);
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#fff3cd";
     ctx.beginPath();
-    ctx.arc(x,point.y,Math.max(9, selected.size*point.factor+3),0,Math.PI*2);
+    ctx.arc(x,point.y,Math.max(9, blue ? blue.r+3 : selected.size*point.factor+3),0,Math.PI*2);
     ctx.stroke();
   }
   if (falling.length) lit(sky,(pen) => drawFalls(pen,now));
@@ -703,13 +751,44 @@ function hitTargets() {
 
 function render() {
   idle = false;
+  if (switching) return;
   if (!frame) frame = requestAnimationFrame(draw);
 }
 
+// The seedling of a sheet that has no leaves yet: a stem and two first leaves at the foot of where the tree will be.
+function drawSprout(pen,seconds,animate) {
+  const base = project([0,groundHeight(0,0),0]);
+  const k = base.factor, sway = animate ? Math.sin(seconds*1.1)*.05 : 0;
+  const top = { x:base.x+Math.sin(sway)*150*k+10*k, y:base.y-210*k };
+  pen.save();
+  pen.fillStyle = "#5b4b36";
+  pen.beginPath(); pen.ellipse(base.x,base.y+2*k,64*k,17*k,0,0,Math.PI*2); pen.fill();
+  pen.fillStyle = "#7a6648";
+  pen.beginPath(); pen.ellipse(base.x,base.y-1*k,46*k,11*k,0,0,Math.PI*2); pen.fill();
+  pen.strokeStyle = "#3f6a37"; pen.lineCap = "round"; pen.lineWidth = Math.max(2,7*k);
+  pen.beginPath(); pen.moveTo(base.x,base.y-4*k);
+  pen.quadraticCurveTo(base.x-18*k,base.y-110*k,top.x,top.y); pen.stroke();
+  for (const [side,i] of [[-1,0],[1,1]]) {
+    const r = 92*k;
+    pen.save();
+    pen.translate(top.x,top.y+6*k);
+    pen.scale(side,1);                      // the left leaf is the right one mirrored
+    pen.rotate(-(.55+.12*Math.sin((animate ? seconds*1.5 : 0)+i*1.9)));
+    pen.scale(r,r*.62);
+    pen.translate(.88,0);                   // the leaf's base sits on the stem
+    pen.fillStyle = "#79b457"; pen.fill(leafProfiles[1].outline);
+    pen.fillStyle = "#c4e79c"; pen.fill(leafProfiles[1].crease);
+    pen.strokeStyle = "#274f2d"; pen.lineWidth = .06; pen.stroke(leafProfiles[1].outline);
+    pen.restore();
+  }
+  pen.restore();
+}
+
 const crater = new PaintedCrater(byId("crater-art"),byId("panorama-art"));
-// boughs[0] is the lowest limb on the right; the lantern hangs two thirds of the way out.
-const lantern = new HangingLantern(boughs[0][2].map((v,axis) => axis===1 ? v-16 : v));
-const painting = new PaintedTree(byId("wood-art"),byId("foliage-art"),crowns,leafCount,mesh,[...groundFragments(),...crater.ledges()]);
+const woodArt = byId("wood-art"), foliageArt = byId("foliage-art"), leafArt = byId("leaf-art");
+// Built per sheet by buildSheet(); null while a sheet is being torn down.
+let painting = null, lantern = null;
+let switching = true;
 for (const asset of [crater.image,crater.panorama]) asset.addEventListener("load",()=>{ sceneKey=""; render(); });
 const scene=document.createElement("canvas");
 const treeImage=document.createElement("canvas");
@@ -719,9 +798,9 @@ document.addEventListener("visibilitychange",()=>{
   windLast = null;
   if (!document.hidden) render();
 });
-for (const asset of [painting.wood,painting.foliage,painting.leafArt]) {
+for (const asset of [woodArt,foliageArt,leafArt]) {
   asset.addEventListener("load",()=>{ sceneKey=""; crater.shadowStep=null; render(); });
-  if (asset!==painting.leafArt) {
+  if (asset!==leafArt) {
     const failed=()=>{ byId("status").textContent="Chưa tải được hình cây. Hãy tải lại trang."; };
     asset.addEventListener("error",failed);
     if (asset.complete && !asset.naturalWidth) failed();
@@ -782,8 +861,19 @@ function resize() {
   }
   canvas.width = Math.round(view.width*view.dpr);
   canvas.height = Math.round(view.height*view.dpr);
+  view.openOffsetX = anchorX*(1-canopyZoom);
+  view.openOffsetY = (anchorY-.10)*(1-canopyZoom);
   if (frame) cancelAnimationFrame(frame);
   draw(performance.now());
+}
+
+// The opening framing: full crown, facing the front. A new sheet starts from it.
+function resetView() {
+  view.yaw = frontYaw;
+  view.zoom = canopyZoom;
+  view.offsetX = view.openOffsetX;
+  view.offsetY = view.openOffsetY;
+  updateZoomControls();
 }
 
 function fit() {
@@ -817,23 +907,38 @@ function zoom(factor, x = view.width/2, y = view.height*.63) {
 
 function refresh() {
   byId("live").textContent = leafCount.toLocaleString("vi-VN");
-  byId("fresh").textContent = leafSource.fresh.toLocaleString("vi-VN");
+  byId("fresh").textContent = sheetInfo(activeTree).fresh.toLocaleString("vi-VN");
   byId("dead").textContent = groundLeaves.length.toLocaleString("vi-VN");
+  byId("blue").textContent = blueLeaves.length.toLocaleString("vi-VN");
   byId("domain").hidden = !selected;
   if (!selected) {
-    byId("record").textContent = "Danh sách chặn · " + leafSource.source;
-    byId("status").textContent = "Khám phá tán cây";
+    const info = sheetInfo(activeTree);
+    if (switching) {
+      byId("record").textContent = "Danh sách chặn · " + leafSource.source;
+      byId("status").textContent = "Đang dựng " + sheetName(activeTree) + "…";
+    } else if (!leafCount) {
+      byId("record").textContent = sheetName(activeTree) + " · chưa có lá";
+      byId("status").textContent = "Mầm cây đang chờ lá đầu tiên. Lá mới chỉ chuyển sang đây khi các cây trước đủ "
+        + sheetMax().toLocaleString("vi-VN") + " lá.";
+    } else {
+      byId("record").textContent = sheetName(activeTree) + " · " + leafSource.source;
+      byId("status").textContent = info.accepting ? "Khám phá tán cây · cây này đang nhận lá mới" : "Khám phá tán cây";
+    }
     render();
     return;
   }
   const leaf = selected;
-  if (leaf.ground) {
+  if (leaf.blue) {
+    const when = new Date(leaf.expires*1000).toLocaleString("vi-VN",{ hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit" });
+    byId("record").textContent = "Lá xanh · người dùng CHOTTO đẩy lên";
+    byId("status").textContent = "Chưa xác định · " + leaf.reports.toLocaleString("vi-VN") + " lần báo · tự rụng lúc " + when;
+  } else if (leaf.ground) {
     const when = new Date(leaf.t*1000).toLocaleString("vi-VN",{ hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit" });
-    byId("record").textContent = "Lá đã rụng · " + leafSource.source;
+    byId("record").textContent = "Lá đã rụng · " + sheetName(activeTree) + " · " + leafSource.source;
     byId("status").textContent = "Đã ngừng hoạt động · rụng lúc " + when;
   } else {
-    const fresh = leaf.id > leafCount-leafSource.fresh;
-    byId("record").textContent = "Lá #" + leaf.id.toLocaleString("vi-VN") + " · " + leafSource.source;
+    const fresh = leaf.id > leafCount-sheetInfo(activeTree).fresh;
+    byId("record").textContent = sheetName(activeTree) + " · lá #" + leaf.id.toLocaleString("vi-VN") + " · " + leafSource.source;
     byId("status").textContent = fresh ? "Còn hoạt động · mới thêm" : "Còn hoạt động";
   }
   // A real scam domain: shown as plain text only, never as a link, and CSS keeps it
@@ -878,40 +983,176 @@ function pruneGround() {
 // re-read every 10 minutes, so a leaf that falls while the page is open falls live.
 const seenKey = "chotto-community-fallen-seen";
 const knownFallen = new Set();
+let fallenAll = null;                  // every row of fallen.json: [domain, fell at, tree]
+let fallenReady = Promise.resolve();   // the latest fallen.json fetch (search waits for it)
 function loadFallen() {
-  fetch("leaves/fallen.json?"+Math.floor(Date.now()/600000), { cache:"no-cache" })
+  fallenReady = fetch("leaves/fallen.json?"+Math.floor(Date.now()/600000), { cache:"no-cache" })
     .then((response) => response.ok ? response.json() : { leaves:[] })
     .then(({ leaves }) => {
-      let seen = 0;
-      try { seen = Number(localStorage.getItem(seenKey)) || 0; } catch {}
-      const fresh = [];
-      for (const [domain,t] of leaves) {
-        if (knownFallen.has(domain)) continue;
-        knownFallen.add(domain);
-        const entry = { domain,t };
-        addGroundLeaf(entry);
-        if (t > seen) fresh.push(entry);
-      }
-      if (!reducedMotion.matches && leafCount) {
-        const start = performance.now()+400;
-        fresh.sort((a,b) => b.t-a.t).slice(0,35).forEach((entry,i) => {
-          let h = 2166136261;
-          for (let k = 0; k < entry.domain.length; k++) h = Math.imul(h^entry.domain.charCodeAt(k),16777619);
-          const id = (h>>>0)%leafCount+1;
-          entry.landing = true;
-          falling.push({ leaf:leafAt(id),start:start+i*140,entry });
-        });
-      }
-      const newest = Math.max(seen,...leaves.map(([,t]) => t));
-      try { localStorage.setItem(seenKey,String(newest)); } catch {}
-      pruneGround();
-      groundVersion++;
-      refresh();
+      fallenAll = Array.isArray(leaves) ? leaves : [];
+      applyFallen();
     })
     .catch(() => {});
 }
-loadFallen();
+// Only the active sheet's fallen leaves are shown. "Seen" is kept per tree, so opening another
+// sheet still plays the falls that happened there since it was last looked at.
+function applyFallen() {
+  if (!fallenAll || switching) return;
+  const tree = activeTree, key = tree === 1 ? seenKey : seenKey+"-"+tree;
+  // A leaf that came back to life is gone from fallen.json: take it off the ground of an open page too.
+  const fallenHere = new Set(fallenAll.filter((row) => (Number(row[2]) || 1) === tree).map((row) => row[0]));
+  groundLeaves = groundLeaves.filter((leaf) => fallenHere.has(leaf.domain));
+  for (const domain of [...knownFallen]) if (!fallenHere.has(domain)) knownFallen.delete(domain);
+  if (selected?.ground && !groundLeaves.includes(selected)) selected = null;
+  let seen = 0;
+  try { seen = Number(localStorage.getItem(key)) || 0; } catch {}
+  const fresh = [];
+  let newest = seen;
+  for (const [domain,t,rowTree] of fallenAll) {
+    if ((Number(rowTree) || 1) !== tree || knownFallen.has(domain)) continue;
+    knownFallen.add(domain);
+    const entry = { domain,t };
+    addGroundLeaf(entry);
+    if (t > seen) fresh.push(entry);
+    if (t > newest) newest = t;
+  }
+  if (!reducedMotion.matches && leafCount) {
+    const start = performance.now()+400;
+    fresh.sort((a,b) => b.t-a.t).slice(0,35).forEach((entry,i) => {
+      let h = 2166136261;
+      for (let k = 0; k < entry.domain.length; k++) h = Math.imul(h^entry.domain.charCodeAt(k),16777619);
+      const id = (h>>>0)%leafCount+1;
+      entry.landing = true;
+      falling.push({ leaf:leafAt(id),start:start+i*140,entry });
+    });
+  }
+  try { localStorage.setItem(key,String(newest)); } catch {}
+  pruneGround();
+  groundVersion++;
+  refresh();
+}
 setInterval(() => { pruneGround(); loadFallen(); },10*60*1000);
+
+// Blue leaves: domains CHOTTO users pushed from their own log (api/community-push), unverified,
+// falling two days after the first push. Each borrows the spot of a leaf picked by its name, like
+// the falls above. Domains that have since reached a public source are listed in
+// leaves/promoted.json (daily build) and show only as their ordinary leaf.
+let blueLeaves = [], blueHits = [];
+const BLUE_MAX = 1000;                 // = MAX_LEAVES in api/community-push.js: the server refuses more, so all pushed leaves show
+function blueLeafFor(entry) {
+  let h = 2166136261;
+  for (let i = 0; i < entry.domain.length; i++) h = Math.imul(h^entry.domain.charCodeAt(i),16777619);
+  h >>>= 0;
+  const leaf = { blue:true, id:h%leafCount+1, domain:entry.domain, expires:entry.expires,
+    reports:Math.max(1,Number(entry.reports)||1), size:5+leafHash(h,11)*3, angle:(leafHash(h,12)-.5)*2.7,
+    profile:leafProfiles[h%leafProfiles.length] };
+  painting.place(leaf);
+  return leaf;
+}
+// Blue leaves belong to no tree yet (they are not in any public source), so they show on whichever
+// sheet is open, as long as that sheet has a crown to hang them on.
+let blueRaw = null;
+function loadBlue() {
+  const tick = Math.floor(Date.now()/600000);
+  Promise.all([
+    fetch("/api/community-push",{ cache:"no-cache" }).then((r) => r.ok ? r.json() : { leaves:[] }),
+    fetch("leaves/promoted.json?"+tick,{ cache:"no-cache" }).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
+  ]).then(([{ leaves },{ domains }]) => {
+    blueRaw = { leaves:Array.isArray(leaves) ? leaves : [], promoted:new Set(Array.isArray(domains) ? domains : []) };
+    applyBlue();
+  }).catch(() => {});
+}
+function applyBlue() {
+  if (!blueRaw || switching) return;
+  const now = Date.now()/1000, keep = selected?.blue ? selected.domain : null;
+  blueLeaves = !leafCount ? [] : blueRaw.leaves
+    .filter((e) => e && typeof e.domain === "string" && e.expires > now && !blueRaw.promoted.has(e.domain))
+    .slice(0,BLUE_MAX).map(blueLeafFor);
+  if (!leafCount) blueHits = [];
+  if (keep) selected = blueLeaves.find((leaf) => leaf.domain === keep) || null;
+  refresh();
+}
+function pruneBlue() {
+  const now = Date.now()/1000, before = blueLeaves.length;
+  blueLeaves = blueLeaves.filter((leaf) => leaf.expires > now);
+  if (selected?.blue && !blueLeaves.includes(selected)) selected = null;
+  if (blueLeaves.length !== before) refresh();
+}
+// Bigger than ordinary leaves (BLUE_SCALE) and wrapped in a pulsing halo so they are easy to find.
+const BLUE_SCALE = 2.1;
+function bluePose(leaf,seconds,animate) {
+  const point = painting.leafPoint(leaf,view);
+  const gust = animate ? Math.sin(seconds*1.65+leaf.id*.37)*.6 : 0;
+  const r = Math.max(11,leaf.size*point.factor*BLUE_SCALE);
+  return { gust,r,x:point.x+canopyOffset(point.y)+gust*r*.12,y:point.y };
+}
+// The leaf glows like a firefly: a soft halo that breathes slowly, light coming from the leaf itself,
+// and a few motes drifting up around it. Drawn on the canvas outside lit(), so night does not dim it.
+const bluePulse = (leaf,seconds,animate) => animate ? .5+.5*Math.sin(seconds*1.3+leaf.id*.9) : .6;
+function drawBlueGlow(seconds,animate) {
+  ctx.save();
+  for (const leaf of blueLeaves) {
+    const { x,y,r } = bluePose(leaf,seconds,animate);
+    const pulse = bluePulse(leaf,seconds,animate);
+    const halo = r*(3.4+pulse*.6);
+    const glow = ctx.createRadialGradient(x,y,0,x,y,halo);
+    glow.addColorStop(0,`rgba(100,180,255,${.62+.2*pulse})`);
+    glow.addColorStop(.35,`rgba(70,150,255,${.3+.12*pulse})`);
+    glow.addColorStop(1,"rgba(60,140,255,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x,y,halo,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawBlueShine(seconds,animate) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const leaf of blueLeaves) {
+    const { gust,r,x,y } = bluePose(leaf,seconds,animate);
+    const pulse = bluePulse(leaf,seconds,animate);
+    // Light from inside the leaf: brightest along the middle, following the leaf's own shape.
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(leaf.angle+gust*.2);
+    ctx.scale(r,r*.62);
+    const inner = ctx.createRadialGradient(0,0,0,0,0,1);
+    inner.addColorStop(0,`rgba(185,225,255,${.6+.3*pulse})`);
+    inner.addColorStop(1,"rgba(80,150,255,0)");
+    ctx.fillStyle = inner;
+    ctx.fill(leaf.profile.outline);
+    ctx.restore();
+    // Three motes rising and fading, each on its own slow loop.
+    for (let k = 0; k < 3; k++) {
+      const phase = ((animate ? seconds*.22 : .35)+k/3+leafHash(leaf.id,20+k)) % 1;
+      const mx = x+Math.sin(phase*6.3+k*2.1+leaf.id)*r*1.3;
+      const my = y+r*.4-phase*r*2.8;
+      const a = Math.sin(phase*Math.PI), s = r*(.15+.06*leafHash(leaf.id,30+k));
+      const dot = ctx.createRadialGradient(mx,my,0,mx,my,s*2.5);
+      dot.addColorStop(0,`rgba(210,235,255,${a})`);
+      dot.addColorStop(.4,`rgba(120,190,255,${a*.5})`);
+      dot.addColorStop(1,"rgba(80,150,255,0)");
+      ctx.fillStyle = dot;
+      ctx.beginPath(); ctx.arc(mx,my,s*2.5,0,Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawBlueLeaves(pen,seconds,animate) {
+  blueHits = [];
+  for (const leaf of blueLeaves) {
+    const { gust,r,x,y } = bluePose(leaf,seconds,animate);
+    pen.save();
+    pen.translate(x,y);
+    pen.rotate(leaf.angle+gust*.2);
+    pen.scale(r,r*.62);
+    pen.fillStyle = "#4f9cf0"; pen.fill(leaf.profile.outline);
+    pen.fillStyle = "#bcdcff"; pen.fill(leaf.profile.crease);
+    pen.strokeStyle = "#173a66"; pen.lineWidth = .06; pen.stroke(leaf.profile.outline);
+    pen.restore();
+    blueHits.push({ leaf,x,y,r });
+  }
+}
+setInterval(() => { pruneBlue(); loadBlue(); },10*60*1000);
 
 // Flat on the floor, fresh yellow turning brown, fading over the last half day.
 function drawGroundLeaves(pen) {
@@ -945,7 +1186,7 @@ function drawGroundLeaves(pen) {
 }
 
 canvas.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || event.repeat || !leafCount) return;
+  if (event.key !== "Enter" || event.repeat || !leafCount || switching || !painting) return;
   event.preventDefault();
   const onscreen = hitTargets().filter(({ point }) => {
     const x = point.x+canopyOffset(point.y);
@@ -991,11 +1232,11 @@ canvas.addEventListener("pointerup", (event) => {
   if (gesture?.id !== event.pointerId) return;
   const dragged = gesture.dragged;
   gesture = null;
-  if (dragged) return;
+  if (dragged || switching || !painting) return;       // mid-switch the old tree is gone and the new one not built yet
   const bounds = canvas.getBoundingClientRect();
   const x = event.clientX-bounds.left, y = event.clientY-bounds.top;
   const close=(leaf,point,offset=0) => Math.hypot(x-point.x-offset,y-point.y)<Math.max(6,leaf.size*point.factor*.85);
-  const picked = painting.accents.findLast(({leaf}) => {
+  const picked = blueHits.findLast((hit) => Math.hypot(x-hit.x,y-hit.y) < Math.max(6,hit.r*.85)) || painting.accents.findLast(({leaf}) => {
     const point=painting.accentPoints.get(leaf.id);
     return point && close(leaf,point);
   }) || hitTargets().findLast(({leaf,point}) => close(leaf,point,canopyOffset(point.y)))
@@ -1029,7 +1270,192 @@ function showSources() {
 }
 showSources();
 
+// ---------------------------------------------------------------------------------------------
+// Sheets: three trees, one alive at a time.
+// ---------------------------------------------------------------------------------------------
+// Each tree has its own seed, so the three have a different shape. Sheet 1 keeps the original seed.
+const sheetSeeds = [912437,2749311,6180339];
+const sheetList = Array.isArray(leafSource.trees) && leafSource.trees.length ? leafSource.trees : [
+  { id:1, count:leafSource.count, fresh:leafSource.fresh, accepting:true, status:"accepting" }];
+function sheetInfo(tree) { return sheetList.find((t) => t.id === tree) || { id:tree, count:0, fresh:0, accepting:false, status:"waiting" }; }
+function sheetMax() { return leafSource.max || 1000000; }
+function sheetName(tree) { return "Cây "+tree; }
+let sheetToken = 0;
+
+function sheetState(info) {
+  if (info.status === "full" || info.count >= sheetMax()) return ["full","Đã đầy"];
+  if (info.accepting) return ["accepting","Đang nhận lá mới"];
+  if (!info.count) return ["empty","Chưa có lá"];
+  return ["idle","Còn chỗ trống"];
+}
+const sheetTabs = [...document.querySelectorAll(".sheet-tab")];
+function renderTabs() {
+  for (const tab of sheetTabs) {
+    const tree = Number(tab.dataset.sheet), info = sheetInfo(tree), [state,label] = sheetState(info);
+    const active = tree === activeTree;
+    tab.setAttribute("aria-selected",String(active));
+    tab.tabIndex = active ? 0 : -1;
+    tab.dataset.state = state;
+    tab.querySelector(".sheet-count b").textContent = info.count.toLocaleString("vi-VN");
+    tab.querySelector(".sheet-max").textContent = " / "+sheetMax().toLocaleString("vi-VN");
+    tab.querySelector(".sheet-bar i").style.width = Math.min(100,Math.max(info.count ? 1.5 : 0,info.count/sheetMax()*100)).toFixed(2)+"%";
+    tab.querySelector(".sheet-state").textContent = label;
+  }
+  byId("stage").setAttribute("aria-labelledby","sheet-tab-"+activeTree);
+}
+
+// Frees everything the old sheet built: tree mesh, leaf objects, ground and blue leaves, cached
+// frames and the GPU buffer. Nothing of it may keep running.
+function releaseSheet() {
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+  idle = false;
+  for (const list of [mesh,trunk,trunkRadii,rootContacts,burls,boughs,seats,falling,shown]) list.length = 0;
+  crowns = [];
+  leafCache.clear();
+  packs.clear();
+  knownFallen.clear();
+  groundLeaves = []; groundHits = []; blueLeaves = []; blueHits = [];
+  painting = null; lantern = null; selected = null; visible = null; cursor = -1; gesture = null;
+  sceneKey = ""; shadowKey = ""; crater.shadowStep = null;
+  for (const layer of [scene,treeImage,shadowLayer,moving]) { layer.width = 1; layer.height = 1; }
+  groundVersion++;
+  treeGL?.release();
+}
+
+function buildSheet() {
+  leafCount = sheetInfo(activeTree).count;
+  if (leafCount) {
+    growTree(sheetSeeds[(activeTree-1)%sheetSeeds.length]);
+    // boughs[0] is the lowest limb on the right; the lantern hangs two thirds of the way out.
+    lantern = new HangingLantern(boughs[0][2].map((v,axis) => axis===1 ? v-16 : v));
+    painting = new PaintedTree(woodArt,foliageArt,crowns,leafCount,mesh,[...groundFragments(),...crater.ledges()]);
+  } else {
+    painting = new PaintedTree(woodArt,foliageArt,[],0,[],crater.ledges());
+  }
+}
+
+// Switches the whole page to one sheet: stop the old one completely, free it, then build the new one.
+function activateSheet(tree,{ select = null,first = false } = {}) {
+  const token = ++sheetToken;
+  switching = true;
+  releaseSheet();
+  activeTree = tree;
+  renderTabs();
+  const stage = byId("stage");
+  stage.setAttribute("aria-busy","true");
+  refresh();
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set("cay",String(tree));
+    history.replaceState(null,"",url);
+  } catch {}
+  // Let the "Đang dựng…" line reach the screen before the build blocks the thread.
+  return new Promise((resolve) => setTimeout(resolve,first ? 0 : 40)).then(() => {
+    if (token !== sheetToken) return;
+    buildSheet();
+    resetView();
+    switching = false;
+    stage.removeAttribute("aria-busy");
+    applyFallen();
+    applyBlue();
+    if (select) {
+      selected = select.ground ? groundLeaves.find((leaf) => leaf.domain === select.domain) || null
+        : select.id <= leafCount ? Object.assign(leafAt(select.id),{ domain:select.domain }) : null;
+    }
+    refresh();
+    render();
+  });
+}
+
+sheetTabs.forEach((tab) => {
+  tab.addEventListener("click",() => { const tree = Number(tab.dataset.sheet); if (tree !== activeTree) activateSheet(tree); });
+  tab.addEventListener("keydown",(event) => {
+    const step = { ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 }[event.key];
+    const target = event.key === "Home" ? 0 : event.key === "End" ? sheetTabs.length-1
+      : step ? (sheetTabs.indexOf(tab)+step+sheetTabs.length)%sheetTabs.length : -1;
+    if (target < 0) return;
+    event.preventDefault();
+    sheetTabs[target].focus();
+    sheetTabs[target].click();
+  });
+});
+
+// Search across sheets. The index is split into FIND_BUCKETS files by a hash of the domain, so one
+// lookup downloads a single small file, whichever tree the leaf is on.
+const findBuckets = leafSource.find || 256;
+function findBucket(name) {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h^name.charCodeAt(i),16777619);
+  return (h>>>0)%findBuckets;
+}
+function hostOf(text) {
+  const raw = text.trim().toLowerCase();
+  if (!raw) return "";
+  try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//.test(raw) ? raw : "http://"+raw).hostname.replace(/\.$/,""); } catch { return ""; }
+}
+const findForm = byId("find-form"), findInput = byId("find-text"), findResult = byId("find-result");
+let findToken = 0;
+function showFind(message,action) {
+  findResult.replaceChildren(message);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "find-go";
+    button.textContent = action.label;
+    button.addEventListener("click",action.run);
+    findResult.append(" ",button);
+  }
+}
+// The exact name first (living, then fallen), and only then the name without "www.", so a living
+// www.example.com is never reported as the fallen example.com.
+async function lookup(host) {
+  const names = host.startsWith("www.") ? [host,host.slice(4)] : [host];
+  for (const name of names) {
+    const lines = (await fetchGzText(`find-${String(findBucket(name)).padStart(3,"0")}.txt.gz`)).split("\n");
+    const line = lines.find((l) => l.startsWith(name+"\t"));
+    if (line) {
+      const [,tree,id] = line.split("\t");
+      return { name,tree:Number(tree),id:Number(id) };
+    }
+    const row = fallenAll?.find(([domain]) => domain === name);
+    if (row) return { name:row[0],tree:Number(row[2]) || 1,ground:true };
+  }
+  return null;
+}
+findForm.addEventListener("submit",async (event) => {
+  event.preventDefault();
+  const host = hostOf(findInput.value), token = ++findToken;
+  if (!host) { showFind("Nhập một tên miền hoặc đường link để tìm."); return; }
+  showFind("Đang tìm “"+host+"” trong "+sheetList.length+" cây…");
+  const where = (name,tree,state) => "“"+name+"” "+state+" ở "+sheetName(tree)+" (Sheet "+tree+").";
+  try {
+    // fallen.json still loading: wait for it (capped, a stuck request must not freeze the search)
+    if (!fallenAll) await Promise.race([fallenReady, new Promise((resolve) => setTimeout(resolve,10000))]);
+    const found = await lookup(host);
+    if (token !== findToken) return;
+    if (!found) {
+      showFind("Không thấy “"+host+"” trong "+sheetList.length+" cây. Có thể tên miền chưa vào danh sách, hoặc đã ngừng hoạt động hơn 7 ngày.");
+      return;
+    }
+    const state = found.ground ? "là lá đã rụng, còn nằm dưới đất" : "là một lá đang sống";
+    if (found.tree === activeTree) {
+      selected = found.ground ? groundLeaves.find((leaf) => leaf.domain === found.name) || null
+        : found.id <= leafCount ? Object.assign(leafAt(found.id),{ domain:found.name }) : null;
+      refresh();
+      showFind(where(found.name,found.tree,state)+" Hồ sơ đang mở ở khung bên phải.");
+    } else {
+      const go = () => { showFind("Đang chuyển sang "+sheetName(found.tree)+"…"); activateSheet(found.tree,{ select:{ ...found,domain:found.name } }); };
+      showFind(where(found.name,found.tree,state),{ label:"Chuyển sang "+sheetName(found.tree),run:go });
+    }
+  } catch {
+    if (token === findToken) showFind("Chưa tìm được lúc này. Thử lại sau.");
+  }
+});
+
 new ResizeObserver(resize).observe(canvas);
 resize();
-updateZoomControls();
-refresh();
+const requestedSheet = Number(new URLSearchParams(location.search).get("cay"));
+activateSheet(sheetList.some((t) => t.id === requestedSheet) ? requestedSheet : 1,{ first:true });
+loadFallen();
+loadBlue();

@@ -94,6 +94,7 @@ class Config(TypedDict):
     browser_progid: str
     browser_command: str
     browser_bundle_id: str
+    browser_pick: str
     agent_enabled: bool
     auto_update: bool
     ui_language: UILanguage
@@ -142,6 +143,7 @@ DEFAULTS: Final[Config] = {
     "browser_progid": "",           # Windows: ProgId của trình duyệt thật (lưu lúc cài đặt)
     "browser_command": "",          # Windows: lệnh dự phòng của trình duyệt thật
     "browser_bundle_id": "",        # macOS
+    "browser_pick": "",             # trình duyệt chọn trong Cài đặt ("" = tự động); Windows: tên khóa StartMenuInternet, macOS: bundle id
     "agent_enabled": True,          # Chạy nền thường trú (mở link nhanh); tắt = mỗi link một tiến trình như bản 1.0
     "auto_update": True,            # Agent tự cập nhật danh sách đen mỗi ngày (tải tăng dần theo ETag)
     "ui_language": "en",            # Ngôn ngữ giao diện (HTML và Tk dự phòng): "en" | "vi"
@@ -170,7 +172,7 @@ _MAX_CONTACT: Final[int] = 80
 
 # Các khóa người dùng được xem và sửa từ cửa sổ ứng dụng / cài đặt (các khóa khác như trình duyệt đã lưu thì không).
 SETTINGS_KEYS: Final[tuple[str, ...]] = (
-    "tier3_enabled", "ml_enabled", "ai_advice", "log_decisions", "unknown_source_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
+    "agent_enabled", "tier3_enabled", "ml_enabled", "ai_advice", "browser_pick", "log_decisions", "unknown_source_policy", "friction_seconds", "ui_language", "ui_theme", "ui_tour_done",
     "guardian_enabled", "guardian_warn_policy", "guardian_contact",
     "mascot_enabled", "mascot_startup", "mascot_colors", "mascot_custom", "mascot_pinned", "mascot_pos", "mascot_fps", "mascot_sleep_s", "mascot_run_s",
     "mascot_ai_mode", "mascot_byok_provider", "mascot_byok_base_url", "mascot_byok_model", "mascot_local_model",

@@ -21,13 +21,13 @@
 
   // ---------- tiện ích ----------
   let toastTimer = 0;
-  function toast(text, isError) {
+  function toast(text, isError, ms) {
     const el = $("#toast");
     el.textContent = text;
     el.classList.toggle("err", !!isError);
     el.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("on"), isError ? 5000 : 2200);
+    toastTimer = setTimeout(() => el.classList.remove("on"), ms || (isError ? 5000 : 2200));
   }
   const fmt = (n) => Number(n).toLocaleString(I18N.locale());
   function when(ts) {
@@ -44,9 +44,20 @@
     const tone = TONE[row.decision] || (row.level === "WARN" ? "warn" : row.level === "SAFE" ? "ok" : "high");
     return `<span class="chip ${tone}">${esc(label)}</span>`;
   }
+  // Đẩy lên Cây Canh Gác: chỉ dòng điểm LỚN HƠN ngưỡng (backend gửi trong state; danh sách đen tính 100) mới chọn được.
+  const pushMin = () => (state && Number.isFinite(state.push_min_score) ? state.push_min_score : 80);
+  const pushScore = (r) => (r.level === "BLOCKED" ? 100 : Number(r.score) || 0);
+  // Backend xét dòng điểm CAO NHẤT của tên miền (như lúc gửi); bản demo không có danh sách thì xét dòng đang hiện.
+  const pushable = (r) => (state && Array.isArray(state.push_hosts) ? state.push_hosts.includes(r.host) : pushScore(r) > pushMin());
   function rowsHTML(rows) {
     if (!rows.length) return `<p class="empty">${esc(t("recent.empty"))}</p>`;
-    return rows.map((r) => `<div class="row"><span class="d">${esc(r.host)}</span><span class="t">${esc(when(r.ts))}</span>${chip(r)}</div>`).join("");
+    return rows.map((r) => {
+      const ok = pushable(r);
+      const why = ok ? t("log.pushPick") : t("log.pushLow", { score: pushScore(r), min: pushMin() });
+      return `<div class="row row--pick"><label class="pick" title="${esc(why)}"><input type="checkbox" data-host="${esc(r.host)}"`
+        + `${ok ? "" : " disabled"} aria-label="${esc(`${r.host}: ${why}`)}"></label>`
+        + `<span class="d">${esc(r.host)}</span><span class="t">${esc(when(r.ts))}</span>${chip(r)}</div>`;
+    }).join("");
   }
   const partsHTML = (parts) => parts.map((p) =>
     `<span class="part ${esc(p.kind)}"><code>${esc(p.text)}</code>${p.label ? `<small>${esc(p.label)}</small>` : ""}</span>`).join("");
@@ -115,12 +126,15 @@
       setInstall.disabled = s.default_handler === true;
     }
     const recent = s.settings.log_decisions ? rowsHTML(s.recent) : `<p class="empty">${esc(t("log.off"))}</p>`;
-    if (recent !== renderState.recent) { renderState.recent = recent; $("#recentFull").innerHTML = recent; }   // không đổi thì khỏi dựng lại DOM
+    if (recent !== renderState.recent) { renderState.recent = recent; $("#recentFull").innerHTML = recent; syncPicks(); }   // không đổi thì khỏi dựng lại DOM
     $$(".switch[data-key]").forEach((sw) => {
       const k = sw.dataset.key;
       sw.setAttribute("aria-checked", k === "unknown_source_policy" ? s.settings[k] === "inspect" : !!s.settings[k]);
     });
-    $("#mlNote").hidden = s.ml_available !== false;                 // bản cài chưa kèm model: nút vẫn lưu được
+    renderBrowsers(s);
+    $("#bgCard").hidden = !s.background_toggle;
+    $("#bgNote").hidden = s.settings.agent_enabled !== false;
+    $("#mlNote").hidden = s.ml_available !== false;               // bản cài chưa kèm model: nút vẫn lưu được
     $$("#seconds button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.s) === s.settings.friction_seconds));
     $$("#buddyStartup button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === (s.settings.mascot_startup || "login")));
     SLIDERS.forEach((x) => { if (document.activeElement !== x.input) x.show(s.settings[x.key] || x.fallback); });   // đang kéo thì không giật thanh về chỗ cũ
@@ -246,6 +260,17 @@
     return result ? result.reply : { ok: false, cancelled: true };
   }
 
+  // Đưa các nút gạt về đúng cấu hình đã lưu. Hộp PIN mở lâu thì lượt làm mới định kỳ có thể đã vẽ lại nút theo cấu hình CŨ
+  // trong lúc chờ, nên lưu xong phải vẽ lại, không thì nút kẹt ở trạng thái cũ (đã gặp với "Chạy ngầm" khi Guardian bật).
+  function syncSwitches() {
+    if (!state) return;
+    $$(".switch[data-key]").forEach((sw) => {
+      const k = sw.dataset.key;
+      if (k in state.settings) sw.setAttribute("aria-checked", k === "unknown_source_policy" ? state.settings[k] === "inspect" : !!state.settings[k]);
+    });
+    $("#bgNote").hidden = state.settings.agent_enabled !== false;
+  }
+
   async function save(patch, revert) {
     if (!api) return true;
     const request = pendingSave.then(() => api.save(patch));
@@ -253,7 +278,7 @@
     try {
       const reply = await withPin(await request, (pin) => api.save(patch, pin));
       if (reply.cancelled) { revert(); return false; }
-      if (reply.ok) { if (state) state.settings = reply.settings; toast(t("saved")); return true; }
+      if (reply.ok) { if (state) { state.settings = reply.settings; syncSwitches(); } toast(t("saved")); return true; }
       revert(); toast(reply.error || t("saveFail"), true);
     } catch (err) {
       revert(); toast(t("saveFail"), true);
@@ -311,8 +336,31 @@
     sw.setAttribute("aria-checked", on);
     const k = sw.dataset.key;
     buddyPlaceUI();
-    save({ [k]: k === "unknown_source_policy" ? (on ? "inspect" : "forward") : on }, () => { sw.setAttribute("aria-checked", !on); buddyPlaceUI(); });
+    const showBgNote = () => { $("#bgNote").hidden = $('.switch[data-key="agent_enabled"]').getAttribute("aria-checked") === "true"; };
+    showBgNote();
+    save({ [k]: k === "unknown_source_policy" ? (on ? "inspect" : "forward") : on }, () => { sw.setAttribute("aria-checked", !on); buddyPlaceUI(); showBgNote(); });
   }));
+  // "Trình duyệt mở link": "" = tự động (trình duyệt trước khi cài CHOTTO), còn lại là một trình duyệt đã cài.
+  let browsersKey = "";
+  function renderBrowsers(s) {
+    const list = s.browsers || [];
+    const saved = s.settings.browser_pick || "";
+    const gone = !!saved && !list.some((b) => b.id === saved);     // đã gỡ: backend tự lùi về tự động, nút "Tự động" sáng
+    const pick = gone ? "" : saved;
+    $("#browserCard").hidden = !list.length;
+    $("#browserGone").hidden = !gone;
+    const key = JSON.stringify([list, pick, I18N.lang]);
+    if (key === browsersKey) return;                               // không đổi thì khỏi dựng lại DOM
+    browsersKey = key;
+    const box = $("#browserPick");
+    box.innerHTML = [{ id: "", name: t("set.browserAuto") }, ...list].map((b) =>
+      `<button type="button" data-id="${esc(b.id)}" aria-pressed="${b.id === pick}">${esc(b.name)}</button>`).join("");
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      const before = box.querySelector("[aria-pressed=true]");
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      save({ browser_pick: b.dataset.id }, () => box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === before)));
+    }));
+  }
   $$("#seconds button").forEach((b) => b.addEventListener("click", () => {
     const before = $("#seconds [aria-pressed=true]");
     $$("#seconds button").forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -737,11 +785,14 @@
   $("#byokKey").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#byokSave").click(); } });
 
   // Hộp xác nhận tự vẽ: mặc định focus vào "Giữ lại"; Esc hoặc bấm ra ngoài = hủy.
+  // ``kind`` là tiền tố khóa i18n, hoặc { title, body, yes, no } chữ có sẵn (vd. từ messages.py).
   function ask(kind = "confirm") {
     const box = $("#sheet"), yes = $("#sheetYes"), no = $("#sheetNo");
-    $("#sheetT").textContent = t(`${kind}.title`);
-    $("#sheetP").textContent = t(`${kind}.body`);
-    yes.textContent = t(`${kind}.yes`);
+    const text = typeof kind === "object" ? kind : { title: t(`${kind}.title`), body: t(`${kind}.body`), yes: t(`${kind}.yes`) };
+    $("#sheetT").textContent = text.title;
+    $("#sheetP").textContent = text.body;
+    yes.textContent = text.yes;
+    no.textContent = text.no || t("confirm.keep");
     return new Promise((resolve) => {
       const done = (value) => {
         box.removeAttribute("data-open");
@@ -757,6 +808,57 @@
       no.focus();
     });
   }
+  // ---------- đẩy lên Cây Canh Gác (tab Nhật ký) ----------
+  // Chọn theo tên miền: tick một dòng = chọn mọi dòng đủ điều kiện của tên miền đó (đẩy lên thì nhật ký của nó bị xóa hết).
+  const picked = new Set();
+  function syncPicks() {
+    const boxes = $$("#recentFull input[data-host]");
+    const alive = new Set(boxes.filter((b) => !b.disabled).map((b) => b.dataset.host));
+    [...picked].forEach((h) => { if (!alive.has(h)) picked.delete(h); });
+    boxes.forEach((b) => { b.checked = !b.disabled && picked.has(b.dataset.host); });
+    const btn = $("#pushBtn");
+    if (btn && !running.has("push")) {
+      btn.disabled = !picked.size;
+      btn.textContent = picked.size ? t("log.pushN", { n: picked.size }) : t("log.push");
+    }
+  }
+  $("#recentFull").addEventListener("change", (e) => {
+    const box = e.target.closest("input[data-host]");
+    if (!box || box.disabled) return;
+    if (box.checked) picked.add(box.dataset.host); else picked.delete(box.dataset.host);
+    syncPicks();
+  });
+  $("#pushBtn").addEventListener("click", async () => {
+    if (!api || running.has("push") || !picked.size) return;
+    const btn = $("#pushBtn");
+    running.add("push");
+    btn.disabled = true;
+    try {
+      const prep = await api.push_prepare([...picked]);              // chưa gửi gì: chỉ kiểm và lấy chữ hộp xác nhận
+      if (!prep.ok) { toast(prep.message || t("saveFail"), true, 7000); return; }
+      if (!(await ask({ title: prep.title, body: prep.body, yes: prep.yes, no: prep.no }))) {
+        await api.push_cancel();                                     // Hủy: không gửi, không xóa gì
+        return;
+      }
+      btn.textContent = t("act.busy");
+      const reply = await withPin(await api.push(prep.token), (pin) => api.push(prep.token, pin));
+      if (reply.cancelled) { await api.push_cancel(); return; }
+      if (reply.message) toast(reply.message, !reply.ok, 9000);
+      if (reply.accepted) picked.clear();
+    } catch (err) {
+      toast(t("saveFail"), true);
+    } finally {
+      running.delete("push");
+      syncPicks();
+      refresh().catch(() => {});
+    }
+  });
+
+  $("#pushReset").addEventListener("click", async () => {
+    if (!api) return;
+    try { await api.push_reset_device(); toast(t("log.pushResetOk")); } catch (err) { toast(t("saveFail"), true); }
+  });
+
   // ---------- tác vụ ----------
   async function runAction(name, button) {
     if (!api || running.has(name)) return;
@@ -836,10 +938,12 @@
   // ---------- khởi động ----------
   const now = Date.now() / 1000;
   const DEMO = {
+    browsers: [{ id: "Google Chrome", name: "Google Chrome" }, { id: "Microsoft Edge", name: "Microsoft Edge" }, { id: "Coc Coc", name: "Cốc Cốc" }],
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
     ml_available: !location.search.includes("noml"),
-    settings: { guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
+    background_toggle: true,
+    settings: { browser_pick: location.search.includes("gone") ? "Vivaldi" : "", guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", agent_enabled: !location.search.includes("nobg"), tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",
       ui_theme: new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light",
       mascot_enabled: true, mascot_startup: "login", mascot_fps: 60, mascot_sleep_s: 3, mascot_run_s: 3, mascot_pinned: false, mascot_colors: ["#3c3840", "#503065", "#f8d5c0", "#342928", "#25242b", "#bc8e3f"],
@@ -864,27 +968,20 @@
   // tab: tab phải bật trước khi chỉ vào (mục ở thanh bên thì tự suy ra từ data-tab; mục trên thanh trên cùng ở lại tab đang mở)
   const TOUR = [
     { sel: '[data-tab="home"]', key: "home" },
-    { sel: "#tbStatus", key: "status", tab: "home" },
-    { sel: "#hero", key: "hero", tab: "home" },
-    { sel: '[data-pane="home"] .zgrid', key: "learn", tab: "home" },
+    { sel: "#appMenuBtn", key: "menu", tab: "home" },
     { sel: '[data-tab="check"]', key: "check" },
     { sel: "#checkForm", key: "checkField", tab: "check" },
     { sel: '[data-tab="log"]', key: "log" },
     { sel: '[data-pane="log"] .list', key: "logList", tab: "log" },
-    { sel: '[data-pane="log"] [data-action="export"]', key: "logExport", tab: "log" },
     { sel: '[data-tab="guide"]', key: "guide" },
     { sel: '[data-pane="guide"] .guide-step', key: "guideStep", tab: "guide" },
     { sel: '[data-tab="guardian"]', key: "guardian" },
     { sel: "#gdGroup", key: "guardianCard", tab: "guardian" },
     { sel: '[data-tab="mascot"]', key: "mascot" },
-    { sel: "#buddy > .opt", key: "mascotOn", tab: "mascot" },
     { sel: ".buddy-look", key: "mascotLook", tab: "mascot" },
     { sel: '[data-tab="settings"]', key: "settings" },
     { sel: "#setInstall", key: "setInstall", tab: "settings" },
-    { sel: "#seconds", key: "setWait", tab: "settings" },
     { sel: '[data-pane="settings"] .group', key: "setPrivacy", tab: "settings" },
-    { sel: ".tb .cta", key: "update" },
-    { sel: "#appMenuBtn", key: "menu" },
     { sel: null, key: "done" },
   ];
   const tourEl = { root: null, hole: null, pop: null, i: 0, last: null };

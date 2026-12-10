@@ -357,7 +357,6 @@ body { background: var(--bg); font-family: var(--sans); }
       </div>
     </div>
     <div class="drag pywebview-drag-region"></div>
-    <button type="button" class="cta" data-action="update" data-i18n="tb.update">Update scam list</button>
     <button class="ctl" data-win="minimize" data-i18n-attr="aria-label:win.min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
     <button class="ctl" data-win="toggle_maximize" data-i18n-attr="aria-label:win.max" aria-label="Maximize"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
     <button class="ctl close" data-win="close" data-i18n-attr="aria-label:win.close" aria-label="Close window"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
@@ -418,7 +417,8 @@ body { background: var(--bg); font-family: var(--sans); }
     <section data-pane="log" hidden>
       <h1 class="page-h"><span data-i18n="log.h">Activity</span><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.log">i</span></h1>
       <div class="list card"><div id="recentFull"></div></div>
-      <div class="btn-row" style="margin-top:14px"><button class="btn btn--secondary" data-action="export" data-i18n="log.export">Export to CSV</button><button class="link-danger" data-action="clear_log" data-i18n="log.clear">Clear activity log</button></div>
+      <p class="push-note" data-i18n="log.pushNote">Tick rows scored above 80 (scam-list hits count as 100) to push their domains to the Watch Tree.</p>
+      <div class="btn-row" style="margin-top:14px"><button class="btn btn--primary" id="pushBtn" disabled data-i18n="log.push">Push to the tree</button><button class="btn btn--secondary" data-action="export" data-i18n="log.export">Export to CSV</button><button class="link-danger" data-action="clear_log" data-i18n="log.clear">Clear activity log</button><button class="link-danger link-quiet" id="pushReset" data-i18n="log.pushReset">Reset anonymous device ID</button></div>
     </section>
 
     <section data-pane="guide" hidden>
@@ -540,9 +540,17 @@ body { background: var(--bg); font-family: var(--sans); }
             <button data-s="3" aria-pressed="false"></button><button data-s="5" aria-pressed="false"></button><button data-s="8" aria-pressed="false"></button><button data-s="15" aria-pressed="false"></button>
           </div></div>
       </div>
+      <div class="group card" id="browserCard" hidden>
+        <h2 class="h2" data-i18n="set.browser">Browser for opened links</h2>
+        <div class="opt"><div><strong data-i18n="set.browserPick">Open links in</strong><small data-i18n="set.browserSub">Where “Open anyway” and safe links go</small><small class="browser-gone" id="browserGone" data-i18n="set.browserGone" hidden>The browser you picked is no longer installed, so links open automatically.</small></div>
+          <div class="seg buddy-wrap" role="group" id="browserPick" data-i18n-attr="aria-label:set.browserPick" aria-label="Open links in"></div></div>
+      </div>
+      <div class="group card" id="bgCard" hidden>
+        <h2 class="h2" data-i18n="set.bgH">Background</h2>
+        <div class="opt"><div><strong data-i18n="set.bg">Keep Chotto running in the background</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.bg">i</span><small data-i18n="set.bgSub">Faster warnings and the taskbar mascot. Off: no mascot, and the warning takes a few seconds longer to appear.</small><small class="browser-gone" id="bgNote" data-i18n="set.bgOff" hidden>Background is off: Chotto closes fully when you close this window, and the taskbar mascot stays hidden. Links are still checked.</small></div><button class="switch" role="switch" data-key="agent_enabled" aria-checked="false" data-i18n-attr="aria-label:set.bg" aria-label="Keep Chotto running in the background"></button></div>
+      </div>
       <div class="btn-row">
         <button class="btn btn--secondary" data-action="install" id="setInstall" data-i18n="act.install">Set as link handler</button>
-        <button class="btn btn--secondary" data-action="update" data-i18n="act.update">Update scam list</button>
         <button class="link-danger" data-action="uninstall" data-i18n="act.uninstall">Stop using Chotto as link handler</button>
       </div>
       <p class="uninstall-note" hidden data-i18n="act.uninstallNote">Stopping opens Windows Settings at Google Chrome (or another browser if Chrome is not installed): press "Set default" there.</p>
