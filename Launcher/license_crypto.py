@@ -311,8 +311,8 @@ def verify_token(
     now: int | None = None,
     last_seen_ts: int = 0,
 ) -> LicenseState:
-    """Verify an Ed25519 license token offline."""
-    if not token or "." not in token:
+    """Verify an Ed25519 license token offline. Never raises on bad input."""
+    if not isinstance(token, str) or not token.isascii() or len(token) > 4096:
         return _invalid_state("Malformed token")
     parts = token.split(".")
     if len(parts) != 2:
@@ -322,15 +322,17 @@ def verify_token(
     try:
         pub = _b64u_decode(public_key_b64)
         sig = _b64u_decode(sig_b64)
-    except ValueError:
+        signed = _ed25519_verify(pub, payload_b64.encode("ascii"), sig)
+    except (ValueError, UnicodeError):
         return _invalid_state("Invalid signature")
-
-    if not _ed25519_verify(pub, payload_b64.encode("ascii"), sig):
+    if not signed:
         return _invalid_state("Invalid signature")
 
     try:
-        payload: dict[str, Any] = json.loads(_b64u_decode(payload_b64).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+        payload = json.loads(_b64u_decode(payload_b64).decode("utf-8"))
+    except (ValueError, UnicodeError):
+        return _invalid_state("Invalid payload")
+    if not isinstance(payload, dict):
         return _invalid_state("Invalid payload")
 
     tier = payload.get("tier")
@@ -342,8 +344,8 @@ def verify_token(
         tier not in VALID_TIERS
         or not isinstance(uid, str)
         or not isinstance(mid, str)
-        or not isinstance(iat, int)
-        or not isinstance(exp, int)
+        or not isinstance(iat, int) or isinstance(iat, bool)
+        or not isinstance(exp, int) or isinstance(exp, bool)
     ):
         return _invalid_state("Missing required fields")
 
@@ -352,7 +354,8 @@ def verify_token(
         return _invalid_state("Machine ID mismatch")
 
     current_ts = int(time.time()) if now is None else now
-    if last_seen_ts > 0 and current_ts < last_seen_ts - 300:
+    # Same rule as chotto/license.verify: CHOTTO refuses such a token ("clock"), so the Launcher must not call it valid.
+    if current_ts < max(iat, last_seen_ts) - 300:
         return _invalid_state("System clock rollback detected")
     if exp <= current_ts:
         return _invalid_state("Token expired")

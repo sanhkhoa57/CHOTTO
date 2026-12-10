@@ -1,14 +1,15 @@
 """Dựng gói MSIX của Chotto Launcher (x64) để cài thử.
 
-    python platforms/PC/windows/build_launcher_msix.py --sign
+    python platforms/PC/windows/build_launcher_msix.py --sign [--inno]
 
-Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix``. Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
+Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix`` (+ ``dist/ChottoLauncher-Setup-<phiên bản>.exe`` khi ``--inno``). Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
 ``CN=CHOTTO Dev`` đã tin cậy trên máy này). Ảnh tile sinh từ ``Launcher/web/assets/logo.png`` bằng Pillow.
 Dựng riêng trong ``build/launcher-msix`` (không đụng bản dựng của CHOTTO).
 """
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,7 @@ import build_msix as common  # noqa: E402  (run, sdk_tool, check_architecture, s
 ROOT = common.ROOT
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
-VERSION = "1.0.1.0"
+VERSION = "1.0.2.0"   # đổi cùng #define AppVersion trong launcher.iss
 EXE = "ChottoLauncher"
 
 # (tên file, rộng, cao) của ảnh tile tham chiếu trong manifest
@@ -116,6 +117,7 @@ def main() -> int:
     parser.add_argument("--publisher-display-name", default="CHOTTO")
     parser.add_argument("--sign", action="store_true", help="ký bằng chứng chỉ tự ký để cài thử")
     parser.add_argument("--skip-build", action="store_true", help=f"dùng lại build/launcher-msix/dist/{EXE}")
+    parser.add_argument("--inno", action="store_true", help="dựng thêm bộ cài Inno (launcher.iss) từ cùng bản dựng")
     args = parser.parse_args()
 
     app = WORK / "dist" / EXE if args.skip_build else build_app()
@@ -133,7 +135,23 @@ def main() -> int:
     if args.sign:
         common.sign(package, args.publisher)
     print(f"\nXong: {package} ({package.stat().st_size / 1e6:.1f} MB)")
+    if args.inno:
+        build_inno()
     return 0
+
+
+def build_inno() -> None:
+    """Bộ cài Inno từ CÙNG lần dựng PyInstaller (``launcher.iss``)."""
+    candidates = [Path(base) / "Inno Setup 6" / "ISCC.exe" for base in (
+        os.environ.get("ProgramFiles(x86)", ""), os.environ.get("ProgramFiles", ""),
+        str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs"))]
+    iscc = next((p for p in candidates if p.is_file()), None)
+    if iscc is None:
+        sys.exit("Chưa có Inno Setup 6 (winget install JRSoftware.InnoSetup)")
+    short = VERSION.rsplit(".", 1)[0]
+    common.run(iscc, "/Qp", f"/DAppVersion={short}", HERE / "launcher.iss")
+    setup = ROOT / "dist" / f"ChottoLauncher-Setup-{short}.exe"
+    print(f"Xong: {setup} ({setup.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

@@ -18,8 +18,8 @@ const I18N = {
     desc_heading: "Mô tả",
     right_heading: "Tài khoản",
     tab_account: "Tài khoản",
-    tab_plans: "Gói Pro / Ultra",
-    tab_devices: "Thiết bị (1/1)",
+    tab_plans: "Gói",
+    tab_devices: "Thiết bị",
     plan_sub: "Dùng cho 1 máy",
     device_sub_reg: "Đã đăng ký",
     device_sub_none: "Chưa đăng ký",
@@ -34,12 +34,35 @@ const I18N = {
     register_device: "Đăng ký máy này",
     registered: "Đã đăng ký",
     remove: "Gỡ",
-    current_plan: "Đang dùng",
+    current_plan: "Gói hiện tại",
     choose_plan: "Chọn gói",
+    plan_to_pro: "Chuyển sang Pro",
+    plan_to_free: "Chuyển về Free",
     dev_label: "Nhà phát triển:",
     proto_label: "Giao thức:",
     lic_label: "Bản quyền:",
     sign_in_google: "Đăng nhập bằng Google",
+    signin_title: "Đăng nhập Chotto",
+    signin_sub: "Dùng tài khoản Google để mở khóa gói Pro cho mọi app Chotto.",
+    profile_title: "Tạo hồ sơ",
+    profile_edit: "Sửa hồ sơ",
+    profile_sub: "Chọn avatar và đặt nickname. Chỉ lưu trên máy này.",
+    profile_edit_btn: "Sửa hồ sơ",
+    nickname: "Nickname",
+    nickname_ph: "Tên bạn muốn hiện",
+    continue: "Tiếp tục",
+    cancel: "Hủy",
+    err_bad_profile: "Hãy chọn avatar và nhập nickname.",
+    title_account: "Tài khoản của tôi",
+    title_plans: "Gói sử dụng",
+    title_devices: "Thiết bị",
+    edit: "Sửa",
+    plan_label: "Gói",
+    plan_change: "Đổi gói",
+    devices_lead: "Mỗi tài khoản dùng trên 1 máy. Muốn đổi máy thì gỡ máy cũ trước.",
+    this_device: "Máy này",
+    other_devices: "Máy khác",
+    device_since: "đăng ký ngày",
     login_wait: "Đăng nhập trên trình duyệt vừa mở...",
     err_offline: "Không kết nối được máy chủ. Kiểm tra mạng.",
     err_device_conflict: "Tài khoản đang dùng trên máy khác. Vào tab Thiết bị để gỡ máy đó.",
@@ -53,6 +76,10 @@ const I18N = {
     err_plan_switch_disabled: "Hiện chưa đổi gói được.",
     err_bad_token: "Mã bản quyền không hợp lệ. Kiểm tra ngày giờ của máy.",
     err_server_error: "Máy chủ đang lỗi, thử lại sau.",
+    tier_inactive: "chưa dùng trên máy này",
+    confirm_remove_self: "Gỡ máy này khỏi tài khoản? CHOTTO trên máy này sẽ về gói Free.",
+    confirm_remove_other: "Gỡ máy này khỏi tài khoản?",
+    changes_left: "Còn {n} lần đổi máy trong 30 ngày (mỗi lần gỡ tính 1 lần).",
   },
   en: {
     library: "Library",
@@ -74,7 +101,7 @@ const I18N = {
     right_heading: "Account",
     tab_account: "Account",
     tab_plans: "Plans",
-    tab_devices: "Device (1/1)",
+    tab_devices: "Devices",
     plan_sub: "For 1 device",
     device_sub_reg: "Registered",
     device_sub_none: "Not registered",
@@ -89,12 +116,35 @@ const I18N = {
     register_device: "Register This Device",
     registered: "Registered",
     remove: "Remove",
-    current_plan: "Current",
+    current_plan: "Current plan",
     choose_plan: "Select",
+    plan_to_pro: "Switch to Pro",
+    plan_to_free: "Switch to Free",
     dev_label: "Developer:",
     proto_label: "Protocol:",
     lic_label: "License:",
     sign_in_google: "Sign in with Google",
+    signin_title: "Sign in to Chotto",
+    signin_sub: "Use your Google account to unlock Pro for every Chotto app.",
+    profile_title: "Create your profile",
+    profile_edit: "Edit profile",
+    profile_sub: "Pick an avatar and a nickname. Stored on this PC only.",
+    profile_edit_btn: "Edit profile",
+    nickname: "Nickname",
+    nickname_ph: "Name to show",
+    continue: "Continue",
+    cancel: "Cancel",
+    err_bad_profile: "Pick an avatar and enter a nickname.",
+    title_account: "My account",
+    title_plans: "Plans",
+    title_devices: "Devices",
+    edit: "Edit",
+    plan_label: "Plan",
+    plan_change: "Change plan",
+    devices_lead: "Each account works on 1 PC. Remove the old one to switch.",
+    this_device: "This PC",
+    other_devices: "Other PCs",
+    device_since: "registered",
     login_wait: "Finish signing in in your browser...",
     err_offline: "Cannot reach the server. Check your connection.",
     err_device_conflict: "This account is used on another PC. Remove it in the Device tab.",
@@ -108,6 +158,10 @@ const I18N = {
     err_plan_switch_disabled: "Changing plans is not available right now.",
     err_bad_token: "Invalid license token. Check your PC's date and time.",
     err_server_error: "Server error, please try again later.",
+    tier_inactive: "not active on this PC",
+    confirm_remove_self: "Remove this PC from your account? CHOTTO on this PC goes back to Free.",
+    confirm_remove_other: "Remove this PC from your account?",
+    changes_left: "{n} device change(s) left in 30 days (each removal counts as one).",
   },
 };
 
@@ -120,12 +174,12 @@ const APP_MEDIA = {
     features_vi: [
       ["Chặn link lừa đảo", "Kiểm link Zalo ngay trên máy."],
       ["Bảo vệ Gia đình", "Khóa link nguy hiểm bằng PIN."],
-      ["Không cần tài khoản", "Bản quyền kiểm tra ngoại tuyến."],
+      ["Chạy cả khi mất mạng", "Kiểm link và bản quyền ngay trên máy."],
     ],
     features_en: [
       ["Blocks scam links", "Checks Zalo links on your PC."],
       ["Guardian Mode", "Locks risky links with a PIN."],
-      ["No account needed", "License is checked offline."],
+      ["Works offline", "Links and license are checked on your PC."],
     ],
   },
   "chotto-multitasking": {
@@ -161,22 +215,45 @@ const FEATURE_ICONS = [
 ];
 
 const PLANS = [
+  // Đúng với bản thật: Free chỉ khóa Tầng 2.5; Guardian không khóa. Chưa thu tiền.
   {
     tier: "free",
     name: "Free",
-    price: "$0",
-    vi: ["Tính năng cơ bản", "100% offline", "1 thiết bị duy nhất"],
-    en: ["Core protection", "100% offline", "1 device only"],
+    price_vi: "0đ", price_en: "Free",
+    tag_vi: "Chặn link lừa đảo quen mặt", tag_en: "Block known scam links",
+    vi: [
+      "Kiểm mọi link bấm trong Zalo",
+      "Danh sách đen hơn 400.000 trang lừa đảo, tự cập nhật mỗi ngày",
+      "Bảo vệ Gia đình: khóa link nguy hiểm bằng PIN",
+      "Kiểm ngay trên máy, mất mạng vẫn chạy",
+    ],
+    en: [
+      "Checks every link you click in Zalo",
+      "400,000+ known scam sites, updated daily",
+      "Guardian Mode: lock risky links with a PIN",
+      "Checks on your PC, works offline",
+    ],
   },
   {
     tier: "pro",
     name: "Pro",
-    price: "Pro",
-    vi: ["Full mọi app Chotto", "1 thiết bị duy nhất", "Bản quyền tự gia hạn"],
-    en: ["All Chotto apps", "1 device only", "License renews itself"],
+    price_vi: "0đ", price_en: "Free",
+    price_note_vi: "trong thời gian thử nghiệm", price_note_en: "during the beta",
+    tag_vi: "Bắt cả link lừa đảo mới tinh", tag_en: "Catch brand-new scam links too",
+    plus_vi: "Mọi thứ trong Free, thêm:", plus_en: "Everything in Free, plus:",
+    vi: [
+      "AI chấm link trên máy (Tầng 2.5): bắt trang lừa đảo chưa có trong danh sách đen",
+      "Mở khóa Pro cho mọi app Chotto",
+      "Bản quyền tự gia hạn khi mở Launcher",
+    ],
+    en: [
+      "On-device AI link scoring (Tier 2.5) catches scams no list has yet",
+      "Pro in every Chotto app",
+      "License renews whenever the Launcher opens",
+    ],
   },
-
 ];
+const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 let lang = "vi";
 let selectedAppId = "chotto-link";
@@ -187,6 +264,21 @@ let activeBgLayer = "a";
 let currentBgUrl = "";
 let modalOpen = false;
 let modalTab = "account";
+let editingProfile = false;
+
+// Phải khớp AVATARS trong Launcher/profile.py.
+const AVATARS = [
+  ["hold-on", "assets/icons/hold-on-102.png"],
+  ["learning", "assets/icons/learning-102.png"],
+  ["multitasking", "assets/icons/multitasking-102.png"],
+  ["mascot", "assets/chotto-mascot-logo-small.png"],
+  ["security", "assets/chotto-security-logo-small.png"],
+];
+function avatarSrc(id) {
+  return (AVATARS.find((a) => a[0] === id) || AVATARS[0])[1];
+}
+
+const GOOGLE_LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 
 function t(key) {
   return (I18N[lang] && I18N[lang][key]) || key;
@@ -247,8 +339,18 @@ function render() {
 
   // User chip
   const email = appState.user ? appState.user.email : null;
-  document.getElementById("user-chip-name").textContent = email ? email.split("@")[0] : t("guest");
-  document.getElementById("user-avatar").textContent = email ? email[0].toUpperCase() : "C";
+  const prof = appState.user ? appState.profile : null;
+  document.getElementById("user-chip-name").textContent = prof ? prof.nickname : email ? email.split("@")[0] : t("guest");
+  const av = document.getElementById("user-avatar");
+  if (prof) {
+    av.textContent = "";
+    av.classList.add("has-img");
+    av.style.backgroundImage = `url('${avatarSrc(prof.avatar)}')`;
+  } else {
+    av.classList.remove("has-img");
+    av.style.backgroundImage = "";
+    av.textContent = email ? email[0].toUpperCase() : "C";
+  }
 
   // Left Library list
   const listEl = document.getElementById("app-list");
@@ -391,46 +493,124 @@ function closeImageViewer() {
 
 function renderModal() {
   if (!appState) return;
-  document.querySelectorAll(".m-tab").forEach((b) => {
+  document.querySelectorAll(".m-tab[data-modal-tab]").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-modal-tab") === modalTab);
   });
   const body = document.getElementById("modal-body");
 
+  const step = !appState.user ? "login" : (!appState.profile || editingProfile) ? "profile" : "tabs";
+  document.getElementById("modal-box").dataset.step = step;
+  document.getElementById("modal-tabs").hidden = step !== "tabs";
+  // Sửa hồ sơ đã có nút Hủy, không cần dấu X.
+  document.getElementById("modal-close-btn").hidden = step === "profile" && Boolean(appState.profile);
+
+  if (step === "login") {
+    body.innerHTML = `
+      <div class="m-signin">
+        <img class="m-signin-logo" src="assets/chotto-mascot-logo-small.png" alt="" draggable="false" />
+        <h3>${t("signin_title")}</h3>
+        <p class="muted">${t("signin_sub")}</p>
+        <button class="m-google" id="m-login" type="button">${GOOGLE_LOGO}<span>${t("sign_in_google")}</span></button>
+      </div>`;
+    document.getElementById("m-login").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      showToast(t("login_wait"));
+      try { applyResponse(await window.pywebview.api.login()); } finally { btn.disabled = false; }
+    });
+    return;
+  }
+
+  if (step === "profile") {
+    const cur = appState.profile || {};
+    let pick = cur.avatar || AVATARS[0][0];
+    body.innerHTML = `
+      <div class="m-profile">
+        <h3>${t(appState.profile ? "profile_edit" : "profile_title")}</h3>
+        <p class="muted">${t("profile_sub")}</p>
+        <div class="m-avatars" role="radiogroup" aria-label="Avatar">
+          ${AVATARS.map(([id, src]) => `
+            <button type="button" class="m-avatar-opt" role="radio" data-avatar="${id}" aria-checked="${id === pick}">
+              <img src="${src}" alt="" draggable="false" /></button>`).join("")}
+        </div>
+        <label class="m-field"><span>${t("nickname")}</span>
+          <input id="m-nick" type="text" maxlength="24" autocomplete="off" value="${esc(cur.nickname || "")}" placeholder="${t("nickname_ph")}" />
+        </label>
+        <div class="m-actions">
+          ${appState.profile ? `<button class="m-btn" id="m-cancel" type="button">${t("cancel")}</button>` : ""}
+          <button class="m-btn primary" id="m-save" type="button">${t("continue")}</button>
+        </div>
+      </div>`;
+    const nick = document.getElementById("m-nick");
+    const save = document.getElementById("m-save");
+    const sync = () => { save.disabled = !nick.value.trim(); };
+    sync();
+    nick.addEventListener("input", sync);
+    nick.addEventListener("keydown", (e) => { if (e.key === "Enter" && !save.disabled) save.click(); });
+    body.querySelectorAll("[data-avatar]").forEach((b) => b.addEventListener("click", () => {
+      pick = b.dataset.avatar;
+      body.querySelectorAll("[data-avatar]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    }));
+    document.getElementById("m-cancel")?.addEventListener("click", () => { editingProfile = false; renderModal(); });
+    save.addEventListener("click", async () => {
+      if (save.disabled) return;
+      save.disabled = true;
+      try {
+        const res = await window.pywebview.api.save_profile(nick.value, pick);
+        if (res.ok) { editingProfile = false; modalTab = "account"; }
+        applyResponse(res);
+      } finally { sync(); }
+    });
+    if (!nick.value) nick.focus();
+    return;
+  }
+
+  const p = appState.profile;
+  const planName = appState.tier === "free" ? "Free" : appState.tier === "ultra" ? "Ultra" : "Pro";
+  // Gói là của TÀI KHOẢN; máy này chỉ có Pro khi giữ vé còn hạn (vd. tài khoản đang ở máy khác thì không).
+  const tierName = appState.tier !== "free" && !appState.license_active ? `${planName} · ${t("tier_inactive")}` : planName;
+  document.getElementById("m-side-me").innerHTML = `
+    <img src="${avatarSrc(p.avatar)}" alt="" draggable="false" />
+    <div><strong>${esc(p.nickname)}</strong><span>${tierName}</span></div>`;
+  document.getElementById("modal-title").textContent =
+    t(modalTab === "account" ? "title_account" : modalTab === "plans" ? "title_plans" : "title_devices");
+
   if (modalTab === "account") {
     body.innerHTML = `
-      <div class="m-card">
-        ${
-          !appState.user
-            ? `<button class="m-btn primary" id="m-login">${t("sign_in_google")}</button>`
-            : `<div class="m-row">
-                 <div><strong>${esc(appState.user.email)}</strong><div class="muted">${appState.tier.toUpperCase()} · 1 Device</div></div>
-                 <button class="m-btn danger" id="m-logout">${t("sign_out")}</button>
-               </div>`
-        }
+      <div class="m-account">
+        <div class="m-banner" aria-hidden="true"></div>
+        <div class="m-account-head">
+          <img class="m-me-avatar" src="${avatarSrc(p.avatar)}" alt="" draggable="false" />
+          <div class="m-account-name"><strong>${esc(p.nickname)}</strong><span class="m-tier ${appState.tier}">${tierName}</span></div>
+          <button class="m-btn primary" type="button" data-edit>${t("profile_edit_btn")}</button>
+        </div>
+        <dl class="m-fields">
+          <div><dt>${t("nickname")}</dt><dd>${esc(p.nickname)}</dd><button class="m-btn" type="button" data-edit>${t("edit")}</button></div>
+          <div><dt>Email</dt><dd>${esc(appState.user.email)}</dd></div>
+          <div><dt>${t("plan_label")}</dt><dd>${tierName}</dd><button class="m-btn" type="button" data-goto="plans">${t("plan_change")}</button></div>
+        </dl>
       </div>
     `;
-    const loginBtn = document.getElementById("m-login");
-    if (loginBtn) {
-      loginBtn.addEventListener("click", async () => {
-        showToast(t("login_wait"));
-        applyResponse(await window.pywebview.api.login());
-      });
-    }
-    const logoutBtn = document.getElementById("m-logout");
-    if (logoutBtn) {
-      logoutBtn.addEventListener("click", async () => applyResponse(await window.pywebview.api.logout()));
-    }
+    body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingProfile = true; renderModal(); }));
+    body.querySelector("[data-goto]").addEventListener("click", () => { modalTab = "plans"; renderModal(); });
   } else if (modalTab === "plans") {
     body.innerHTML = `<div class="m-plans">${PLANS.map((p) => {
       const cur = appState.tier === p.tier;
+      const L = (k) => p[`${k}_${lang}`];
       const list = lang === "vi" ? p.vi : p.en;
+      const pick = p.tier === "free" ? t("plan_to_free") : t("plan_to_pro");
       return `
         <div class="m-plan ${cur ? "current" : ""}">
-          <div class="m-plan-name">${p.name}${p.price === p.name ? "" : `<span>${p.price}</span>`}</div>
-          <ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul>
-          <button class="m-btn ${cur ? "" : "primary"}" ${cur ? "disabled" : ""} data-pick-plan="${p.tier}">
-            ${cur ? t("current_plan") : t("choose_plan")}
+          <div class="m-plan-top">
+            <div class="m-plan-name">${p.name}</div>
+          </div>
+          <p class="m-plan-tag">${L("tag")}</p>
+          <div class="m-plan-price"><strong>${L("price")}</strong>${L("price_note") ? `<span>${L("price_note")}</span>` : ""}</div>
+          <button class="m-btn ${!cur && p.tier !== "free" ? "primary" : ""}" ${cur ? "disabled" : ""} data-pick-plan="${p.tier}">
+            ${cur ? t("current_plan") : pick}
           </button>
+          ${L("plus") ? `<p class="m-plan-plus">${L("plus")}</p>` : ""}
+          <ul>${list.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join("")}</ul>
         </div>`;
     }).join("")}</div>`;
     body.querySelectorAll("[data-pick-plan]").forEach((btn) => {
@@ -439,41 +619,41 @@ function renderModal() {
       });
     });
   } else if (modalTab === "devices") {
-    body.innerHTML = `
-      <div class="m-card">
-        <div class="m-row">
-          <div>
-            <strong>${esc(appState.current_device_name)}</strong>
-            <div class="mono muted">${appState.current_machine_id}</div>
-          </div>
-          <button class="m-btn primary" id="m-reg" ${!appState.user || appState.is_current_device_registered ? "disabled" : ""}>
-            ${appState.is_current_device_registered ? t("registered") : t("register_device")}
-          </button>
+    const mid = appState.current_machine_id;
+    const rows = appState.devices.map((d) => ({ ...d, here: d.machine_id === mid }));
+    if (!rows.some((d) => d.here)) rows.push({ name: appState.current_device_name, machine_id: mid, here: true, unbound: true });
+    const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg>`;
+    const when = (s) => s ? new Date(s * 1000).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB") : "";
+    const row = (d) => `
+      <div class="m-device" title="${esc(d.machine_id)}">
+        ${icon}
+        <div class="m-device-text">
+          <strong>${esc(d.name)}</strong>
+          <span>Windows · ${d.unbound ? t("device_sub_none") : `${t("device_since")} ${when(d.added_at)}`}</span>
         </div>
-      </div>
-      <div class="m-card">
-        <div class="m-row"><strong>${t("tab_devices")}</strong><span class="muted">${appState.devices.length}/${appState.device_limit}</span></div>
-        ${
-          !appState.devices.length
-            ? `<div class="muted">${t("device_sub_none")}</div>`
-            : appState.devices
-                .map(
-                  (d) => `
-              <div class="m-row">
-                <div><div>${esc(d.name)}</div><div class="mono muted">${esc(d.machine_id)}</div></div>
-                <button class="m-btn danger" data-rem="${esc(d.machine_id)}">${t("remove")}</button>
-              </div>`
-                )
-                .join("")
-        }
-      </div>
+        ${d.unbound
+          ? `<button class="m-btn primary" id="m-reg" type="button">${t("register_device")}</button>`
+          : `<button class="m-link danger" type="button" data-rem="${esc(d.machine_id)}">${t("remove")}</button>`}
+      </div>`;
+    const here = rows.filter((d) => d.here), other = rows.filter((d) => !d.here);
+    body.innerHTML = `
+      <p class="m-lead">${t("devices_lead")}</p>
+      <h3 class="m-group">${t("this_device")}</h3>
+      ${here.map(row).join("")}
+      ${other.length ? `<h3 class="m-group">${t("other_devices")}</h3>${other.map(row).join("")}` : ""}
     `;
-    document.getElementById("m-reg").addEventListener("click", async () => {
+    document.getElementById("m-reg")?.addEventListener("click", async () => {
       applyResponse(await window.pywebview.api.register_device());
     });
     body.querySelectorAll("[data-rem]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        applyResponse(await window.pywebview.api.remove_device(btn.getAttribute("data-rem")));
+        const target = btn.getAttribute("data-rem");
+        const left = appState.device_changes_left;
+        const ask = t(target === mid ? "confirm_remove_self" : "confirm_remove_other")
+          + (typeof left === "number" ? `\n\n${t("changes_left").replace("{n}", left)}` : "");
+        if (!window.confirm(ask)) return;
+        btn.disabled = true;
+        try { applyResponse(await window.pywebview.api.remove_device(target)); } finally { btn.disabled = false; }
       });
     });
   }
@@ -482,7 +662,8 @@ function renderModal() {
 function applyResponse(res) {
   if (res.state) appState = res.state;
   if (res.apps) appCatalog = res.apps;
-  if (res.ok === false && res.error) {
+  // login_replaced = lần bấm đăng nhập trước bị lần bấm mới thay: không phải lỗi.
+  if (res.ok === false && res.error && res.error !== "login_replaced") {
     const key = `err_${res.error}`;
     showToast(t(key) === key ? res.error : t(key), true);
   }
@@ -523,13 +704,21 @@ document.getElementById("image-viewer").addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !document.getElementById("image-viewer").hidden) closeImageViewer();
 });
-document.querySelectorAll(".m-tab").forEach((btn) => {
+document.querySelectorAll(".m-tab[data-modal-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     modalTab = btn.getAttribute("data-modal-tab");
     renderModal();
   });
 });
 document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+document.getElementById("m-logout").addEventListener("click", async () => {
+  editingProfile = false;
+  modalTab = "account";
+  applyResponse(await window.pywebview.api.logout());
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && modalOpen && document.getElementById("image-viewer").hidden) closeModal();
+});
 document.getElementById("modal-backdrop").addEventListener("click", (e) => {
   if (e.target.id === "modal-backdrop") closeModal();
 });

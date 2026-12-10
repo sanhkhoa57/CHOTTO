@@ -160,11 +160,13 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     const body = parseObject(await readText(req));
     if (!isMachineId(body.machine_id)) throw new HttpError(400, "invalid_machine_id");
     const signer = await key();
+    // iat = a moment BEFORE the plan is read: a slow request that read Pro cannot finish after a downgrade
+    // and still sign a token newer than the Free one (CHOTTO keeps the newest token).
+    const now = deps.now();
     const bound = await repo.bindDevice(u.id, u.email, body.machine_id, cleanDeviceName(body.device_name));
     if (bound.status === "conflict") {
       throw new HttpError(409, "device_conflict", { device: deviceView(bound.license) });
     }
-    const now = deps.now();
     const lic = bound.license;
     const tier = grantedTier(lic, now, config.freePlanSwitch);
     const iat = Math.floor(now / 1000);

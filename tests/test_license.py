@@ -70,8 +70,47 @@ class StoreTests(unittest.TestCase):
     def test_sync_then_deactivate(self) -> None:
         self.assertEqual(license.handle_link(f"chotto-link://sync?token={token('pro')}"), (0, False))
         self.assertTrue(license.is_pro())
-        self.assertEqual(license.handle_link("chotto-link://deactivate"), (0, False))
+        self.assertEqual(license.handle_link(f"chotto-link://deactivate?mid={MID}"), (0, False))
         self.assertFalse(license.is_pro())
+
+    def test_deactivate_needs_machine_id(self) -> None:
+        license.store(token("pro"))
+        for url in ("chotto-link://deactivate", "chotto-link://deactivate?mid=" + "0" * 32):
+            self.assertEqual(license.handle_link(url), (1, False))      # trang web không biết mã máy
+        self.assertTrue(license.is_pro())
+
+    def test_same_second_tie_keeps_lower_tier(self) -> None:
+        now = int(time.time())
+        pro, free = token("pro", iat=now), token("free", iat=now)
+        self.assertTrue(license.store(pro).valid)
+        self.assertTrue(license.store(free).valid)                  # hạ gói cùng giây: nhận
+        self.assertEqual(license.store(pro).reason, "stale")         # gửi lại vé Pro cùng giây: không lách được
+        self.assertFalse(license.is_pro())
+
+    def test_hand_edited_old_token_is_stale(self) -> None:
+        now = int(time.time())
+        license.store(token("free", iat=now))
+        path = data_dir() / "license.json"
+        data = json.loads(path.read_text("utf-8"))
+        data["token"] = token("pro", iat=now - 60)
+        path.write_text(json.dumps(data), "utf-8")
+        self.assertEqual(license.status().reason, "stale")
+
+    def test_last_seen_does_not_restore_replaced_token(self) -> None:
+        now = int(time.time())
+        pro = token("pro", iat=now)
+        license.store(pro)
+        license.store(token("free", iat=now + 1), now=now + 1)       # tiến trình khác vừa hạ gói
+        license._touch_last_seen(pro, now + 7200)                  # lượt ghi last_seen cũ tới muộn
+        self.assertFalse(license.is_pro(now + 2))
+        self.assertEqual(json.loads((data_dir() / "license.json").read_text("utf-8"))["token"].split(".")[0],
+                         token("free", iat=now + 1).split(".")[0])
+
+    def test_deactivate_blocks_just_dropped_token(self) -> None:
+        recent = token("pro", iat=int(time.time()) - 30)            # còn trong khoảng 5 phút lệch đồng hồ
+        license.store(recent)
+        license.deactivate()
+        self.assertEqual(license.store(recent).reason, "stale")
 
     def test_free_token_is_not_pro(self) -> None:
         self.assertTrue(license.store(token("free")).valid)
@@ -131,7 +170,7 @@ class LinkTests(unittest.TestCase):
         import main
 
         with mock.patch("main.launch") as launch:
-            self.assertEqual(main._run_command("chotto-link://deactivate", None, False, False), 0)
+            self.assertEqual(main._run_command(f"chotto-link://deactivate?mid={MID}", None, False, False), 0)
             launch.assert_not_called()
         self.assertNotIn(identity.LINK_SCHEME, __import__("chotto.core.url", fromlist=["x"]).SUPPORTED_SCHEMES)
 
@@ -151,7 +190,7 @@ class LauncherShareTests(unittest.TestCase):
         api._share_license({"last_token": "a.b", "token_valid": True})
         api._share_license({"last_token": "a.b", "token_valid": True})
         api._share_license({"last_token": "a.b", "token_valid": False})
-        self.assertEqual(sent, ["sync?token=a.b", "deactivate"])
+        self.assertEqual(sent, ["sync?token=a.b", f"deactivate?mid={get_machine_id()}"])
 
 
 if __name__ == "__main__":

@@ -27,7 +27,8 @@ class FakeServer:
 
     def me(self) -> dict[str, Any]:
         device = {"machine_id": self.bound, "device_name": "PC", "bound_at": None} if self.bound else None
-        return {"tier": "pro" if self.pro else "free", "expires_at": None, "device": device}
+        return {"tier": "pro" if self.pro else "free", "expires_at": None, "device": device,
+                "device_changes_left": 2, "server_time": "2026-12-11T00:00:00.400Z"}
 
     def __call__(self, method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, Any]]:
         if self.offline:
@@ -64,9 +65,10 @@ class CloudBackendTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
         self.server = FakeServer()
+        self.slept: list[float] = []
         self.backend = cloud.CloudBackend(
             self.dir, transport=self.server, open_url=browser, public_key=self.server.keys.public_key_b64,
-            protect=lambda b: b[::-1], unprotect=lambda b: b[::-1])
+            protect=lambda b: b[::-1], unprotect=lambda b: b[::-1], sleep=self.slept.append)
 
     def test_login_switch_plan_and_logout(self) -> None:
         res = self.backend.login()
@@ -114,6 +116,37 @@ class CloudBackendTest(unittest.TestCase):
         res = self.backend.login()
         self.assertEqual(res["error"], "bad_token")
         self.assertEqual(res["state"]["last_token"], "")
+
+    def test_plan_change_waits_for_a_new_server_second(self) -> None:
+        self.backend.login()
+        self.backend.set_plan("pro")
+        self.assertEqual(len(self.slept), 1)
+        self.assertAlmostEqual(self.slept[0], 0.65, places=2)     # 0.400 s -> next second (+0.05)
+
+    def test_plan_change_while_detached_does_not_rebind(self) -> None:
+        self.backend.login()
+        self.server.bound = OTHER
+        self.backend.sync()                                         # device_conflict: detached
+        self.server.bound = None
+        res = self.backend.set_plan("pro")
+        self.assertTrue(res["ok"], res)
+        self.assertIsNone(self.server.bound)
+        self.assertEqual((res["state"]["tier"], res["state"]["license_active"]), ("pro", False))
+        self.assertEqual(res["state"]["device_changes_left"], 2)
+
+    def test_garbage_token_is_invalid_not_a_crash(self) -> None:
+        from Launcher.license_crypto import verify_token
+
+        for junk in ("é.AA", "a.b.c", "", "x" * 5000, "e30.AA"):
+            self.assertFalse(verify_token(junk, self.server.keys.public_key_b64, machine_id="0" * 32).valid, junk)
+
+    def test_token_issued_in_the_future_is_invalid(self) -> None:
+        from Launcher.license_crypto import verify_token
+
+        now = int(time.time())
+        tok = sign_token(user_id="u1", tier="pro", machine_id="0" * 32, expires_at=now + 7200,
+                         private_key_b64=self.server.keys.private_key_b64, issued_at=now + 3600)
+        self.assertFalse(verify_token(tok, self.server.keys.public_key_b64, machine_id="0" * 32, now=now).valid)
 
     def test_sign_in_times_out_without_a_callback(self) -> None:
         with self.assertRaises(cloud.CloudError) as caught:

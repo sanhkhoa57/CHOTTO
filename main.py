@@ -153,8 +153,9 @@ def _run_command(target: str | None, argument: str | None, force: bool, gui: boo
         return launch(target, force)
     if target == "check" and argument:
         from chotto.engine import Engine
+        from chotto.license import gate
 
-        print(json.dumps(Engine(load_config()).inspect(argument).to_dict(), ensure_ascii=False, indent=2))
+        print(json.dumps(Engine(gate(load_config())).inspect(argument).to_dict(), ensure_ascii=False, indent=2))
     elif target == "install":
         from chotto.service.app import install_action
 

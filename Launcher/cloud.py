@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import platform
 import secrets
 import threading
@@ -82,6 +83,8 @@ def wait_for_code(
     result: dict[str, str] = {}
 
     class Callback(BaseHTTPRequestHandler):
+        timeout = 5  # a browser preconnect that never sends a request must not stall the loop (and Cancel)
+
         def do_GET(self) -> None:  # noqa: N802 - http.server naming
             parts = urllib.parse.urlsplit(self.path)
             query = urllib.parse.parse_qs(parts.query)
@@ -122,13 +125,17 @@ def wait_for_code(
     return result["code"]
 
 
-def _epoch(iso: Any) -> int:
+def _epoch_ms(iso: Any) -> int:
     if not isinstance(iso, str):
         return 0
     try:
-        return int(datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp())
+        return int(datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp() * 1000)
     except ValueError:
         return 0
+
+
+def _epoch(iso: Any) -> int:
+    return _epoch_ms(iso) // 1000
 
 
 class CloudBackend:
@@ -148,7 +155,9 @@ class CloudBackend:
         public_key: str = LICENSE_PUBLIC_KEY,
         protect: Callable[[bytes], bytes] = dpapi.protect,
         unprotect: Callable[[bytes], bytes] = dpapi.unprotect,
+        sleep: Callable[[float], Any] = time.sleep,
     ) -> None:
+        self._sleep = sleep
         self._dir = data_dir or launcher_data_dir()
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "session.bin"
@@ -170,7 +179,7 @@ class CloudBackend:
         return data if isinstance(data, dict) else {}
 
     def _save(self, session: dict[str, Any]) -> None:
-        tmp = self._path.with_suffix(".tmp")
+        tmp = self._path.with_name(f"session.{os.getpid()}.{secrets.token_hex(4)}.tmp")
         tmp.write_bytes(self._protect(json.dumps(session).encode("utf-8")))
         tmp.replace(self._path)
 
@@ -243,6 +252,10 @@ class CloudBackend:
 
     # --- results ---------------------------------------------------------
 
+    @staticmethod
+    def _me(data: dict[str, Any]) -> dict[str, Any]:
+        return {k: data.get(k) for k in ("tier", "expires_at", "device", "device_changes_left")}
+
     def _result(self, action: Callable[[], None]) -> dict[str, Any]:
         with self._lock:
             try:
@@ -254,7 +267,8 @@ class CloudBackend:
     def get_state(self) -> dict[str, Any]:
         session = self._load()
         mid = get_machine_id()
-        me = session.get("me") or {}
+        raw_me = session.get("me")
+        me: dict[str, Any] = raw_me if isinstance(raw_me, dict) else {}
         token = session.get("token") or ""
         checked = verify_token(token, self._public_key, machine_id=mid) if token else None
         device = me.get("device") if isinstance(me.get("device"), dict) else None
@@ -266,6 +280,7 @@ class CloudBackend:
                 "added_at": _epoch(device.get("bound_at")),
             })
         tier = me.get("tier")
+        left = me.get("device_changes_left")
         return {
             "mode": "cloud",
             "user": session.get("user"),
@@ -278,6 +293,9 @@ class CloudBackend:
             "devices": devices,
             "last_token": token,
             "token_valid": bool(checked and checked.valid),
+            # "tier" is the ACCOUNT's plan; this PC only has it while it holds a valid token.
+            "license_active": bool(checked and checked.valid and checked.tier != "free"),
+            "device_changes_left": left if isinstance(left, int) and not isinstance(left, bool) else None,
             "token_reason": checked.reason if checked else "not_issued",
             "public_key_b64": self._public_key,
         }
@@ -305,7 +323,9 @@ class CloudBackend:
         try:
             code = wait_for_code(self._open_url, authorize_url, cancel)
         except CloudError as error:
-            return {"ok": False, "error": error.code, "state": self.get_state()}
+            # A second click started a new sign-in: this one ends quietly (the UI shows no error for it).
+            replaced = error.code == "login_cancelled" and cancel is not self._login_cancel
+            return {"ok": False, "error": "login_replaced" if replaced else error.code, "state": self.get_state()}
         except OSError:
             return {"ok": False, "error": "login_failed", "state": self.get_state()}
 
@@ -357,7 +377,7 @@ class CloudBackend:
             raise CloudError("bad_token")  # wrong key or a badly set computer clock
         session["token"] = token
         session["detached"] = False
-        session["me"] = {k: data.get(k) for k in ("tier", "expires_at", "device")}
+        session["me"] = self._me(data)
         self._save(session)
 
     def sync(self) -> dict[str, Any]:
@@ -371,7 +391,7 @@ class CloudBackend:
             status, data = self._api(session, "GET", "/me")
             if status != 200:
                 raise CloudError("server_error")
-            session["me"] = {k: data.get(k) for k in ("tier", "expires_at", "device")}
+            session["me"] = self._me(data)
             self._save(session)
 
         return self._result(action)
@@ -382,8 +402,15 @@ class CloudBackend:
             status, data = self._api(session, "POST", "/set-plan", {"tier": tier})
             if status != 200:
                 raise CloudError(str(data.get("error") or "server_error"))
-            session["me"] = {k: data.get(k) for k in ("tier", "expires_at", "device")}
+            session["me"] = self._me(data)
             self._save(session)
+            if session.get("detached"):
+                return  # another PC holds the account: changing the plan must not take it back
+            # CHOTTO breaks a same-second tie between two tokens in favour of the LOWER tier, so the token for
+            # the new plan must carry a later second (server clock) than every token issued before the change.
+            changed = _epoch_ms(data.get("server_time"))
+            if changed:
+                self._sleep(min(1.1, (1000 - changed % 1000) / 1000 + 0.05))
             self._sync_token(session)
 
         return self._result(action)
@@ -400,7 +427,7 @@ class CloudBackend:
             status, data = self._api(session, "POST", "/remove-device", {"machine_id": machine_id})
             if status != 200:
                 raise CloudError(str(data.get("error") or "server_error"))
-            session["me"] = {k: data.get(k) for k in ("tier", "expires_at", "device")}
+            session["me"] = self._me(data)
             if machine_id == get_machine_id():
                 session.pop("token", None)
                 session["detached"] = True

@@ -6,7 +6,7 @@ Vé (token) = ``<payload b64url>.<chữ ký b64url>``, ký Ed25519 bằng khóa 
 Vé hợp lệ khi: đúng chữ ký, đúng mã máy này, chưa hết hạn, đồng hồ máy không bị chỉnh lùi. Sai bất kỳ điều gì = ``free``.
 Vé hỏng KHÔNG BAO GIỜ tắt bảo vệ: chỉ tính năng Pro bị khóa.
 
-Launcher gửi vé sang bằng ``chotto-link://sync?token=…`` và gỡ bằng ``chotto-link://deactivate`` (``handle_link``,
+Launcher gửi vé sang bằng ``chotto-link://sync?token=…`` và gỡ bằng ``chotto-link://deactivate?mid=<mã máy>`` (``handle_link``,
 gọi từ ``main.py`` TRƯỚC nhánh http/https). Vé lưu ở ``data_dir()/license.json``, KHÔNG nằm trong ``config.json``.
 
 Tính năng Pro hiện có: Tầng 2.5 (``gate``). Lõi thẩm định (``engine``…) không import module này: lớp dịch vụ/giao diện
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -28,7 +29,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, Final, TypeVar
 
-from .config import atomic_write_text, data_dir
+from .config import atomic_write_text, data_dir, file_lock
 from .identity import LINK_SCHEME
 
 __all__ = ["PUBLIC_KEY", "LicenseStatus", "gate", "handle_link", "is_pro", "machine_id", "status", "verify"]
@@ -201,8 +202,8 @@ def _path() -> Any:
     return data_dir() / _FILE
 
 
-def _read() -> dict[str, Any]:
-    """Nội dung ``license.json`` (đọc lại khi file đổi). Lỗi/thiếu file = ``{}``."""
+def _read(fresh: bool = False) -> dict[str, Any]:
+    """Nội dung ``license.json`` (đọc lại khi file đổi, hoặc luôn đọc lại khi ``fresh``). Lỗi/thiếu file = ``{}``."""
     path = _path()
     try:
         info = os.stat(path)
@@ -210,7 +211,7 @@ def _read() -> dict[str, Any]:
     except OSError:
         stamp = None
     with _LOCK:
-        if _CACHE.get("stamp") == stamp and "data" in _CACHE:
+        if not fresh and _CACHE.get("stamp") == stamp and "data" in _CACHE:
             return dict(_CACHE["data"])
         data: Any = {}
         if stamp is not None:
@@ -221,12 +222,23 @@ def _read() -> dict[str, Any]:
                 data = {}
         if not isinstance(data, dict):
             data = {}
-        _CACHE.update(stamp=stamp, data=data, checked=None)
+        if _CACHE.get("data") != data:
+            _CACHE["checked"] = None
+        _CACHE.update(stamp=stamp, data=data)
         return dict(data)
 
 
 def _write(data: Mapping[str, Any]) -> None:
     atomic_write_text(_path(), json.dumps(dict(data)))
+
+
+def _locked() -> Any:
+    """Khóa liên tiến trình cho mọi lượt đọc-sửa-ghi ``license.json`` (agent, ui-host, launcher chạy song song)."""
+    return file_lock(data_dir() / "license.lock")
+
+
+def _rank(tier: str) -> int:
+    return TIERS.index(tier) if tier in TIERS else 0
 
 
 def _int(value: Any) -> int:
@@ -258,12 +270,23 @@ def status(now: int | None = None) -> LicenseStatus:
         if result.valid or result.reason in _PERMANENT:
             with _LOCK:
                 _CACHE["checked"] = result
+    if result.valid and result.issued_at < _int(data.get("min_iat")):
+        return LicenseStatus(False, "free", 0, 0, "stale")   # vé cũ bị chép tay đè vào license.json
     if result.valid and current > last_seen + _SEEN_WRITE_EVERY_S:
-        try:
-            _write({**data, "last_seen": current})     # chống chỉnh lùi đồng hồ để giữ vé quá hạn
-        except OSError:
-            _LOG.debug("Không ghi được last_seen", exc_info=True)
+        _touch_last_seen(token, current)
     return result
+
+
+def _touch_last_seen(token: str, current: int) -> None:
+    """Ghi "lần cuối thấy" (chống chỉnh lùi đồng hồ để giữ vé quá hạn), KHÔNG đè vé mới do tiến trình khác vừa lưu."""
+    try:
+        with _locked():
+            data = _read(fresh=True)
+            if data.get("token") != token or _int(data.get("last_seen")) >= current:
+                return
+            _write({**data, "last_seen": current})
+    except OSError:
+        _LOG.debug("Không ghi được last_seen", exc_info=True)
 
 
 def is_pro(now: int | None = None) -> bool:
@@ -295,22 +318,37 @@ def state_for_ui() -> dict[str, Any]:
 def store(token: str, now: int | None = None) -> LicenseStatus:
     """Lưu vé mới nếu hợp lệ cho máy này và không cũ hơn vé đã có (chống gửi lại vé Pro cũ sau khi hạ gói)."""
     current = int(time.time()) if now is None else now
-    data = _read()
-    result = verify(token, now=current, last_seen=_int(data.get("last_seen")))
-    if not result.valid:
-        return result
-    if result.issued_at < _int(data.get("min_iat")):
-        return LicenseStatus(False, "free", 0, 0, "stale")
-    _write({"token": token, "min_iat": result.issued_at, "last_seen": max(current, _int(data.get("last_seen")))})
+    with _locked():
+        data = _read(fresh=True)
+        result = verify(token, now=current, last_seen=_int(data.get("last_seen")))
+        if not result.valid:
+            return result
+        floor = _int(data.get("min_iat"))
+        old = data.get("token")
+        if result.issued_at < floor:
+            return LicenseStatus(False, "free", 0, 0, "stale")
+        if result.issued_at == floor and isinstance(old, str) and old and old != token:
+            # Hai vé cùng giây: không biết vé nào mới hơn, chọn gói THẤP hơn (gửi lại vé Pro cũ sau khi hạ gói
+            # không lách được). Launcher đợi sang giây mới sau khi đổi gói nên vé nâng gói thật luôn mới hơn.
+            stored = verify(old, now=current, last_seen=_int(data.get("last_seen")))
+            if _rank(result.tier) > _rank(stored.tier if stored.valid else "free"):
+                return LicenseStatus(False, "free", 0, 0, "stale")
+        _write({"token": token, "min_iat": result.issued_at,
+                "last_seen": max(current, _int(data.get("last_seen")))})
     return result
 
 
 def deactivate(now: int | None = None) -> None:
-    """Bỏ vé (đăng xuất, gỡ máy): về Free. Giữ mốc ``min_iat`` để vé cũ hơn không dùng lại được."""
+    """Bỏ vé (đăng xuất, gỡ máy): về Free. Nâng mốc ``min_iat`` để vé đang có (và vé cũ hơn) không dùng lại được."""
     current = int(time.time()) if now is None else now
-    data = _read()
-    floor = current - _CLOCK_SLACK_S          # vé đăng nhập lại ngay sau đó (giờ máy chủ có thể chậm hơn chút) vẫn nhận
-    _write({"token": "", "min_iat": max(floor, _int(data.get("min_iat"))), "last_seen": max(current, _int(data.get("last_seen")))})
+    with _locked():
+        data = _read(fresh=True)
+        old = data.get("token")
+        dropped = verify(old, now=current).issued_at if isinstance(old, str) and old else 0
+        # Vé đăng nhập lại ngay sau đó (giờ máy chủ có thể chậm hơn chút) vẫn nhận: chỉ chặn tới trước 5 phút,
+        # và chặn hẳn vé vừa bỏ (cùng mọi vé cũ hơn nó).
+        floor = max(current - _CLOCK_SLACK_S, dropped + 1 if dropped else 0, _int(data.get("min_iat")))
+        _write({"token": "", "min_iat": floor, "last_seen": max(current, _int(data.get("last_seen")))})
 
 
 def parse_link(url: str) -> tuple[str, dict[str, str]]:
@@ -336,6 +374,10 @@ def handle_link(url: str) -> tuple[int, bool]:
         _LOG.info("Nhận vé bản quyền: %s (gói %s)", result.reason, result.tier)
         return (0 if result.valid else 1), False
     if action == "deactivate":
+        # Trang web nào cũng mở được chotto-link://deactivate: chỉ Launcher (biết mã máy, trang web thì không) mới bỏ vé được.
+        if not hmac.compare_digest(query.get("mid", ""), machine_id()):
+            _LOG.info("Bỏ qua lệnh bỏ vé không kèm đúng mã máy")
+            return 1, False
         deactivate()
         _LOG.info("Đã bỏ vé bản quyền: về gói Free")
         return 0, False
