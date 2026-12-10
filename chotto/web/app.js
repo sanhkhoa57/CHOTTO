@@ -268,7 +268,9 @@
     if (!lic.pro) ml.setAttribute("aria-checked", "false");
     ml.disabled = !lic.pro;
     $("#mlPro").hidden = !!lic.pro;
-    $("#planName").textContent = t(lic.pro ? "set.planPro" : "set.planFree");
+    const plan = $("#tbPlan");                                   // nhãn gói cạnh tên Chotto ở đầu trang
+    plan.textContent = t(lic.pro ? "set.planPro" : "set.planFree");
+    plan.classList.toggle("pro", !!lic.pro);
   }
 
   // Đưa các nút gạt về đúng cấu hình đã lưu. Hộp PIN mở lâu thì lượt làm mới định kỳ có thể đã vẽ lại nút theo cấu hình CŨ

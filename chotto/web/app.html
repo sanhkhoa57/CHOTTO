@@ -340,7 +340,7 @@ body { background: var(--bg); font-family: var(--sans); }
     <div class="tb-strip pywebview-drag-region"></div>
     <span class="app-tile" aria-hidden="true"><span class="mark"><i></i><i></i></span></span>
     <div class="app-id">
-      <button type="button" class="app-name" id="appMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="appMenu"><span>Chotto</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="app-row"><button type="button" class="app-name" id="appMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="appMenu"><span>Chotto</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="tb-plan" id="tbPlan" tabindex="0" role="note" data-i18n-attr="title:tip.plan" title="">Free</span></div>
       <span class="tb-status" id="tbStatus" data-i18n="guard.on">Protected</span>
       <div class="app-menu" id="appMenu" hidden>
         <div class="app-menu-row"><span data-i18n="set.darkTheme">Dark mode</span>
@@ -522,10 +522,6 @@ body { background: var(--bg); font-family: var(--sans); }
 
     <section data-pane="settings" hidden>
       <h1 class="page-h"><span data-i18n="set.h">Settings</span><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.set">i</span></h1>
-      <div class="group card">
-        <h2 class="h2" data-i18n="set.planH">Plan</h2>
-        <div class="opt"><div><strong id="planName">Free</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.plan">i</span><small data-i18n="set.planSub">Sign in and change your plan in Chotto Launcher.</small></div></div>
-      </div>
       <div class="group card">
         <h2 class="h2" data-i18n="set.privacy">Privacy</h2>
         <div class="opt"><div><strong data-i18n="set.tier1">Tier 1 · Scam list</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.tier1">i</span></div><span class="always" data-i18n="set.always">Always on</span></div>
