@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chotto Launcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="window-shell">
+    <!-- Left Library Sidebar (Exact Screenshot Layout) -->
+    <aside class="sidebar">
+      <div class="sidebar-title-row pywebview-drag-region">
+        <h2 class="sidebar-title" data-i18n="library">Library</h2>
+        <button class="lang-btn" id="lang-toggle" title="Language">VI</button>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search-input" type="text" placeholder="Search" autocomplete="off" />
+      </div>
+
+      <div class="app-list" id="app-list"></div>
+    </aside>
+
+    <!-- Right Main Panel -->
+    <main class="main-panel">
+      <div class="win-controls">
+        <button class="win-btn" id="win-min-btn" title="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
+        <button class="win-btn win-close" id="win-close-btn" title="Close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></button>
+      </div>
+
+      <!-- Top Hero Banner -->
+      <section class="hero-banner pywebview-drag-region">
+        <div class="hero-bg-layer active" id="hero-bg-a"></div>
+        <div class="hero-bg-layer" id="hero-bg-b"></div>
+        <div class="hero-gradient"></div>
+
+        <!-- Top-Right User Pill (Matches "jxhug" badge) -->
+        <button class="user-chip" id="user-chip-btn">
+          <span class="user-chip-avatar" id="user-avatar">C</span>
+          <span id="user-chip-name">Guest</span>
+        </button>
+
+        <!-- Hero Title -->
+        <div class="hero-title-wrap">
+          <h1 class="hero-logo-title" id="hero-title">Chotto - Hold on</h1>
+        </div>
+      </section>
+
+      <!-- Action + Stats Row (Exact Play/Install + 5 Metrics Bar) -->
+      <section class="action-bar">
+        <button class="cta-btn ready" id="main-cta-btn">
+          <span class="cta-icon" id="cta-icon"></span>
+          <span id="cta-label">Play</span>
+        </button>
+
+        <div class="stats-row">
+          <div>
+            <div class="stat-label" data-i18n="stat_version">Version</div>
+            <div class="stat-val" id="stat-version">v1.6.0</div>
+          </div>
+          <div>
+            <div class="stat-label" data-i18n="stat_status">Status</div>
+            <div class="stat-val" id="stat-status">Ready</div>
+          </div>
+          <div>
+            <div class="stat-label" data-i18n="stat_privacy">Privacy</div>
+            <div class="stat-val" data-i18n="stat_offline">Offline-First</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Two-Column Detail Body (Matches Screenshot 1 & 2) -->
+      <section class="detail-grid" id="detail-grid">
+        <!-- Left Column: Features (Installed) or Description + Screenshots (Not Installed) -->
+        <div class="detail-left" id="detail-left"></div>
+
+        <!-- Right Column: Ecosystem Account & License Card (Matches "Friends That Play") -->
+        <aside class="detail-right">
+          <div class="section-heading" data-i18n="right_heading">Account</div>
+          <div class="quick-list" id="quick-list"></div>
+        </aside>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Clean Modal Drawer for Account / Plans / Devices -->
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-box" id="modal-box">
+          <div class="modal-head">
+            <div class="modal-tabs">
+              <button class="m-tab active" data-modal-tab="account" data-i18n="tab_account">Account & Token</button>
+              <button class="m-tab" data-modal-tab="plans" data-i18n="tab_plans">Plans</button>
+              <button class="m-tab" data-modal-tab="devices" data-i18n="tab_devices">Device (1/1)</button>
+            </div>
+            <button class="modal-close" id="modal-close-btn" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="modal-body" id="modal-body"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
