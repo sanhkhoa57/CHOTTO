@@ -125,6 +125,6 @@ def default_psl() -> PublicSuffixList:
         OSError: Không đọc được file dữ liệu đóng gói.
         ValueError: File dữ liệu hỏng.
     """
-    from ..config import resource_path
+    from ..paths import resource_path
 
     return PublicSuffixList(resource_path("data", "public_suffix_list.dat").read_text("utf-8"))

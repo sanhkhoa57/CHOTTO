@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Final, Literal, TypedDict, cast
 
 from .identity import DATA_DIR_NAME
+from .paths import resource_path    # xuất lại: code cũ và test vẫn dùng chotto.config.resource_path
 
 __all__ = [
     "DEFAULTS",
@@ -216,13 +217,6 @@ _REQUIRED_WEIGHTS: Final[tuple[str, ...]] = (
 
 class RulesError(ValueError):
     """``rules.json`` thiếu khóa hoặc sai kiểu (lỗi đóng gói, không phải lỗi người dùng)."""
-
-
-def resource_path(*parts: str) -> Path:
-    """Đường dẫn tới tài nguyên đóng gói kèm (hoạt động cả khi chạy script lẫn khi đóng gói PyInstaller)."""
-    base = getattr(sys, "_MEIPASS", None)
-    root = Path(base) / "chotto" if base else Path(__file__).resolve().parent
-    return root.joinpath(*parts)
 
 
 _BESIDE: list[Path | None] = []

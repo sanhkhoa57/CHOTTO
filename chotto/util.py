@@ -138,7 +138,7 @@ def parent_domains(host: str) -> Iterator[str]:
 @functools.lru_cache(maxsize=1)
 def _confusables() -> dict[str, str]:
     """Bảng ký tự Unicode trông giống chữ/số ASCII (rút gọn từ Unicode TR39 confusables.txt)."""
-    from .config import resource_path
+    from .paths import resource_path
 
     try:
         data = json.loads(resource_path("data", "confusables_ascii.json").read_text("utf-8"))

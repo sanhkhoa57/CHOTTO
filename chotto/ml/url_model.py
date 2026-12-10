@@ -25,7 +25,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
-from ..config import resource_path
+from ..paths import resource_path
 from . import url_features
 
 __all__ = ["META_FILE", "MODEL_FILE", "UrlModel", "default_model", "installed", "model_dir", "preload"]

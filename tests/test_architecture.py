@@ -104,7 +104,34 @@ class CoreBoundaryTests(unittest.TestCase):
     def test_relative_imports_are_resolved(self) -> None:
         # Tự kiểm bộ phân giải: engine.py dùng "from .config import ..." nên phải thấy chotto.config.
         self.assertIn("chotto.config", _imports(PKG / "engine.py"))
-        self.assertIn("chotto.config", _imports(PKG / "core" / "psl.py"))
+        self.assertIn("chotto.paths", _imports(PKG / "core" / "psl.py"))
+
+
+class InnerCoreTests(unittest.TestCase):
+    """Tầng trong cùng (phân tích URL/PSL, hàm tiện ích, model ML) không biết gì về cấu hình người dùng."""
+
+    # Module của chotto mà tầng trong cùng được phép dùng (ngoài chính nó).
+    LEAVES: tuple[str, ...] = ("chotto.paths", "chotto.identity")
+
+    def _chotto_imports(self, path: Path) -> set[str]:
+        return {name for name in _imports(path) if name == "chotto" or name.startswith("chotto.")}
+
+    def test_core_package_only_uses_itself_and_leaf_modules(self) -> None:
+        bad = [f"{p.relative_to(ROOT).as_posix()} -> {n}"
+               for p in sorted((PKG / "core").rglob("*.py")) for n in sorted(self._chotto_imports(p))
+               if not _hits(n, ("chotto.core", *self.LEAVES))]
+        self.assertEqual(bad, [], "\n".join(bad))
+
+    def test_util_and_ml_do_not_read_user_config(self) -> None:
+        files = [PKG / "util.py", *sorted((PKG / "ml").rglob("*.py"))]
+        bad = [f"{p.relative_to(ROOT).as_posix()} -> {n}"
+               for p in files for n in sorted(self._chotto_imports(p)) if _hits(n, ("chotto.config",))]
+        self.assertEqual(bad, [], "\n".join(bad))
+
+    def test_leaf_modules_import_nothing_from_chotto(self) -> None:
+        for leaf in self.LEAVES:
+            path = PKG / (leaf.split(".", 1)[1] + ".py")
+            self.assertEqual(self._chotto_imports(path), set(), leaf)
 
 
 if __name__ == "__main__":
