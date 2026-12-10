@@ -25,7 +25,7 @@ from ..messages import msg
 from ..platforms import Caller, detect_caller
 from ..platforms import window as osw
 from ..engine import Engine, Result
-from ..tier1 import BlacklistError, update_due, update_from_sources
+from ..tier1 import BlacklistError, last_update_success, update_due, update_from_sources
 from . import agent as agent_mod
 from . import ipc
 from . import webui as webui_mod
@@ -47,6 +47,8 @@ _POLL_MS: Final[int] = 50
 _MAX_OVERFLOW: Final[int] = 20            # macOS: số link Apple Event giữ lại khi agent đang tắt
 _AUTO_UPDATE_FIRST_MS: Final[int] = 2 * 60 * 1000       # để máy khởi động xong rồi mới tải
 _AUTO_UPDATE_EVERY_MS: Final[int] = 15 * 60 * 1000
+_AUTO_UPDATE_FIRST_RUN_EVERY_MS: Final[int] = 5 * 60 * 1000   # chưa có lần cập nhật thành công nào: hỏi lại dày hơn (khớp tier1._FIRST_RETRY_S)
+_AUTO_UPDATE_FIRST_RUN_MS: Final[int] = 10 * 1000          # chưa có danh sách đen nào (cài mới): tải ngay, đừng để 2 phút đầu không có Tầng 1
 
 
 def _record_desktop(cfg: Config) -> Callable[[Result, str, int], bool]:
@@ -672,9 +674,10 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     def auto_update() -> None:
         updater.tick()
         if window.winfo_exists():
-            window.after(_AUTO_UPDATE_EVERY_MS, auto_update)
+            every = _AUTO_UPDATE_EVERY_MS if last_update_success() is not None else _AUTO_UPDATE_FIRST_RUN_EVERY_MS
+            window.after(every, auto_update)
 
-    window.after(_AUTO_UPDATE_FIRST_MS, auto_update)
+    window.after(_AUTO_UPDATE_FIRST_MS if last_update_success() is not None else _AUTO_UPDATE_FIRST_RUN_MS, auto_update)
     if show_settings_now:
         window.after(0, open_settings)
     elif open_settings_after_ms is not None:

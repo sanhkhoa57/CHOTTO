@@ -42,7 +42,8 @@ Unicode confusables (subset) Unicode License v3                      https://www
 Blacklist sources (downloaded at runtime, not bundled except a small seed list)
 ------------------------------------------------------------------------------
 Phishing.Database           MIT                                      https://github.com/Phishing-Database/Phishing.Database
-PhishTank                   Cisco Talos terms                        https://phishtank.org/
+malware-filter phishing    CC BY-SA 4.0                             https://gitlab.com/malware-filter/phishing-filter
+  (aggregates OpenPhish, PhishTank and IPThreat feeds)
 
 Downloaded only when the user turns on Local AI (not bundled)
 -------------------------------------------------------------

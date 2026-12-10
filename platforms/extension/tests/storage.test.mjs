@@ -162,3 +162,43 @@ test("Cập nhật: ETag/304, nguồn lỗi dùng bản sao, chống đầu đ�
   assert.ok(shrunk.log.some((line) => line.includes("nhỏ bất thường")));
   await store.close();
 });
+
+test("Cập nhật: nguồn chặn preflight CORS khi gửi If-None-Match thì tải lại không điều kiện", async () => {
+  const store = freshStore();
+  const rules = { ...RULES, blacklist_sources: [{ name: "MF", url: "https://mf.example/domains.txt", min_entries: 1 }] };
+  let calls = 0;
+  /** @type {typeof fetch} */
+  const fetchImpl = async (_url, init) => {
+    calls += 1;
+    const headers = /** @type {Record<string, string>} */ (init?.headers ?? {});
+    if (headers["If-None-Match"] || headers["If-Modified-Since"]) throw new TypeError("Failed to fetch");
+    return new Response("# chú thích\nscam-one.top\nscam-two.top\n", { headers: { etag: '"e1"' } });
+  };
+  const first = await updateFromSources({ rules, store, seed: data.seed, fetchImpl });
+  assert.equal(first.replaced, true, first.log.join("\n"));
+  assert.equal(calls, 1);
+  const second = await updateFromSources({ rules, store, seed: data.seed, fetchImpl });
+  assert.equal(calls, 3, "lượt có điều kiện lỗi + lượt tải lại");
+  assert.ok(second.log.some((line) => line.includes("[OK] MF: 2 mục")), second.log.join("\n"));
+  const fp = Fingerprints.fromBuffer(/** @type {ArrayBuffer} */ ((await store.getBlacklist())?.fingerprints));
+  assert.equal(await fp.lookup("scam-two.top", "/"), "scam-two.top");
+});
+
+test("Cập nhật: lỗi khi đọc dữ liệu (đã có phản hồi) không tải lại", async () => {
+  const store = freshStore();
+  const rules = { ...RULES, blacklist_sources: [{ name: "MF", url: "https://mf.example/domains.txt", min_entries: 1 }] };
+  let calls = 0;
+  let broken = false;
+  /** @type {typeof fetch} */
+  const fetchImpl = async () => {
+    calls += 1;
+    if (!broken) return new Response("scam-one.top\n", { headers: { etag: '"e1"' } });
+    const body = new ReadableStream({ pull(controller) { controller.error(new TypeError("network error")); } });
+    return new Response(body);
+  };
+  await updateFromSources({ rules, store, seed: data.seed, fetchImpl });
+  broken = true;
+  const second = await updateFromSources({ rules, store, seed: data.seed, fetchImpl });
+  assert.equal(calls, 2, "không có lượt tải lại");
+  assert.ok(second.log.some((line) => line.includes("dùng lại bản sao")), second.log.join("\n"));
+});

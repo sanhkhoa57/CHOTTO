@@ -194,5 +194,14 @@ class Tier1Tests(unittest.TestCase):
         (self.data_path / "blacklist_update.json").write_text("rác", "utf-8")
         self.assertTrue(update_due(now=1_000_000))
 
+    def test_update_due_retries_sooner_before_first_success(self):
+        state = self.data_path / "blacklist_update.json"
+        state.write_text('{"last_attempt": 1000000}', "utf-8")          # cài mới, lần đầu lỗi mạng
+        self.assertFalse(update_due(now=1_000_000 + 299))
+        self.assertTrue(update_due(now=1_000_000 + 301))
+        state.write_text('{"last_attempt": 1000000, "last_success": 900000}', "utf-8")
+        self.assertFalse(update_due(now=1_000_000 + 301))              # đã có danh sách: vẫn chờ 1 giờ
+        self.assertTrue(update_due(now=1_000_000 + 3601))
+
 if __name__ == "__main__":
     unittest.main()

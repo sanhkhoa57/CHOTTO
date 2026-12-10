@@ -67,6 +67,7 @@ _DEFAULT_MAX_BYTES: Final[int] = 64 * 1024 * 1024
 _DEFAULT_MIN_ENTRIES: Final[int] = 1
 _SHRINK_GUARD_RATIO: Final[float] = 0.5
 _SHRINK_GUARD_MIN_EXISTING: Final[int] = 1000
+_FIRST_RETRY_S: Final[float] = 300.0   # chưa từng cập nhật được (cài mới, chưa có mạng): thử lại sau 5 phút, không phải 1 giờ
 
 LogFn = Callable[[str], None]
 
@@ -677,7 +678,10 @@ def last_update_success() -> float | None:
 
 
 def update_due(interval_s: float = 86400.0, retry_s: float = 3600.0, now: float | None = None) -> bool:
-    """``True`` nếu đã đến lúc tự cập nhật: lần thành công cuối quá ``interval_s`` và lần thử cuối quá ``retry_s``."""
+    """``True`` nếu đã đến lúc tự cập nhật: lần thành công cuối quá ``interval_s`` và lần thử cuối quá ``retry_s``.
+
+    Chưa từng thành công thì chỉ chờ ``min(retry_s, _FIRST_RETRY_S)`` giữa hai lần thử.
+    """
     now = time.time() if now is None else now
     try:
         state = json.loads((data_dir() / _UPDATE_STATE).read_text("utf-8"))
@@ -687,7 +691,9 @@ def update_due(interval_s: float = 86400.0, retry_s: float = 3600.0, now: float 
         return True
     success = state.get("last_success")
     attempt = state.get("last_attempt")
-    if isinstance(attempt, (int, float)) and now - attempt < retry_s:
+    succeeded = isinstance(success, (int, float))
+    wait = retry_s if succeeded else min(retry_s, _FIRST_RETRY_S)
+    if isinstance(attempt, (int, float)) and now - attempt < wait:
         return False
     return not (isinstance(success, (int, float)) and now - success < interval_s)
 

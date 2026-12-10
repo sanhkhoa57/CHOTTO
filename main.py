@@ -10,7 +10,7 @@
   main.py check <url>            : in kết quả thẩm định (JSON) - để kiểm thử
   main.py install | uninstall    : đăng ký / gỡ đăng ký handler (kèm tự khởi động agent)
   main.py log                    : in đường dẫn và 30 dòng cuối của chotto.log
-  main.py update-blacklist       : nạp danh sách đen (Phishing.Database, PhishTank)
+  main.py update-blacklist       : nạp danh sách đen (Phishing.Database, malware-filter)
   main.py export-log <file.csv>  : xuất nhật ký quyết định
 
 Khi được gọi với một link, tiến trình này chỉ là launcher mỏng: đo nguồn gọi ngay lập tức, giao link

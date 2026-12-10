@@ -81,6 +81,28 @@ export function unionSorted(a, b) {
  */
 async function download(url, { fetchImpl, maxBytes, timeoutMs, etag, lastModified }) {
   if (!url.toLowerCase().startsWith("https://")) throw new Error("Chỉ chấp nhận nguồn HTTPS");
+  if (!etag && !lastModified) return downloadOnce(url, { fetchImpl, maxBytes, timeoutMs, etag, lastModified });
+  try {
+    return await downloadOnce(url, { fetchImpl, maxBytes, timeoutMs, etag, lastModified });
+  } catch (error) {
+    // Nguồn không nằm trong host_permissions (vd. malware-filter.gitlab.io) chỉ trả CORS cho GET thường:
+    // If-None-Match/If-Modified-Since làm trình duyệt gửi preflight và bị chặn ngay ở fetch. Tải lại không điều kiện.
+    // Lỗi khi đã có phản hồi (HTTP, đọc dữ liệu, hết giờ) thì không tải lại.
+    if (!(error instanceof FetchRejected)) throw error;
+    return downloadOnce(url, { fetchImpl, maxBytes, timeoutMs, etag: "", lastModified: "" });
+  }
+}
+
+/** ``fetch`` bị từ chối trước khi có phản hồi (mất mạng, CORS/preflight bị chặn). */
+class FetchRejected extends TypeError {}
+
+/**
+ * Một lượt tải (xem ``download``).
+ * @param {string} url
+ * @param {{fetchImpl: typeof fetch, maxBytes: number, timeoutMs: number, etag: string, lastModified: string}} options
+ * @returns {Promise<{body: string | null, etag: string, lastModified: string}>}
+ */
+async function downloadOnce(url, { fetchImpl, maxBytes, timeoutMs, etag, lastModified }) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (etag) headers["If-None-Match"] = etag;
@@ -88,9 +110,16 @@ async function download(url, { fetchImpl, maxBytes, timeoutMs, etag, lastModifie
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl(url, {
-      headers, signal: controller.signal, credentials: "omit", cache: "no-store", redirect: "follow",
-    });
+    /** @type {Response} */
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        headers, signal: controller.signal, credentials: "omit", cache: "no-store", redirect: "follow",
+      });
+    } catch (error) {
+      if (error instanceof TypeError && !controller.signal.aborted) throw new FetchRejected(error.message);
+      throw error;
+    }
     if (response.status === 304) return { body: null, etag, lastModified };
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const body = await readLimited(response, maxBytes);

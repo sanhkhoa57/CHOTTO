@@ -311,13 +311,13 @@
   "blacklist_sources": [
     {
       "name": "Phishing.Database",
-      "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt",
+      "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt",
       "format": "auto",
       "min_entries": 100
     },
     {
-      "name": "PhishTank",
-      "url": "https://data.phishtank.com/data/online-valid.csv",
+      "name": "malware-filter phishing-filter",
+      "url": "https://malware-filter.gitlab.io/malware-filter/phishing-filter-domains.txt",
       "format": "auto",
       "min_entries": 100
     }
