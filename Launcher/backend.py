@@ -130,7 +130,7 @@ class LocalDevBackend:
         return {"ok": True, "state": self.get_state()}
 
     def set_plan(self, tier: Tier) -> dict[str, Any]:
-        if tier not in VALID_TIERS:
+        if tier not in ("free", "pro"):
             return {"ok": False, "error": "Unsupported plan tier", "state": self.get_state()}
         state = self._load()
         if not state.get("user"):

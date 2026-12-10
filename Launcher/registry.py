@@ -37,7 +37,7 @@ ECOSYSTEM_APPS: Final[tuple[AppEntry, ...]] = (
         scheme="chotto-link",
         tagline_en="Zalo link checkpoint with 3-tier offline/local ML risk scoring.",
         tagline_vi="Trạm kiểm soát link Zalo với 3 tầng chấm điểm rủi ro & AI cục bộ.",
-        store_url="https://apps.microsoft.com/",
+        store_url="https://apps.microsoft.com/detail/9NG5N5HX0JZK",
         dev_entry="main.py",
     ),
     AppEntry(

@@ -198,11 +198,15 @@ strong { font-weight: 600; }
 .preview-stack { display: flex; flex-direction: column; gap: 8px; }
 .preview-thumb { height: 72px; border-radius: 6px; background-size: cover; background-position: center; }
 .preview-stack:has(.preview-thumb:only-child) .preview-thumb { height: 164px; background-position: 82% center; }
-.quick-list { display: flex; flex-direction: column; gap: 4px; margin: 0 -8px; }
-.quick-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 7px 8px; border-radius: 6px; }
-.quick-row svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted); }
-.quick-title { font-weight: 600; }
-.quick-sub { font-size: 12px; color: var(--muted); }
+.store-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.store-gallery.single { grid-template-columns: 1fr; }
+.store-shot { width: 100%; aspect-ratio: 1.6; overflow: hidden; border-radius: 6px; background: var(--raised); }
+.store-gallery.single .store-shot { aspect-ratio: 1.6; }
+.store-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.image-viewer { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 52px 26px 24px; background: rgba(5, 6, 9, .9); }
+.image-viewer[hidden] { display: none; }
+.image-viewer img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 16px 48px rgba(0, 0, 0, .45); }
+.image-viewer-close { position: absolute; top: 10px; right: 14px; width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-size: 27px; line-height: 1; }
 
 /* Toast */
 .toast { position: absolute; bottom: 18px; right: 22px; z-index: 60; padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); font-weight: 500; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 180ms; }
@@ -247,7 +251,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #8acaff; outline-
 ::-webkit-scrollbar-thumb { background: var(--fill-hover); border-radius: 8px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .app-row:hover, .quick-row:hover, .modal-close:hover, .m-btn:hover:not(:disabled) { background: var(--fill-hover); }
+  .app-row:hover, .store-shot:hover, .image-viewer-close:hover, .modal-close:hover, .m-btn:hover:not(:disabled) { background: var(--fill-hover); }
   .lang-btn:hover, .m-tab:hover { color: var(--text); }
   .user-chip:hover { background: var(--raised); }
   .win-btn:hover { background: var(--fill-hover); }

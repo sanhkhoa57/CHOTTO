@@ -1,4 +1,4 @@
-"""Chotto Launcher entry point (HoYoPlay-style frameless pywebview Hub)."""
+"""Chotto Launcher with a standard resizable desktop window."""
 from __future__ import annotations
 
 import sys
@@ -13,6 +13,29 @@ if str(_ROOT) not in sys.path:
 from Launcher.backend import LocalDevBackend
 from Launcher.license_crypto import Tier
 from Launcher.registry import launch_app, list_apps
+
+
+def _apply_black_window_frame(window: Any) -> bool:
+    """Keep this app's native Windows frame black without changing OS settings."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    native = window.native
+    if native is None:
+        return False
+    hwnd = native.Handle.ToInt64()
+    set_attribute = ctypes.windll.dwmapi.DwmSetWindowAttribute
+    set_attribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+    set_attribute.restype = ctypes.c_long
+    # Immersive dark mode, solid backdrop, black border/caption, white controls.
+    accepted = True
+    for attribute, color in ((20, 1), (38, 1), (34, 0x000000), (35, 0x000000), (36, 0xFFFFFF)):
+        value = wintypes.DWORD(color)
+        result = set_attribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
+        accepted = accepted and result == 0
+    return accepted
 
 
 class LauncherAPI:
@@ -89,14 +112,20 @@ def main() -> int:
         "Chotto Launcher",
         html_path.as_uri(),
         js_api=api,
-        width=1100,
-        height=640,
-        resizable=False,
-        frameless=True,
+        width=960,
+        height=700,
+        resizable=True,
+        min_size=(760, 560),
+        frameless=False,
         easy_drag=False,
-        background_color="#0e0f13",
+        background_color="#000000",
     )
     api.bind_window(window)
+    def style_frame() -> None:
+        _apply_black_window_frame(window)
+
+    window.events.before_show += style_frame
+    window.events.restored += style_frame
     webview.start()
     return 0
 

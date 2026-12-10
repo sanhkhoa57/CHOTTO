@@ -86,8 +86,8 @@ const I18N = {
 const APP_MEDIA = {
   "chotto-link": {
     hero: "assets/hero-hold-on.png",
-    icon: "assets/logo.png",
-    logo: true,
+    heroPos: "center",
+    icon: "assets/icons/hold-on-102.png",
     previews: ["assets/banner-mascot.webp", "assets/banner-guard.webp", "assets/banner-check.webp"],
     features_vi: [
       ["Chặn link lừa đảo", "Kiểm link Zalo ngay trên máy."],
@@ -102,23 +102,28 @@ const APP_MEDIA = {
   },
   "chotto-multitasking": {
     hero: "assets/hero-multitasking.png",
-    icon: "assets/hero-multitasking.png",
-    iconPos: "90% 12%",
-    characterIcon: true,
+    heroPos: "center",
+    icon: "assets/icons/multitasking-102.png",
     previews: ["assets/hero-multitasking.png"],
     features_vi: [],
     features_en: [],
   },
   "chotto-learning": {
     hero: "assets/hero-learning.png",
-    icon: "assets/hero-learning.png",
-    iconPos: "88% 12%",
-    characterIcon: true,
+    heroPos: "center",
+    icon: "assets/icons/learning-102.png",
     previews: ["assets/hero-learning.png"],
     features_vi: [],
     features_en: [],
   },
 };
+
+const STORE_SHOTS = [
+  ["assets/store-1-warning.png", "Warning"],
+  ["assets/store-2-overview.png", "Overview"],
+  ["assets/store-3-check-link.png", "Check a link"],
+  ["assets/store-4-settings.png", "Settings"],
+];
 
 // Theo đúng thứ tự tính năng của chotto-link: link, khóa, ngoại tuyến.
 const FEATURE_ICONS = [
@@ -142,13 +147,7 @@ const PLANS = [
     vi: ["Full mọi app Chotto", "1 thiết bị duy nhất", "Token Ed25519 30 ngày"],
     en: ["All Chotto apps", "1 device only", "30-day Ed25519 token"],
   },
-  {
-    tier: "ultra",
-    name: "Ultra",
-    price: "Ultra",
-    vi: ["Full mọi app Chotto", "1 thiết bị duy nhất", "Ưu tiên tính năng AI"],
-    en: ["All Chotto apps", "1 device only", "Priority AI features"],
-  },
+
 ];
 
 let lang = "vi";
@@ -229,9 +228,12 @@ function render() {
       const media = APP_MEDIA[item.app_id] || APP_MEDIA["chotto-link"];
       const row = document.createElement("button");
       row.className = `app-row ${item.app_id === selectedAppId ? "selected" : ""}`;
+      row.title = item.name;
+      row.setAttribute("aria-label", item.name);
+      row.setAttribute("aria-pressed", String(item.app_id === selectedAppId));
       const isReady = item.status === "installed" || item.status === "dev";
       row.innerHTML = `
-        <div class="app-row-icon ${media.logo ? "is-logo" : ""} ${media.characterIcon ? "is-character" : ""}" style="background-image:url('${media.icon}');background-position:${media.iconPos || "center"}"></div>
+        <div class="app-row-icon ${media.logo ? "is-logo" : ""} ${media.characterIcon ? "is-character" : ""} ${media.faceIcon ? "is-face" : ""}" style="background-image:url('${media.icon}');background-position:${media.iconPos || "center"}"></div>
         <div class="app-row-text">
           <div class="app-row-name">${item.name}</div>
           <div class="app-row-status">${isReady ? "" : t(`status_${item.status}`)}</div>
@@ -249,8 +251,20 @@ function render() {
   if (app) {
     const media = APP_MEDIA[app.app_id] || APP_MEDIA["chotto-link"];
     document.body.classList.toggle("is-ready", app.status === "installed" || app.status === "dev");
+    document.body.classList.toggle("is-coming-soon", Boolean(app.coming_soon));
     crossfadeHero(media.hero, media.heroPos);
-    document.getElementById("hero-title").textContent = app.name;
+    window.launcherScene?.select(app.app_id);
+    window.launcherScene?.setLanguage(lang);
+    const title = document.getElementById("hero-title");
+    title.replaceChildren();
+    title.setAttribute("aria-label", app.name);
+    const brand = document.createElement("span");
+    brand.className = "hero-brand";
+    brand.textContent = "CHOTTO";
+    const subtitle = document.createElement("span");
+    subtitle.className = "hero-subtitle";
+    subtitle.textContent = app.name.replace(/^Chotto\s*-?\s*/i, "");
+    title.append(brand, subtitle);
 
     const isReady = app.status === "installed" || app.status === "dev";
     const ctaBtn = document.getElementById("main-cta-btn");
@@ -311,39 +325,36 @@ function render() {
     }
   }
 
-  // Right Column (Matches "Friends That Play" compact 3-row list)
-  const quickList = document.getElementById("quick-list");
-  quickList.innerHTML = `
-    <button class="quick-row" data-modal="plans">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.6 5.3L20 9.1l-4 3.9.9 5.5L12 15.8 7.1 18.5 8 13 4 9.1l5.4-.8L12 3Z"/></svg>
-
-      <div>
-        <div class="quick-title">${appState.tier.toUpperCase()}</div>
-        <div class="quick-sub">${t("plan_sub")}</div>
-      </div>
-    </button>
-    <button class="quick-row" data-modal="devices">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-
-      <div>
-        <div class="quick-title">${appState.current_device_name}</div>
-        <div class="quick-sub">${appState.is_current_device_registered ? t("device_sub_reg") : t("device_sub_none")}</div>
-      </div>
-    </button>
-    <button class="quick-row" data-modal="account">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-
-      <div>
-        <div class="quick-title">${t("token_title")}</div>
-        <div class="quick-sub">${appState.last_token ? t("token_valid") : t("token_none")}</div>
-      </div>
-    </button>
-  `;
-  quickList.querySelectorAll("[data-modal]").forEach((btn) => {
-    btn.addEventListener("click", () => openModal(btn.getAttribute("data-modal")));
-  });
+  const storeGallery = document.getElementById("store-gallery");
+  storeGallery.replaceChildren();
+  const isStoreApp = app?.app_id === "chotto-link";
+  document.getElementById("gallery-heading").textContent = isStoreApp
+    ? (lang === "vi" ? "Ảnh trên Microsoft Store" : "Microsoft Store screenshots")
+    : (lang === "vi" ? "Ảnh giới thiệu" : "Preview artwork");
+  const shots = isStoreApp ? STORE_SHOTS : [[APP_MEDIA[app?.app_id]?.hero, app?.name]];
+  storeGallery.classList.toggle("single", !isStoreApp);
+  window.launcherGallery.mount(storeGallery, shots, app?.app_id, lang, openImageViewer);
 
   if (modalOpen) renderModal();
+}
+
+let imageViewerTrigger = null;
+function openImageViewer(src, label, trigger) {
+  imageViewerTrigger = trigger;
+  const viewer = document.getElementById("image-viewer");
+  const img = document.getElementById("image-viewer-img");
+  img.src = src;
+  img.alt = label;
+  viewer.hidden = false;
+  document.getElementById("image-viewer-close").focus();
+}
+
+function closeImageViewer() {
+  const viewer = document.getElementById("image-viewer");
+  viewer.hidden = true;
+  document.getElementById("image-viewer-img").removeAttribute("src");
+  imageViewerTrigger?.focus();
+  imageViewerTrigger = null;
 }
 
 function renderModal() {
@@ -466,17 +477,40 @@ function applyResponse(res) {
 }
 
 // Events
-document.getElementById("win-close-btn").addEventListener("click", () => window.pywebview.api.close_window());
-document.getElementById("win-min-btn").addEventListener("click", () => window.pywebview.api.minimize_window());
-document.getElementById("lang-toggle").addEventListener("click", () => {
-  lang = lang === "vi" ? "en" : "vi";
-  render();
+document.getElementById("lang-toggle").addEventListener("click", async (event) => {
+  if (document.documentElement.classList.contains("language-transition")) return;
+  const update = () => { lang = lang === "vi" ? "en" : "vi"; render(); };
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); return; }
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth-x), Math.max(y, innerHeight-y));
+  document.documentElement.classList.add("language-transition");
+  window.launcherScene?.stop();
+  try {
+    const transition = document.startViewTransition(update);
+    await transition.ready;
+    document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]},
+      {duration:650,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"});
+    await transition.finished;
+  } finally {
+    document.documentElement.classList.remove("language-transition");
+    window.launcherScene?.sync();
+  }
 });
 document.getElementById("search-input").addEventListener("input", (e) => {
   searchQuery = e.target.value;
   render();
 });
 document.getElementById("user-chip-btn").addEventListener("click", () => openModal("account"));
+document.getElementById("settings-tool").addEventListener("click", () => openModal("account"));
+document.getElementById("gallery-tool").addEventListener("click", () => document.querySelector(".gallery-featured")?.click());
+document.getElementById("image-viewer-close").addEventListener("click", closeImageViewer);
+document.getElementById("image-viewer").addEventListener("click", (event) => {
+  if (event.target.id === "image-viewer") closeImageViewer();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.getElementById("image-viewer").hidden) closeImageViewer();
+});
 document.querySelectorAll(".m-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     modalTab = btn.getAttribute("data-modal-tab");
