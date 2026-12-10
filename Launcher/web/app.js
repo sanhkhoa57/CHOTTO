@@ -39,6 +39,20 @@ const I18N = {
     dev_label: "Nhà phát triển:",
     proto_label: "Giao thức:",
     lic_label: "Bản quyền:",
+    sign_in_google: "Đăng nhập bằng Google",
+    login_wait: "Đăng nhập trên trình duyệt vừa mở...",
+    err_offline: "Không kết nối được máy chủ. Kiểm tra mạng.",
+    err_device_conflict: "Tài khoản đang dùng trên máy khác. Vào tab Thiết bị để gỡ máy đó.",
+    err_device_change_limit: "Bạn đã đổi máy quá số lần cho phép trong 30 ngày.",
+    err_device_mismatch: "Danh sách thiết bị đã đổi, hãy thử lại.",
+    err_signed_out: "Phiên đăng nhập đã hết, hãy đăng nhập lại.",
+    err_not_signed_in: "Hãy đăng nhập trước.",
+    err_login_cancelled: "Chưa đăng nhập.",
+    err_login_timeout: "Hết thời gian chờ đăng nhập.",
+    err_login_failed: "Đăng nhập không thành công.",
+    err_plan_switch_disabled: "Hiện chưa đổi gói được.",
+    err_bad_token: "Mã bản quyền không hợp lệ. Kiểm tra ngày giờ của máy.",
+    err_server_error: "Máy chủ đang lỗi, thử lại sau.",
   },
   en: {
     library: "Library",
@@ -80,6 +94,20 @@ const I18N = {
     dev_label: "Developer:",
     proto_label: "Protocol:",
     lic_label: "License:",
+    sign_in_google: "Sign in with Google",
+    login_wait: "Finish signing in in your browser...",
+    err_offline: "Cannot reach the server. Check your connection.",
+    err_device_conflict: "This account is used on another PC. Remove it in the Device tab.",
+    err_device_change_limit: "Too many device changes in the last 30 days.",
+    err_device_mismatch: "The device list changed, please try again.",
+    err_signed_out: "Your session ended, please sign in again.",
+    err_not_signed_in: "Please sign in first.",
+    err_login_cancelled: "Sign-in was not completed.",
+    err_login_timeout: "Sign-in timed out.",
+    err_login_failed: "Sign-in failed.",
+    err_plan_switch_disabled: "Changing plans is not available right now.",
+    err_bad_token: "Invalid license token. Check your PC's date and time.",
+    err_server_error: "Server error, please try again later.",
   },
 };
 
@@ -144,8 +172,8 @@ const PLANS = [
     tier: "pro",
     name: "Pro",
     price: "Pro",
-    vi: ["Full mọi app Chotto", "1 thiết bị duy nhất", "Token Ed25519 30 ngày"],
-    en: ["All Chotto apps", "1 device only", "30-day Ed25519 token"],
+    vi: ["Full mọi app Chotto", "1 thiết bị duy nhất", "Bản quyền tự gia hạn"],
+    en: ["All Chotto apps", "1 device only", "License renews itself"],
   },
 
 ];
@@ -162,6 +190,10 @@ let modalTab = "account";
 
 function t(key) {
   return (I18N[lang] && I18N[lang][key]) || key;
+}
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 function showToast(message, isError = false) {
@@ -369,13 +401,9 @@ function renderModal() {
       <div class="m-card">
         ${
           !appState.user
-            ? `<div class="muted">Local Dev Account</div>
-               <div class="m-input-row">
-                 <input id="m-email" type="email" placeholder="you@example.com" />
-                 <button class="m-btn primary" id="m-login">${t("sign_in")}</button>
-               </div>`
+            ? `<button class="m-btn primary" id="m-login">${t("sign_in_google")}</button>`
             : `<div class="m-row">
-                 <div><strong>${appState.user.email}</strong><div class="muted">${appState.tier.toUpperCase()} · 1 Device</div></div>
+                 <div><strong>${esc(appState.user.email)}</strong><div class="muted">${appState.tier.toUpperCase()} · 1 Device</div></div>
                  <button class="m-btn danger" id="m-logout">${t("sign_out")}</button>
                </div>`
         }
@@ -394,8 +422,8 @@ function renderModal() {
     const loginBtn = document.getElementById("m-login");
     if (loginBtn) {
       loginBtn.addEventListener("click", async () => {
-        const res = await window.pywebview.api.login(document.getElementById("m-email").value);
-        applyResponse(res);
+        showToast(t("login_wait"));
+        applyResponse(await window.pywebview.api.login());
       });
     }
     const logoutBtn = document.getElementById("m-logout");
@@ -433,7 +461,7 @@ function renderModal() {
       <div class="m-card">
         <div class="m-row">
           <div>
-            <strong>${appState.current_device_name}</strong>
+            <strong>${esc(appState.current_device_name)}</strong>
             <div class="mono muted">${appState.current_machine_id}</div>
           </div>
           <button class="m-btn primary" id="m-reg" ${!appState.user || appState.is_current_device_registered ? "disabled" : ""}>
@@ -450,8 +478,8 @@ function renderModal() {
                 .map(
                   (d) => `
               <div class="m-row">
-                <div><div>${d.name}</div><div class="mono muted">${d.machine_id}</div></div>
-                <button class="m-btn danger" data-rem="${d.machine_id}">${t("remove")}</button>
+                <div><div>${esc(d.name)}</div><div class="mono muted">${esc(d.machine_id)}</div></div>
+                <button class="m-btn danger" data-rem="${esc(d.machine_id)}">${t("remove")}</button>
               </div>`
                 )
                 .join("")
@@ -472,7 +500,10 @@ function renderModal() {
 function applyResponse(res) {
   if (res.state) appState = res.state;
   if (res.apps) appCatalog = res.apps;
-  if (res.ok === false && res.error) showToast(res.error, true);
+  if (res.ok === false && res.error) {
+    const key = `err_${res.error}`;
+    showToast(t(key) === key ? res.error : t(key), true);
+  }
   render();
 }
 
@@ -533,4 +564,5 @@ window.addEventListener("pywebviewready", async () => {
   appState = data.state;
   appCatalog = data.apps;
   render();
+  if (appState.user) applyResponse(await window.pywebview.api.sync());
 });

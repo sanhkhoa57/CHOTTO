@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -10,9 +11,12 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from Launcher.backend import LocalDevBackend
+from Launcher.cloud import CloudBackend
 from Launcher.license_crypto import Tier
 from Launcher.registry import launch_app, list_apps
+
+
+RENEW_EVERY_S = 6 * 60 * 60
 
 
 def _apply_black_window_frame(window: Any) -> bool:
@@ -42,7 +46,7 @@ class LauncherAPI:
     """JavaScript bridge exposed to the pywebview frontend."""
 
     def __init__(self) -> None:
-        self._backend = LocalDevBackend()
+        self._backend = CloudBackend()
         self._window: Any = None
 
     def bind_window(self, window: Any) -> None:
@@ -54,8 +58,13 @@ class LauncherAPI:
             "apps": list_apps(),
         }
 
-    def login(self, email: str) -> dict[str, Any]:
-        res = self._backend.login(email)
+    def sync(self) -> dict[str, Any]:
+        res = self._backend.sync()
+        res["apps"] = list_apps()
+        return res
+
+    def login(self) -> dict[str, Any]:
+        res = self._backend.login()
         res["apps"] = list_apps()
         return res
 
@@ -107,6 +116,10 @@ def main() -> int:
         return 1
 
     html_path = Path(__file__).resolve().parent / "web" / "index.html"
+    icon_path = html_path.parent / "assets" / "launcher.ico"
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Chotto.Security.Launcher")
     api = LauncherAPI()
     window = webview.create_window(
         "Chotto Launcher",
@@ -121,10 +134,26 @@ def main() -> int:
         background_color="#000000",
     )
     api.bind_window(window)
+    closed = threading.Event()
+    window.events.closed += closed.set
+
+    def keep_token_fresh() -> None:
+        # The license token lives 7 days: renew while the Launcher stays open.
+        while not closed.wait(RENEW_EVERY_S):
+            api.sync()
+
+    threading.Thread(target=keep_token_fresh, daemon=True).start()
+
     def style_frame() -> None:
         _apply_black_window_frame(window)
 
-    window.events.before_show += style_frame
+    def prepare_window() -> None:
+        style_frame()
+        if sys.platform == "win32" and icon_path.is_file():
+            from System.Drawing import Icon
+            window.native.Icon = Icon(str(icon_path))
+
+    window.events.before_show += prepare_window
     window.events.restored += style_frame
     webview.start()
     return 0
