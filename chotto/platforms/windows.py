@@ -14,6 +14,7 @@ import sys
 from collections.abc import Iterator, Mapping, MutableMapping
 from typing import Any, Final
 
+from .. import identity
 from .common import (
     APP_NAME,
     MAX_ANCESTORS,
@@ -47,8 +48,8 @@ __all__ = [
 
 _LOG = logging.getLogger("chotto.platforms")
 
-PROGID: Final[str] = "ChottoURL"
-APP_KEY: Final[str] = r"Software\Clients\StartMenuInternet\CHOTTO"
+PROGID: Final[str] = identity.WIN_PROGID
+APP_KEY: Final[str] = rf"Software\Clients\StartMenuInternet\{APP_NAME}"
 _URL_ASSOC: Final[str] = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}"
 _RUN_KEY: Final[str] = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _DETACHED_PROCESS: Final[int] = 0x00000008
@@ -389,7 +390,7 @@ def _preference_rank(name: str) -> int:
     return len(_BROWSER_PREFERENCE)
 
 
-_CHOTTO_EXES: Final[frozenset[str]] = frozenset({"chotto.exe", "chottoagent.exe"})
+_CHOTTO_EXES: Final[frozenset[str]] = identity.WIN_EXE_NAMES
 
 
 def _usable_argv(command: str) -> list[str] | None:
@@ -750,6 +751,6 @@ def detect_caller(cfg: Mapping[str, Any]) -> Caller:
     """
     ancestors, foreground = _evidence()
     zalo = {str(p).lower() for p in cfg["zalo_processes"]}
-    own = {os.path.basename(sys.executable).lower(), "chotto.exe", "chottoagent.exe", "python.exe", "pythonw.exe"}
+    own = {os.path.basename(sys.executable).lower(), *_CHOTTO_EXES, "python.exe", "pythonw.exe"}
     # Bản MSIX không có Zalo trong chuỗi cha, nên chủ yếu dựa vào cửa sổ foreground: app khác ở trước thì mở thẳng.
     return decide_from_evidence(ancestors, foreground, zalo, own)

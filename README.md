@@ -40,6 +40,19 @@ miền rút gọn (ví dụ `bit.ly`).
   Thiếu pywebview hoặc WebView2 thì CHOTTO tự dùng giao diện Tk như cũ; đặt `CHOTTO_UI=tk` để luôn dùng Tk.
 - Đóng gói ra `.exe` / `.app`: `pip install -r requirements.txt` (xem file `requirements.txt`).
 
+## Bản đồ repo
+
+Repo này chứa bốn vùng dùng chung một thư mục gốc. Sửa vùng nào thì xem lệ thuộc của vùng đó trước:
+
+| Vùng | Gồm | Lưu ý khi sửa |
+|---|---|---|
+| **App Desktop** (Python) | `main.py`, `chotto/`, `tests/`, `pyproject.toml`, `requirements.txt` | Chạy toàn bộ `unittest` + `mypy --strict main.py chotto`. Lõi thẩm định (`chotto/core`, `engine.py`, `tier*.py`, `ml/`, `advisor.py`, `plain.py`, `util.py`, `config.py`) không được import giao diện, dịch vụ hay code hệ điều hành (`tests/test_architecture.py` canh; ngoại lệ duy nhất có chủ ý: `config.py` gọi `guardian` để cấu hình hỏng không tắt được Bảo vệ Gia đình). |
+| **Đóng gói / nền tảng khác** | `platforms/PC/{windows,macos}` (Inno, MSIX, py2app), `platforms/android`, `platforms/extension`, `packaging/guides/`, `downloads/` | Danh sách file đóng gói hiện chép ở `build_windows.bat`, `build_msix.py`, `macos_setup.py`: thêm dữ liệu mới thì sửa cả ba. Android và extension giữ BẢN CHÉP của `chotto/data` (đồng bộ bằng `tools/sync_extension_data.py`). |
+| **Website** (GitHub Pages + Vercel) | `index.html`, `privacy.html`, `sakura/`, `community/`, `api/`, `vercel.json`, `assets/`, `favicon.png`, `icon.png`, video giới thiệu | Phục vụ thẳng từ thư mục gốc, nên đừng dời các file này. `vercel.json` đọc `chotto/data/*`, trang tải dùng `chotto/mascot/assets/web/`. Một số test trong `tests/` đọc `api/*.js`. |
+| **Công cụ và tài liệu** | `tools/` (sinh dữ liệu, vector so khớp, đóng gói tải), `docs/` (thiết kế, model ML), `docs/reports/` (báo cáo đo đạc), `docs/archive/` (tài liệu cũ, chỉ để tra cứu) | Không thuộc gói cài đặt. |
+
+Thư mục sinh ra khi làm việc, không commit: `build/`, `dist/`, `.venv/`, `.zero-day/`, `.playwright-mcp/`, `design/`.
+
 ## Cấu trúc
 ```
 CHOTTO/
@@ -100,7 +113,7 @@ CHOTTO/
 │   ├── tests/                test Node (engine, IndexedDB, cập nhật, khớp với Python)
 │   └── e2e/                  test end-to-end bằng Chromium thật trên trang Zalo giả lập
 ├── packaging/guides/               file hướng dẫn trong gói tải (windows/macos/android/extension)
-├── docs/BAO-CAO-DO-CHINH-XAC.md   báo cáo đo độ chính xác v1.2 → v1.3
+├── docs/reports/BAO-CAO-DO-CHINH-XAC.md   báo cáo đo độ chính xác v1.2 → v1.3
 ├── tools/
 │   ├── eval_accuracy.py      đo báo nhầm / tỷ lệ bắt được trên dữ liệu thật (CrUX + Phishing.Database)
 │   ├── calibrate_weights.py  hồi quy logistic để hiệu chỉnh trọng số, kiểm chứng trên tập giữ riêng
@@ -207,7 +220,7 @@ Mọi trọng số và ngưỡng nằm trong `chotto/data/rules.json`; sửa fil
 
 ## Độ chính xác
 Đo Tầng 2 (link chưa ai báo cáo) trên dữ liệu thật, tập giữ riêng không dùng khi chỉnh luật. Chi tiết,
-phương pháp và hạn chế: [`docs/BAO-CAO-DO-CHINH-XAC.md`](docs/BAO-CAO-DO-CHINH-XAC.md).
+phương pháp và hạn chế: [`docs/reports/BAO-CAO-DO-CHINH-XAC.md`](docs/reports/BAO-CAO-DO-CHINH-XAC.md).
 
 | | v1.2 | v1.3 |
 |---|---:|---:|

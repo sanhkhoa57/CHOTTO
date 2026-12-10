@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping, MutableMapping
 from pathlib import Path
 from typing import Any, Final
 
+from .. import identity
 from .common import (
     MAX_ANCESTORS,
     OWN_BUNDLE,
@@ -37,7 +38,7 @@ __all__ = [
 
 _LOG = logging.getLogger("chotto.platforms")
 
-_LAUNCH_AGENT_LABEL: Final[str] = "vn.chotto.agent"
+_LAUNCH_AGENT_LABEL: Final[str] = identity.MAC_LAUNCH_AGENT_LABEL
 _LS_PLIST: Final[str] = "Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist"
 _LSAPPINFO_TIMEOUT_S: Final[float] = 0.75
 _SAFE_BUNDLE: Final[re.Pattern[str]] = re.compile(r"^[A-Za-z0-9.-]+$")

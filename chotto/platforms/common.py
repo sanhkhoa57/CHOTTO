@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from .. import identity
 from ..core.url import SUPPORTED_SCHEMES, get_scheme
 
 __all__ = [
@@ -33,8 +34,8 @@ __all__ = [
 
 _LOG = logging.getLogger("chotto.platforms")
 
-APP_NAME: Final[str] = "CHOTTO"
-OWN_BUNDLE: Final[str] = "vn.chotto.app"          # bundle id của CHOTTO.app (macOS)
+APP_NAME: Final[str] = identity.APP_NAME
+OWN_BUNDLE: Final[str] = identity.MAC_BUNDLE_ID    # bundle id của CHOTTO.app (macOS)
 MAX_ANCESTORS: Final[int] = 6                     # số tầng tiến trình cha / ứng dụng phía trước tối đa cần xét
 _PLACEHOLDERS: Final[tuple[str, ...]] = ("%1", "%l", "%L")
 

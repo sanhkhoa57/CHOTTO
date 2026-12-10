@@ -1,7 +1,7 @@
 # Khoảng trống zero-day của link lừa đảo: CHOTTO (Tầng 2) đi trước blacklist bao lâu?
 
 > **Trạng thái: bản chốt (19/11/2026 14:00 UTC).** Thu thập 150 lần trong đúng 3,0 ngày (16/11 13:41 → 19/11 13:48 UTC),
-> 5.360 tên miền mới. Số liệu gốc: `docs/zero-day-report.md` và `docs/zero-day-report.json`. Thu thập vẫn đang chạy;
+> 5.360 tên miền mới. Số liệu gốc: `docs/reports/zero-day-report.md` và `docs/reports/zero-day-report.json`. Thu thập vẫn đang chạy;
 > muốn cập nhật số liệu dài hơn thì xem mục cuối.
 
 ## 1. Đặt vấn đề
@@ -29,7 +29,7 @@ lừa đảo mới ngay lúc thấy lần đầu, và sớm hơn từng blacklis
 - **ChongLuaDao.** Dự án cộng đồng Việt Nam, nguồn blacklist chính của CHOTTO (`rules.json`, `blacklist_sources`).
   Đây là nguồn có giá trị nhất để so sánh vì nhắm đúng bối cảnh Việt Nam, nhưng API của họ **không truy cập được**
   trong đợt đo này (xem mục 4).
-- **Độ chính xác tĩnh của CHOTTO.** `docs/BAO-CAO-DO-CHINH-XAC.md` đo Tầng 2 trên một danh sách lừa đảo cố định (không
+- **Độ chính xác tĩnh của CHOTTO.** `docs/reports/BAO-CAO-DO-CHINH-XAC.md` đo Tầng 2 trên một danh sách lừa đảo cố định (không
   có yếu tố thời gian): bắt được 24,4% link nhắm VN và 40,6% link toàn cầu ở v1.3. Báo cáo này đặt thêm trục thời
   gian, nên nó cho biết Tầng 2 đi trước blacklist bao lâu chứ không chỉ bắt được bao nhiêu phần trăm.
 
@@ -163,7 +163,7 @@ Cách đọc đúng các con số này:
 - **Không có tên miền nào lọt nằm trên nền tảng hosting miễn phí**: các tên miền này được tính theo hậu tố PRIVATE của PSL
   và đều được cảnh báo.
 
-Danh sách mẫu bị bỏ sót nằm trong `docs/zero-day-report.md`. Ý tưởng cải tiến (làm sau khi đo xong) nằm ở
+Danh sách mẫu bị bỏ sót nằm trong `docs/reports/zero-day-report.md`. Ý tưởng cải tiến (làm sau khi đo xong) nằm ở
 `docs/Y-TUONG-CAI-TIEN.md`.
 
 ## 5. Hạn chế
@@ -216,8 +216,8 @@ Dựa trên 3,0 ngày dữ liệu (150 lần thu thập, 5.360 tên miền mới
 
 ```
 python tools/zero_day_gap.py status
-python tools/zero_day_gap.py report --md docs/zero-day-report.md --json docs/zero-day-report.json
+python tools/zero_day_gap.py report --md docs/reports/zero-day-report.md --json docs/reports/zero-day-report.json
 python tools/zero_day_gap.py plot --out docs
 ```
 
-rồi cập nhật lại các con số ở mục 4 và 6 từ `docs/zero-day-report.md` (bản chốt này dùng số liệu đến 19/11/2026 13:48 UTC).
+rồi cập nhật lại các con số ở mục 4 và 6 từ `docs/reports/zero-day-report.md` (bản chốt này dùng số liệu đến 19/11/2026 13:48 UTC).

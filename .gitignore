@@ -12,6 +12,7 @@ platforms/extension/screenshots/
 .codex/
 .gemini/
 .impeccable/
+.playwright-mcp/
 
 # Bản thử giao diện và dữ liệu làm việc của công cụ thiết kế (không thuộc sản phẩm)
 design/
@@ -37,5 +38,5 @@ CHOTTO.spec
 # Model ML (Tầng 2.5): chỉ commit bản numpy (.npz) + meta; file ONNX gốc lấy từ Output notebook Kaggle (xem docs/ML-MODEL.md)
 chotto/data/ml/*.onnx
 
+# Vercel CLI (thư mục liên kết dự án; .env.local đã bị chặn bởi luật .env.* ở trên)
 .vercel
-.env*

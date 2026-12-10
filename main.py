@@ -34,6 +34,7 @@ from chotto import platforms
 from chotto.platforms import Caller, detect_caller
 from chotto.config import data_dir, load_config, load_rules
 from chotto.core.url import SUPPORTED_SCHEMES, URLParseError, get_scheme, parse_url
+from chotto.identity import WIN_AGENT_EXE_STEM
 
 _LOG = logging.getLogger("chotto")
 _LOG_MAX_BYTES: Final[int] = 1_000_000
@@ -234,7 +235,7 @@ def _trust_os_certificates() -> None:
 
 def _is_startup_alias() -> bool:
     """Đang chạy bằng ``CHOTTOAgent.exe`` (bản sao exe trong gói MSIX, xem ``platforms/PC/windows/build_msix.py``)."""
-    return bool(getattr(sys, "frozen", False)) and Path(sys.executable).stem.lower() == "chottoagent"
+    return bool(getattr(sys, "frozen", False)) and Path(sys.executable).stem.lower() == WIN_AGENT_EXE_STEM
 
 
 def main(argv: list[str]) -> int:

@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any, Final, TextIO
 
 from . import __version__, community, guardian, logdb, platforms
 from .config import SETTINGS_KEYS, config_stamp, load_config, resource_path, update_config, validate_config
+from .identity import REPO_URL, SITE_URL
 from .messages import MESSAGES as _MESSAGES
 from .messages import msg as _msg
 from .platforms import win32_window
@@ -59,10 +60,10 @@ _APP_H: Final[int] = 740
 _APP_MIN_W: Final[int] = 860                       # nhỏ nhất khi kéo giãn (điểm logic)
 _APP_MIN_H: Final[int] = 560
 _SITE_PAGES: Final[Mapping[str, str]] = {
-    "home": "https://chotto.id.vn/", "community": "https://chotto.id.vn/community/",
-    "privacy": "https://chotto.id.vn/privacy",
+    "home": f"{SITE_URL}/", "community": f"{SITE_URL}/community/",
+    "privacy": f"{SITE_URL}/privacy",
     # Báo cáo câu trả lời AI không phù hợp (chính sách Store 11.16).
-    "report": "https://github.com/sanhkhoa57/CHOTTO/issues/new?labels=ai-report&title=%5BAI+report%5D+",
+    "report": f"{REPO_URL}/issues/new?labels=ai-report&title=%5BAI+report%5D+",
 }
 _CONFIG_POLL_S: Final[float] = 1.0          # nhịp xem config.json khi có màn cảnh báo mở
 _UNLOCK_SLACK_S: Final[float] = 0.25          # bù độ trễ hiển thị của đồng hồ đếm ngược phía JavaScript

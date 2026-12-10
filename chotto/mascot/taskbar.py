@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from ..config import MASCOT_DEFAULT_COLORS, MASCOT_FPS_RANGE, config_stamp, data_dir, load_config
+from ..identity import REPO_URL
 from ..platforms import any_process_running, is_default_handler, open_in_real_browser
 from ..platforms import overlay as ov
 from ..util import clamp as _clamp
@@ -137,7 +138,7 @@ _REPORT_LABEL: Final[dict[str, str]] = {"en": "Report last AI answer…", "vi": 
 _REPORT_COPIED: Final[dict[str, str]] = {
     "en": "I copied the question and my answer. Paste them into the report page if you want to send them.",
     "vi": "Tui đã chép câu hỏi và câu trả lời. Muốn gửi thì dán vào trang báo cáo nha."}
-_REPORT_URL: Final[str] = "https://github.com/sanhkhoa57/CHOTTO/issues/new"
+_REPORT_URL: Final[str] = f"{REPO_URL}/issues/new"
 
 
 def report_text(question: str, answer: str, mode: str) -> str:

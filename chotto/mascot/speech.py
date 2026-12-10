@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
 from ..config import data_dir
+from ..identity import SITE_URL
 
 if TYPE_CHECKING:
     from PIL import Image, ImageFont
@@ -30,7 +31,7 @@ __all__ = ["DAILY_LIMIT", "LINES", "LINES_EN", "Kind", "ask", "check_input", "la
 _LOG = logging.getLogger("chotto")
 
 Kind = Literal["normal", "thought", "alert"]
-DEFAULT_API: Final[str] = "https://chotto.id.vn/api/mascot-chat"
+DEFAULT_API: Final[str] = f"{SITE_URL}/api/mascot-chat"
 DAILY_LIMIT: Final[int] = 3                    # chế độ "Miễn phí" (máy chủ Chotto); API riêng / AI local không giới hạn
 MIN_LEN: Final[int] = 4
 MAX_LEN: Final[int] = 150

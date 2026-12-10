@@ -26,8 +26,8 @@ Ba lệnh (chỉ dùng thư viện chuẩn; ``plot`` cần thêm matplotlib):
 Ví dụ:
   python tools/zero_day_gap.py collect
   python tools/zero_day_gap.py status
-  python tools/zero_day_gap.py report --md docs/zero-day-report.md --json docs/zero-day-report.json
-  python tools/zero_day_gap.py plot --out docs
+  python tools/zero_day_gap.py report --md docs/reports/zero-day-report.md --json docs/reports/zero-day-report.json
+  python tools/zero_day_gap.py plot --out docs/reports
 """
 from __future__ import annotations
 
@@ -674,7 +674,7 @@ def main(argv: list[str]) -> int:
     p_report.add_argument("--md", type=Path)
     p_report.add_argument("--json", type=Path)
     p_plot = sub.add_parser("plot", help="vẽ biểu đồ PNG")
-    p_plot.add_argument("--out", type=Path, default=Path("docs"))
+    p_plot.add_argument("--out", type=Path, default=Path("docs/reports"))
     args = parser.parse_args(argv[1:])
 
     try:

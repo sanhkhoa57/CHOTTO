@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any, Final, Protocol
 
 from ..config import data_dir
+from ..identity import IPC_PIPE_PREFIX
 
 __all__ = [
     "MAX_MESSAGE_BYTES",
@@ -97,7 +98,7 @@ def endpoint(directory: Path | None = None) -> tuple[str, str]:
     base = directory or data_dir()
     if sys.platform == "win32":
         tag = hashlib.sha256(str(base.resolve()).lower().encode("utf-8")).hexdigest()[:20]
-        return rf"\\.\pipe\chotto-agent-{tag}", "AF_PIPE"
+        return rf"\\.\pipe\{IPC_PIPE_PREFIX}-{tag}", "AF_PIPE"
     path = base / _SOCKET_FILE
     if len(os.fsencode(path)) > _MAX_UNIX_PATH:
         raise IPCError(f"Đường dẫn socket quá dài: {path}")

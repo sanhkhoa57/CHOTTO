@@ -26,14 +26,14 @@ import time
 from pathlib import Path
 from typing import Final
 
-from chotto import __version__
+from chotto import __version__, identity
 from chotto.platforms.common import OWN_BUNDLE
 
 _LOG = logging.getLogger(__name__)
 _MARK: Final[str] = "install.json"
 _GONE_S: Final[float] = 20.0
 _POLL_S: Final[float] = 4.0
-_KEYCHAIN_SERVICE: Final[str] = "vn.chotto.mascot-byok"   # = chotto.mascot.ai._KEYCHAIN_SERVICE
+_KEYCHAIN_SERVICE: Final[str] = identity.MAC_KEYCHAIN_BYOK_SERVICE   # cùng chotto.mascot.ai._KEYCHAIN_SERVICE
 
 
 def enabled() -> bool:
@@ -58,7 +58,7 @@ def leftover_paths() -> list[Path]:
     """Mọi chỗ CHOTTO để lại trên Mac (dữ liệu + bộ nhớ đệm hệ thống tạo theo bundle id)."""
     lib = Path.home() / "Library"
     return [
-        lib / "Application Support" / "CHOTTO",
+        lib / "Application Support" / identity.DATA_DIR_NAME,
         lib / "Caches" / OWN_BUNDLE,
         lib / "WebKit" / OWN_BUNDLE,
         lib / "HTTPStorages" / OWN_BUNDLE,
@@ -85,7 +85,7 @@ def wipe() -> None:
 
 
 def _data_root() -> Path:
-    return Path.home() / "Library" / "Application Support" / "CHOTTO"
+    return Path.home() / "Library" / "Application Support" / identity.DATA_DIR_NAME
 
 
 def check_reinstall() -> None:

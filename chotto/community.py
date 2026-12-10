@@ -24,6 +24,7 @@ from typing import Any, Final
 from . import logdb
 from .config import data_dir
 from .core.url import URLParseError, domain_to_ascii
+from .identity import SITE_URL
 from .util import is_ip
 
 __all__ = ["PUSH_MIN_SCORE", "PushOutcome", "build_reports", "device_id", "eligible", "push", "reset_device_id"]
@@ -32,7 +33,7 @@ _LOG = logging.getLogger(__name__)
 
 PUSH_MIN_SCORE: Final[int] = 80          # chỉ đẩy dòng điểm LỚN HƠN số này; khớp MIN_SCORE trong api/community-push.js
 PUSH_MAX_DOMAINS: Final[int] = 20        # khớp MAX_REPORTS của máy chủ
-DEFAULT_API: Final[str] = "https://chotto.id.vn/api/community-push"
+DEFAULT_API: Final[str] = f"{SITE_URL}/api/community-push"
 _DEVICE_FILE: Final[str] = "community_device.json"
 _DOMAIN: Final[re.Pattern[str]] = re.compile(r"^(?=.{4,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$")
 

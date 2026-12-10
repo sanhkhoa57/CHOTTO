@@ -25,6 +25,7 @@ from tkinter import font as tkfont
 from typing import TYPE_CHECKING, Any, Final
 
 from . import plain
+from .identity import MAC_BUNDLE_ID
 from .ui_text import lang, tr
 from .util import sanitize_for_display
 
@@ -53,7 +54,7 @@ _WRAP: Final[int] = 470
 _URL_DISPLAY_LIMIT: Final[int] = 120
 _TICK_MS: Final[int] = 200
 _POLL_MS: Final[int] = 100
-_OWN_BUNDLE: Final[str] = "vn.chotto.app"
+_OWN_BUNDLE: Final[str] = MAC_BUNDLE_ID
 _DWMWA_DARK_MODE_OLD: Final[int] = 19
 _DWMWA_DARK_MODE: Final[int] = 20
 _DWMWA_CAPTION_COLOR: Final[int] = 35

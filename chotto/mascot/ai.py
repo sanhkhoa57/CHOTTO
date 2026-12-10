@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from ..config import data_dir, validate_config
+from ..identity import MAC_KEYCHAIN_BYOK_SERVICE
 from ..platforms import dpapi
 from . import local_ai, speech
 
@@ -123,7 +124,7 @@ def api_key_hint() -> str:
     return "••••" + key[-4:] if len(key) >= 12 else "••••"
 
 
-_KEYCHAIN_SERVICE: Final[str] = "vn.chotto.mascot-byok"
+_KEYCHAIN_SERVICE: Final[str] = MAC_KEYCHAIN_BYOK_SERVICE
 
 
 def _keychain(*args: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:

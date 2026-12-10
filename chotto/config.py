@@ -18,6 +18,8 @@ from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any, Final, Literal, TypedDict, cast
 
+from .identity import DATA_DIR_NAME
+
 __all__ = [
     "DEFAULTS",
     "MASCOT_DEFAULT_COLORS",
@@ -277,7 +279,7 @@ def _package_local_state() -> Path | None:
                 buffer = ctypes.create_unicode_buffer(max(length.value, 1))
                 local = os.environ.get("LOCALAPPDATA")
                 if length.value and get(ctypes.byref(length), buffer) == 0 and buffer.value and local:
-                    found = Path(local) / "Packages" / buffer.value / "LocalState" / "CHOTTO"
+                    found = Path(local) / "Packages" / buffer.value / "LocalState" / DATA_DIR_NAME
             except (AttributeError, OSError):
                 found = None
         _PACKAGE_STATE.append(found)
@@ -298,11 +300,11 @@ def data_dir() -> Path:
     elif (package := _package_local_state()) is not None:
         directory = package
     elif sys.platform == "win32":
-        directory = Path(os.environ.get("APPDATA") or Path.home()) / "CHOTTO"
+        directory = Path(os.environ.get("APPDATA") or Path.home()) / DATA_DIR_NAME
     elif sys.platform == "darwin":
-        directory = Path.home() / "Library" / "Application Support" / "CHOTTO"
+        directory = Path.home() / "Library" / "Application Support" / DATA_DIR_NAME
     else:
-        directory = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "CHOTTO"
+        directory = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / DATA_DIR_NAME
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 
