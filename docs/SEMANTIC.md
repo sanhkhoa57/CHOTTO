@@ -112,3 +112,20 @@ Dữ liệu: PhreshPhish 100k/lớp + challenge set 5.379 trang (407 trang còn 
 - Thư viện kit: 63 kit nhưng ngưỡng cosine tự đặt ra 1,01 (có trang sạch trùng gần như y hệt một "kit"), tức là lớp kNN tự tắt. Cần duyệt nhãn các cụm trước khi dùng.
 - PhreshPhish test: AUC 0,954, AP 0,937. Độ trễ int8 CPU 156 ms/trang.
 - **Quyết định: chưa bật `on`.** Có thể chạy `shadow` để thu ca bất đồng khi đã cài onnxruntime.
+
+### Giảm kích thước: cắt từ vựng (10/12/2026, đo thật)
+Notebook `chotto/ml/chotto_page_prune_vocab.ipynb` (chạy trên output của notebook train): giữ các token xuất hiện ≥ 2 lần
+trong dữ liệu train (PhreshPhish + challenge set) + token đặc biệt + mọi token một ký tự, cắt bảng nhúng, viết lại
+`tokenizer.json`, xuất lại ONNX int8. Head, ngưỡng, kits.json giữ nguyên.
+
+| | Trước | Sau |
+|---|---|---|
+| Từ vựng | 250.002 | 102.355 (phủ 99,97% lượt token trong dữ liệu) |
+| `encoder.onnx` | 118,1 MB | **61,4 MB** |
+| `tokenizer.json` | 17,1 MB | 3,8 MB |
+| Zip | 83 MB | 42 MB |
+
+Độ lệch trên 3.258 trang (1.758 trang Việt val/test + 1.500 PhreshPhish): cosine nhúng trung bình 0,99988, phân vị 1% 0,9964,
+thấp nhất 0,970; |Δp| phân vị 99% 0,026 (lớn nhất 0,35, một trang); 2 trang đổi phía ngưỡng thấp, 1 trang đổi phía ngưỡng cao.
+Độ trễ không đổi (~237 ms/trang trên CPU Kaggle): thời gian nằm ở 12 lớp transformer, không ở bảng nhúng.
+Từ vựng còn lớn vì PhreshPhish có nhiều ngôn ngữ; muốn nhỏ hơn nữa thì chỉ giữ token của dữ liệu Việt + Anh.
