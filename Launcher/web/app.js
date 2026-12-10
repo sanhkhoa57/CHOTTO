@@ -17,7 +17,7 @@ const I18N = {
     highlights_heading: "Tính năng",
     desc_heading: "Mô tả",
     right_heading: "Tài khoản",
-    tab_account: "Tài khoản & Token",
+    tab_account: "Tài khoản",
     tab_plans: "Gói Pro / Ultra",
     tab_devices: "Thiết bị (1/1)",
     plan_sub: "Dùng cho 1 máy",
@@ -72,7 +72,7 @@ const I18N = {
     highlights_heading: "Features",
     desc_heading: "Description",
     right_heading: "Account",
-    tab_account: "Account & Token",
+    tab_account: "Account",
     tab_plans: "Plans",
     tab_devices: "Device (1/1)",
     plan_sub: "For 1 device",
@@ -408,16 +408,6 @@ function renderModal() {
                </div>`
         }
       </div>
-      <div class="m-card">
-        <div class="m-row">
-          <strong>${t("token_title")}</strong>
-          <div class="m-actions">
-            <button class="m-btn" id="m-issue" ${appState.user ? "" : "disabled"}>${t("issue_token")}</button>
-            <button class="m-btn primary" id="m-copy" ${appState.last_token ? "" : "disabled"}>${t("copy_token")}</button>
-          </div>
-        </div>
-        <div class="token-box mono">${appState.last_token || "—"}</div>
-      </div>
     `;
     const loginBtn = document.getElementById("m-login");
     if (loginBtn) {
@@ -430,14 +420,6 @@ function renderModal() {
     if (logoutBtn) {
       logoutBtn.addEventListener("click", async () => applyResponse(await window.pywebview.api.logout()));
     }
-    document.getElementById("m-issue").addEventListener("click", async () => {
-      applyResponse(await window.pywebview.api.issue_token());
-    });
-    document.getElementById("m-copy").addEventListener("click", async () => {
-      if (!appState.last_token) return;
-      await navigator.clipboard.writeText(appState.last_token);
-      showToast(t("copied"));
-    });
   } else if (modalTab === "plans") {
     body.innerHTML = `<div class="m-plans">${PLANS.map((p) => {
       const cur = appState.tier === p.tier;

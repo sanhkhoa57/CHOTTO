@@ -22,7 +22,7 @@ import build_msix as common  # noqa: E402  (run, sdk_tool, check_architecture, s
 ROOT = common.ROOT
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
-VERSION = "1.0.0.0"
+VERSION = "1.0.1.0"
 EXE = "ChottoLauncher"
 
 # (tên file, rộng, cao) của ảnh tile tham chiếu trong manifest
