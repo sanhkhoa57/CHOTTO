@@ -68,7 +68,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_protocols_startup_and_capabilities(self) -> None:
         protocols = {p.get("Name") for p in self.root.iterfind(".//uap3:Protocol", NS)}
-        self.assertEqual(protocols, {"http", "https"})
+        self.assertEqual(protocols, {"http", "https", "chotto-link"})     # chotto-link: Chotto Launcher gửi vé bản quyền
         task = self.root.find(".//desktop:Extension[@Category='windows.startupTask']", NS)
         self.assertIsNotNone(task)
         assert task is not None

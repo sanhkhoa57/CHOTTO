@@ -206,3 +206,6 @@
 /* "Trình duyệt mở link": trình duyệt đã chọn bị gỡ (.opt small đặt display:block nên phải tự ẩn khi [hidden]) */
 .opt small.browser-gone { color: var(--caution); }
 .opt small.browser-gone[hidden] { display: none; }
+
+/* Nút gạt bị khóa (vd. Tầng 2.5 ở gói Free): xám, không bấm được */
+.switch:disabled { opacity: .45; cursor: not-allowed; }

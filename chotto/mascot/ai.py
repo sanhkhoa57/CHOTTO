@@ -333,9 +333,10 @@ def check_link(link: str, cfg: Mapping[str, Any]) -> Answer | None:
 
     ``None`` nếu engine không phân tích được.
     """
+    from .. import license
     from ..engine import Engine
 
-    engine = Engine(validate_config({**cfg, "tier3_enabled": False}))
+    engine = Engine(license.gate(validate_config({**cfg, "tier3_enabled": False})))     # gói Free: Tầng 2.5 tắt
     try:
         result = engine.inspect(link)
     finally:

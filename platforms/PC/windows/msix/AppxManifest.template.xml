@@ -47,6 +47,12 @@
             <uap:DisplayName>CHOTTO</uap:DisplayName>
           </uap3:Protocol>
         </uap3:Extension>
+        <!-- chotto-link:// = Chotto Launcher mở app và gửi vé bản quyền (chotto/license.py). -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="chotto-link" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>CHOTTO</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
         <!-- Agent thường trú khi đăng nhập. StartupTask không nhận tham số: CHOTTOAgent.exe là bản sao của CHOTTO.exe,
              main.py thấy tên này thì chạy "agent". Người dùng tắt được ở Cài đặt > Ứng dụng > Khởi động. -->
         <desktop:Extension Category="windows.startupTask" Executable="CHOTTOAgent.exe" EntryPoint="Windows.FullTrustApplication">

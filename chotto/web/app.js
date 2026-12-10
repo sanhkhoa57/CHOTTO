@@ -135,6 +135,7 @@
     $("#bgCard").hidden = !s.background_toggle;
     $("#bgNote").hidden = s.settings.agent_enabled !== false;
     $("#mlNote").hidden = s.ml_available !== false;               // bản cài chưa kèm model: nút vẫn lưu được
+    licenseRender(s);
     $$("#seconds button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.s) === s.settings.friction_seconds));
     $$("#buddyStartup button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === (s.settings.mascot_startup || "login")));
     SLIDERS.forEach((x) => { if (document.activeElement !== x.input) x.show(s.settings[x.key] || x.fallback); });   // đang kéo thì không giật thanh về chỗ cũ
@@ -260,6 +261,16 @@
     return result ? result.reply : { ok: false, cancelled: true };
   }
 
+  // Gói Free: Tầng 2.5 tắt (máy không chạy nó) và nút bị khóa xám; dòng #mlPro + chú thích "i" giải thích vì sao.
+  function licenseRender(s) {
+    const lic = s.license || { pro: true, tier: "pro" };
+    const ml = $('.switch[data-key="ml_enabled"]');
+    if (!lic.pro) ml.setAttribute("aria-checked", "false");
+    ml.disabled = !lic.pro;
+    $("#mlPro").hidden = !!lic.pro;
+    $("#planName").textContent = t(lic.pro ? "set.planPro" : "set.planFree");
+  }
+
   // Đưa các nút gạt về đúng cấu hình đã lưu. Hộp PIN mở lâu thì lượt làm mới định kỳ có thể đã vẽ lại nút theo cấu hình CŨ
   // trong lúc chờ, nên lưu xong phải vẽ lại, không thì nút kẹt ở trạng thái cũ (đã gặp với "Chạy ngầm" khi Guardian bật).
   function syncSwitches() {
@@ -269,6 +280,7 @@
       if (k in state.settings) sw.setAttribute("aria-checked", k === "unknown_source_policy" ? state.settings[k] === "inspect" : !!state.settings[k]);
     });
     $("#bgNote").hidden = state.settings.agent_enabled !== false;
+    licenseRender(state);
   }
 
   async function save(patch, revert) {
@@ -942,6 +954,7 @@
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
     ml_available: !location.search.includes("noml"),
+    license: { pro: !location.search.includes("free"), tier: location.search.includes("free") ? "free" : "pro" },
     background_toggle: true,
     settings: { browser_pick: location.search.includes("gone") ? "Vivaldi" : "", guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", agent_enabled: !location.search.includes("nobg"), tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",

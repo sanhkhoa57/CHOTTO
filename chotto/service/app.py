@@ -19,7 +19,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from typing import TYPE_CHECKING, Any, Final
 
-from .. import guardian, logdb, platforms
+from .. import guardian, license, logdb, platforms
 from ..config import SETTINGS_KEYS, Config, config_stamp, load_config, load_rules, config_lock, update_config
 from ..messages import msg
 from ..platforms import Caller, detect_caller
@@ -272,7 +272,7 @@ def build_handler(cfg: Config, root: tk.Tk | None, web: WebUI | None = None,
 
     return LinkHandler(
         cfg=cfg,
-        engine_factory=lambda: Engine(cfg),
+        engine_factory=lambda: Engine(license.gate(cfg)),          # gói Free: Tầng 2.5 tắt
         present=present,
         open_url=lambda target: platforms.open_in_real_browser(target, cfg),
         alert=lambda message: ui.native_alert("CHOTTO", message),
@@ -472,15 +472,15 @@ class _HandlerCache:
         self._root = root
         self._web = web
         self._notify = notify
-        self._stamp: tuple[int, int] | None = None
+        self._stamp: tuple[tuple[int, int] | None, bool] | None = None
         self._handler: LinkHandler | None = None
 
     def get(self) -> LinkHandler:
-        """Handler hiện hành (nạp lại cấu hình nếu file đã đổi)."""
-        stamp = config_stamp()
+        """Handler hiện hành (nạp lại khi cấu hình đổi hoặc gói Free/Pro đổi: Tầng 2.5 bật/tắt theo gói)."""
+        stamp = (config_stamp(), license.is_pro())
         if self._handler is None or stamp != self._stamp:
             if self._handler is not None:
-                _LOG.info("config.json thay đổi, nạp lại cấu hình")
+                _LOG.info("Cấu hình hoặc gói bản quyền thay đổi, nạp lại")
             self._stamp = stamp
             self._handler = build_handler(load_config(), self._root, self._web, self._notify)
         return self._handler
@@ -547,7 +547,7 @@ def run_resident(open_settings_after_ms: int | None = None, show_settings_now: b
     from ..ml import url_model
 
     ui.enable_dpi_awareness()
-    url_model.preload(load_config()["ml_enabled"])      # numpy phải nạp ở luồng chính, trước Tk (xem preload)
+    url_model.preload(license.gate(load_config())["ml_enabled"])      # numpy phải nạp ở luồng chính, trước Tk (xem preload)
     root = _create_root()
     if root is None:
         return 1

@@ -354,7 +354,10 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
     tk.Label(frame, text=tr("settings.tagline", language), bg=BG, fg=MUTED,
              font=(ui_font, 10)).pack(anchor="w", pady=(0, 12))
 
-    var_ml = tk.BooleanVar(value=bool(working["ml_enabled"]))
+    from . import license
+
+    ml_locked = not license.is_pro()                    # gói Free: Tầng 2.5 tắt, ô bị khóa
+    var_ml = tk.BooleanVar(value=bool(working["ml_enabled"]) and not ml_locked)
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
     var_advice = tk.BooleanVar(value=bool(working["ai_advice"]))
     var_log = tk.BooleanVar(value=bool(working["log_decisions"]))
@@ -365,7 +368,10 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
         return tk.Checkbutton(frame, text=text, variable=variable, bg=BG, fg=FG, selectcolor=PANEL,
                               activebackground=BG, activeforeground=FG, anchor="w", font=(ui_font, 10))
 
-    checkbox(tr("set.ml", language), var_ml).pack(fill="x")
+    ml_box = checkbox(tr("set.mlPro" if ml_locked else "set.ml", language), var_ml)
+    ml_box.pack(fill="x")
+    if ml_locked:
+        ml_box.configure(state="disabled")
     checkbox(tr("set.tier3", language), var_tier3).pack(fill="x")
     checkbox(tr("set.advice", language), var_advice).pack(fill="x")
     checkbox(tr("set.unknown", language), var_unknown).pack(fill="x")
@@ -391,10 +397,12 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
             return
         var_seconds.set(seconds)
         # Chỉ gửi đúng các khóa cửa sổ này sửa: gửi cả bản chụp lúc mở là ghi đè Guardian Mode / nhân vật vừa đổi ở nơi khác.
-        edited: dict[str, Any] = {"ml_enabled": var_ml.get(), "tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
+        edited: dict[str, Any] = {"tier3_enabled": var_tier3.get(), "ai_advice": var_advice.get(),
                                   "log_decisions": var_log.get(),
                                   "unknown_source_policy": "inspect" if var_unknown.get() else "forward",
                                   "friction_seconds": seconds}
+        if not ml_locked:                                # khóa thì giữ nguyên lựa chọn cũ của người dùng
+            edited["ml_enabled"] = var_ml.get()
         working.update(edited)
         from . import guardian
         from .config import load_config, validate_config

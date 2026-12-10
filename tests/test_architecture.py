@@ -24,7 +24,8 @@ FORBIDDEN_INTERNAL: tuple[str, ...] = (
     "chotto.service", "chotto.webhost", "chotto.viewmodel", "chotto.shield", "chotto.messages",
     "chotto.ui", "chotto.ui_shield", "chotto.ui_guardian", "chotto.ui_text",
     "chotto.mascot", "chotto.platforms", "chotto.guardian", "chotto.logdb", "chotto.community",
-    "chotto.ecosystem",            # chốt bản quyền free/pro/ultra (sau này) chỉ được hỏi từ lớp giao diện
+    "chotto.ecosystem",
+    "chotto.license",              # gói Free/Pro: lớp dịch vụ/giao diện gọi license.gate(cfg) trước khi dựng Engine
 )
 # Thư viện giao diện bên thứ ba.
 FORBIDDEN_EXTERNAL: tuple[str, ...] = ("tkinter", "webview", "PIL")

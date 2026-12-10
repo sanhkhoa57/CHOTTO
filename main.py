@@ -34,7 +34,7 @@ from chotto import platforms
 from chotto.platforms import Caller, detect_caller
 from chotto.config import data_dir, load_config, load_rules
 from chotto.core.url import SUPPORTED_SCHEMES, URLParseError, get_scheme, parse_url
-from chotto.identity import WIN_AGENT_EXE_STEM
+from chotto.identity import LINK_SCHEME, WIN_AGENT_EXE_STEM
 
 _LOG = logging.getLogger("chotto")
 _LOG_MAX_BYTES: Final[int] = 1_000_000
@@ -143,6 +143,12 @@ def _run_command(target: str | None, argument: str | None, force: bool, gui: boo
     Raises:
         OSError, BlacklistError, PlatformSetupError, ValueError: Lỗi của lệnh (``main`` xử lý).
     """
+    if target and get_scheme(target) == LINK_SCHEME:
+        # Lệnh của Chotto Launcher (mở app / nhận vé / bỏ vé): rẽ TRƯỚC nhánh http/https, không bao giờ đi vào engine.
+        from chotto.license import handle_link
+
+        code, open_app = handle_link(target)
+        return _run_command(None, None, False, True) if open_app else code
     if target and get_scheme(target) in SUPPORTED_SCHEMES:
         return launch(target, force)
     if target == "check" and argument:
@@ -255,8 +261,10 @@ def main(argv: list[str]) -> int:
         if not load_config().get("agent_enabled", True):
             return 0
         target = "agent"
-    if target and get_scheme(target):
-        shown: str | None = host_for_log(target) if load_config().get("log_decisions", True) else "<ẩn>"
+    if target and get_scheme(target) == LINK_SCHEME:
+        shown: str | None = target.split("?", 1)[0][:40]         # không bao giờ ghi vé (token) vào log
+    elif target and get_scheme(target):
+        shown = host_for_log(target) if load_config().get("log_decisions", True) else "<ẩn>"
     else:
         shown = target
     _LOG.info("KHOI DONG lệnh=%s", shown)

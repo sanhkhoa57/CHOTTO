@@ -148,9 +148,11 @@ def _shorten(value: str) -> str:
 
 def _inspect(link: str) -> Result:
     """Thẩm định bằng đúng cấu hình của người dùng, như một link vừa được bấm."""
+    from .. import license
+    from ..config import load_config
     from ..engine import Engine
 
-    engine = Engine()
+    engine = Engine(license.gate(load_config()))           # gói Free: Tầng 2.5 tắt, như link bấm thật
     try:
         return engine.inspect(link)
     finally:

@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import sys
 import threading
+import urllib.parse
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 # Allow running both `python Launcher/main.py` and `python -m Launcher.main`
 _ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +14,7 @@ if str(_ROOT) not in sys.path:
 
 from Launcher.cloud import CloudBackend
 from Launcher.license_crypto import Tier
-from Launcher.registry import launch_app, list_apps
+from Launcher.registry import launch_app, list_apps, send_link
 
 
 RENEW_EVERY_S = 6 * 60 * 60
@@ -45,53 +46,56 @@ def _apply_black_window_frame(window: Any) -> bool:
 class LauncherAPI:
     """JavaScript bridge exposed to the pywebview frontend."""
 
-    def __init__(self) -> None:
+    def __init__(self, send: Callable[[str, str], bool] = send_link) -> None:
         self._backend = CloudBackend()
         self._window: Any = None
+        self._send = send
+        self._shared: str | None = None  # token CHOTTO last received ("" = told to drop it)
+        self._share_lock = threading.Lock()
 
     def bind_window(self, window: Any) -> None:
         self._window = window
 
+    def _share_license(self, state: dict[str, Any]) -> None:
+        """Hand CHOTTO the current token (or tell it to drop one) whenever it changes."""
+        token = state.get("last_token") if state.get("token_valid") else ""
+        token = token if isinstance(token, str) else ""
+        with self._share_lock:
+            if token == self._shared:
+                return
+            command = f"sync?token={urllib.parse.quote(token, safe='')}" if token else "deactivate"
+            if self._send("chotto-link", command):
+                self._shared = token
+
+    def _done(self, res: dict[str, Any]) -> dict[str, Any]:
+        if isinstance(res.get("state"), dict):
+            self._share_license(res["state"])
+        res["apps"] = list_apps()
+        return res
+
     def bootstrap(self) -> dict[str, Any]:
-        return {
-            "state": self._backend.get_state(),
-            "apps": list_apps(),
-        }
+        return self._done({"state": self._backend.get_state()})
 
     def sync(self) -> dict[str, Any]:
-        res = self._backend.sync()
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.sync())
 
     def login(self) -> dict[str, Any]:
-        res = self._backend.login()
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.login())
 
     def logout(self) -> dict[str, Any]:
-        res = self._backend.logout()
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.logout())
 
     def set_plan(self, tier: Tier) -> dict[str, Any]:
-        res = self._backend.set_plan(tier)
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.set_plan(tier))
 
     def register_device(self) -> dict[str, Any]:
-        res = self._backend.register_current_device()
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.register_current_device())
 
     def remove_device(self, machine_id: str) -> dict[str, Any]:
-        res = self._backend.remove_device(machine_id)
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.remove_device(machine_id))
 
     def issue_token(self) -> dict[str, Any]:
-        res = self._backend.issue_token()
-        res["apps"] = list_apps()
-        return res
+        return self._done(self._backend.issue_token())
 
     def launch_app(self, app_id: str) -> dict[str, Any]:
         return launch_app(app_id)

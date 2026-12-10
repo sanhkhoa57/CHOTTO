@@ -16,6 +16,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "today": "Scam list updated at {time} today", "yesterday": "Scam list updated at {time} yesterday",
         "date": "Scam list updated on {date}",
         "save_failed": "Couldn't save settings: {error}", "empty": "Paste a link first",
+        "pro_only": "Tier 2.5 needs the Pro plan. Upgrade in Chotto Launcher.",
         "check_failed": "Chotto couldn't check this link", "not_link": "This doesn't look like a link",
         # Phần mềm không tự đặt mặc định được: người dùng còn một bước xác nhận trong cửa sổ hệ thống vừa mở.
         "installed": ("Almost done: confirm CHOTTO as the app for web links in system settings "
@@ -63,6 +64,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "today": "Danh sách lừa đảo cập nhật lúc {time} hôm nay",
         "yesterday": "Danh sách lừa đảo cập nhật lúc {time} hôm qua", "date": "Danh sách lừa đảo cập nhật ngày {date}",
         "save_failed": "Không lưu được cài đặt: {error}", "empty": "Hãy dán một link",
+        "pro_only": "Tầng 2.5 cần gói Pro. Nâng cấp trong Chotto Launcher.",
         "check_failed": "Chotto không kiểm tra được link này", "not_link": "Đây không giống một link",
         "updated": "Đã nạp {count} mục vào danh sách đen.",
         "unchanged": ("Không có dữ liệu mới (các nguồn không đổi hoặc không tải được); danh sách hiện tại vẫn được giữ. "

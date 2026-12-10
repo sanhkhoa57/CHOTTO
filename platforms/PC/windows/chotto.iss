@@ -41,6 +41,13 @@ Source: "..\..\..\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversi
 Name: "{autodesktop}\CHOTTO"; Filename: "{app}\CHOTTO.exe"; IconFilename: "{app}\CHOTTO.exe"
 Name: "{autoprograms}\CHOTTO"; Filename: "{app}\CHOTTO.exe"; IconFilename: "{app}\CHOTTO.exe"
 
+[Registry]
+; chotto-link:// = Chotto Launcher mở app / gửi vé bản quyền (chotto/license.py). Khóa RIÊNG, không dùng ProgId ChottoURL.
+Root: HKCU; Subkey: "Software\Classes\chotto-link"; ValueType: string; ValueName: ""; ValueData: "URL:CHOTTO Link"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\chotto-link"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\chotto-link\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\CHOTTO.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\chotto-link\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\CHOTTO.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\CHOTTO.exe"; Description: "Launch CHOTTO"; Flags: nowait postinstall skipifsilent
 

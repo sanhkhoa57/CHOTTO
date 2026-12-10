@@ -1,0 +1,343 @@
+"""Gói bản quyền (Free/Pro) do Chotto Launcher cấp: nhận vé, kiểm vé NGOẠI TUYẾN, và khóa tính năng Pro.
+
+Vé (token) = ``<payload b64url>.<chữ ký b64url>``, ký Ed25519 bằng khóa bí mật của máy chủ bản quyền; byte y hệt
+``Launcher/license_crypto.sign_token``. Ở đây chỉ có KIỂM (khóa công khai), không ký được.
+
+Vé hợp lệ khi: đúng chữ ký, đúng mã máy này, chưa hết hạn, đồng hồ máy không bị chỉnh lùi. Sai bất kỳ điều gì = ``free``.
+Vé hỏng KHÔNG BAO GIỜ tắt bảo vệ: chỉ tính năng Pro bị khóa.
+
+Launcher gửi vé sang bằng ``chotto-link://sync?token=…`` và gỡ bằng ``chotto-link://deactivate`` (``handle_link``,
+gọi từ ``main.py`` TRƯỚC nhánh http/https). Vé lưu ở ``data_dir()/license.json``, KHÔNG nằm trong ``config.json``.
+
+Tính năng Pro hiện có: Tầng 2.5 (``gate``). Lõi thẩm định (``engine``…) không import module này: lớp dịch vụ/giao diện
+gọi ``gate(cfg)`` trước khi dựng ``Engine`` (``tests/test_architecture.py`` khóa ranh giới này).
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import logging
+import os
+import platform
+import threading
+import time
+import urllib.parse
+import uuid
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from typing import Any, Final, TypeVar
+
+from .config import atomic_write_text, data_dir
+from .identity import LINK_SCHEME
+
+__all__ = ["PUBLIC_KEY", "LicenseStatus", "gate", "handle_link", "is_pro", "machine_id", "status", "verify"]
+
+_LOG = logging.getLogger(__name__)
+
+#: Khóa công khai của máy chủ bản quyền (khớp ``Launcher/cloud.LICENSE_PUBLIC_KEY``, có test so).
+PUBLIC_KEY: Final[str] = "_lgSAjZcRGET9ttrGF41KE9Mq7glBHK2I_eET9mKOhQ"
+TIERS: Final[tuple[str, ...]] = ("free", "pro", "ultra")
+PRO_TIERS: Final[frozenset[str]] = frozenset({"pro", "ultra"})
+_FILE: Final[str] = "license.json"
+_CLOCK_SLACK_S: Final[int] = 300            # lệch đồng hồ cho phép trước khi coi là chỉnh lùi
+_SEEN_WRITE_EVERY_S: Final[int] = 3600      # ghi "lần cuối thấy" tối đa 1 lần/giờ (không ghi đĩa mỗi lần hỏi)
+_MAX_TOKEN: Final[int] = 4096
+
+# --- Ed25519 (RFC 8032), chỉ phần KIỂM, chép từ Launcher/license_crypto.py --------------------------------------
+_Q: Final[int] = 2**255 - 19
+_L: Final[int] = 2**252 + 27742317777372353535851937790883648493
+_D: Final[int] = (-121665 * pow(121666, _Q - 2, _Q)) % _Q
+_I: Final[int] = pow(2, (_Q - 1) // 4, _Q)
+_Point = tuple[int, int, int, int]
+
+
+def _xrecover(y: int) -> int:
+    xx = (y * y - 1) * pow(_D * y * y + 1, _Q - 2, _Q)
+    x = pow(xx, (_Q + 3) // 8, _Q)
+    if (x * x - xx) % _Q != 0:
+        x = (x * _I) % _Q
+    return _Q - x if x % 2 else x
+
+
+_BY: Final[int] = (4 * pow(5, _Q - 2, _Q)) % _Q
+_BX: Final[int] = _xrecover(_BY)
+_B: Final[_Point] = (_BX, _BY, 1, (_BX * _BY) % _Q)
+
+
+def _add(p: _Point, q: _Point) -> _Point:
+    x1, y1, z1, t1 = p
+    x2, y2, z2, t2 = q
+    a = ((y1 - x1) * (y2 - x2)) % _Q
+    b = ((y1 + x1) * (y2 + x2)) % _Q
+    c = (2 * t1 * t2 * _D) % _Q
+    d = (2 * z1 * z2) % _Q
+    e, f, g, h = b - a, d - c, d + c, b + a
+    return (e * f) % _Q, (g * h) % _Q, (f * g) % _Q, (e * h) % _Q
+
+
+def _mul(p: _Point, e: int) -> _Point:
+    acc: _Point = (0, 1, 1, 0)
+    while e > 0:
+        if e & 1:
+            acc = _add(acc, p)
+        p = _add(p, p)
+        e >>= 1
+    return acc
+
+
+def _decode(s: bytes) -> _Point:
+    if len(s) != 32:
+        raise ValueError("độ dài điểm sai")
+    y = int.from_bytes(s, "little") & ((1 << 255) - 1)
+    if y >= _Q:
+        raise ValueError("y ngoài miền")
+    x = _xrecover(y)
+    if (x & 1) != ((s[31] >> 7) & 1):
+        x = _Q - x
+    if (-x * x + y * y - 1 - _D * x * x * y * y) % _Q != 0:
+        raise ValueError("điểm không nằm trên đường cong")
+    return x, y, 1, (x * y) % _Q
+
+
+def _ed25519_verify(pk: bytes, msg: bytes, sig: bytes) -> bool:
+    if len(pk) != 32 or len(sig) != 64:
+        return False
+    try:
+        a_pt, r_pt = _decode(pk), _decode(sig[:32])
+    except ValueError:
+        return False
+    s = int.from_bytes(sig[32:], "little")
+    if s >= _L:
+        return False
+    k = int.from_bytes(hashlib.sha512(sig[:32] + pk + msg).digest(), "little") % _L
+    x1, y1, z1, _ = _mul(_B, s)
+    x2, y2, z2, _ = _add(r_pt, _mul(a_pt, k))
+    return (x1 * z2 - x2 * z1) % _Q == 0 and (y1 * z2 - y2 * z1) % _Q == 0
+
+
+def _b64u(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+# --- mã máy --------------------------------------------------------------------------------------------------------
+def machine_id() -> str:
+    """Mã máy 32 ký tự hex, Y HỆT ``Launcher/license_crypto.get_machine_id`` (băm MachineGuid, không gửi đi đâu)."""
+    raw = ""
+    if os.name == "nt":
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
+                value, _ = winreg.QueryValueEx(key, "MachineGuid")
+                if isinstance(value, str) and value.strip():
+                    raw = value.strip()
+        except OSError:
+            raw = ""
+    if not raw:
+        raw = f"{platform.node()}:{uuid.getnode()}"
+    return hashlib.sha256(f"chotto-machine:{raw}".encode("utf-8")).hexdigest()[:32]
+
+
+# --- kiểm vé -------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class LicenseStatus:
+    """Kết quả kiểm vé. ``tier`` luôn là ``free`` khi ``valid`` sai."""
+
+    valid: bool
+    tier: str
+    issued_at: int
+    expires_at: int
+    reason: str            # ok | none | malformed | signature | payload | machine | expired | clock
+
+
+_NONE = LicenseStatus(False, "free", 0, 0, "none")
+_PERMANENT: Final[frozenset[str]] = frozenset({"malformed", "signature", "payload", "machine"})   # không đổi theo thời gian
+
+
+def verify(token: str, *, mid: str | None = None, now: int | None = None, last_seen: int = 0,
+           public_key: str | None = None) -> LicenseStatus:
+    """Kiểm vé ngoại tuyến (``public_key`` = ``PUBLIC_KEY`` khi bỏ trống). Không ném lỗi."""
+    public_key = PUBLIC_KEY if public_key is None else public_key
+    def bad(reason: str) -> LicenseStatus:
+        return LicenseStatus(False, "free", 0, 0, reason)
+
+    if not isinstance(token, str) or not token or len(token) > _MAX_TOKEN or token.count(".") != 1:
+        return bad("malformed")
+    payload_b64, sig_b64 = token.split(".")
+    try:
+        ok = _ed25519_verify(_b64u(public_key), payload_b64.encode("ascii"), _b64u(sig_b64))
+    except (ValueError, UnicodeEncodeError):
+        ok = False
+    if not ok:
+        return bad("signature")
+    try:
+        payload = json.loads(_b64u(payload_b64).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return bad("payload")
+    if not isinstance(payload, dict):
+        return bad("payload")
+    tier, iat, exp, token_mid = payload.get("tier"), payload.get("iat"), payload.get("exp"), payload.get("mid")
+    if tier not in TIERS or not isinstance(token_mid, str) or not all(
+            isinstance(v, int) and not isinstance(v, bool) for v in (iat, exp)):
+        return bad("payload")
+    assert isinstance(iat, int) and isinstance(exp, int) and isinstance(tier, str)
+    if token_mid != (mid or machine_id()):
+        return bad("machine")
+    current = int(time.time()) if now is None else now
+    if current < max(iat, last_seen) - _CLOCK_SLACK_S:
+        return bad("clock")
+    if exp <= current:
+        return bad("expired")
+    return LicenseStatus(True, tier, iat, exp, "ok")
+
+
+# --- lưu trữ -------------------------------------------------------------------------------------------------------
+_LOCK = threading.Lock()
+_CACHE: dict[str, Any] = {}       # {"stamp": (mtime_ns, size) | None, "data": dict}
+
+
+def _path() -> Any:
+    return data_dir() / _FILE
+
+
+def _read() -> dict[str, Any]:
+    """Nội dung ``license.json`` (đọc lại khi file đổi). Lỗi/thiếu file = ``{}``."""
+    path = _path()
+    try:
+        info = os.stat(path)
+        stamp: tuple[int, int] | None = (info.st_mtime_ns, info.st_size)
+    except OSError:
+        stamp = None
+    with _LOCK:
+        if _CACHE.get("stamp") == stamp and "data" in _CACHE:
+            return dict(_CACHE["data"])
+        data: Any = {}
+        if stamp is not None:
+            try:
+                data = json.loads(path.read_text("utf-8"))
+            except (OSError, ValueError):
+                _LOG.warning("license.json hỏng, coi như gói Free")
+                data = {}
+        if not isinstance(data, dict):
+            data = {}
+        _CACHE.update(stamp=stamp, data=data, checked=None)
+        return dict(data)
+
+
+def _write(data: Mapping[str, Any]) -> None:
+    atomic_write_text(_path(), json.dumps(dict(data)))
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def status(now: int | None = None) -> LicenseStatus:
+    """Gói hiện hành của máy này. Rẻ: chỉ kiểm chữ ký lại khi ``license.json`` đổi."""
+    data = _read()
+    token = data.get("token")
+    if not isinstance(token, str) or not token:
+        return _NONE
+    current = int(time.time()) if now is None else now
+    last_seen = _int(data.get("last_seen"))
+    with _LOCK:
+        cached = _CACHE.get("checked")
+    if isinstance(cached, LicenseStatus) and cached.reason in _PERMANENT:
+        return cached                                  # vé này không bao giờ hợp lệ: khỏi kiểm chữ ký mỗi lần hỏi
+    if isinstance(cached, LicenseStatus) and cached.valid:
+        # Chữ ký + mã máy đã kiểm cho đúng vé này; chỉ còn hạn và đồng hồ đổi theo thời gian.
+        if current < max(cached.issued_at, last_seen) - _CLOCK_SLACK_S:
+            result = LicenseStatus(False, "free", 0, 0, "clock")
+        elif cached.expires_at <= current:
+            result = LicenseStatus(False, "free", 0, 0, "expired")
+        else:
+            result = cached
+    else:
+        result = verify(token, now=current, last_seen=last_seen)
+        if result.valid or result.reason in _PERMANENT:
+            with _LOCK:
+                _CACHE["checked"] = result
+    if result.valid and current > last_seen + _SEEN_WRITE_EVERY_S:
+        try:
+            _write({**data, "last_seen": current})     # chống chỉnh lùi đồng hồ để giữ vé quá hạn
+        except OSError:
+            _LOG.debug("Không ghi được last_seen", exc_info=True)
+    return result
+
+
+def is_pro(now: int | None = None) -> bool:
+    """Máy này đang có gói Pro (hoặc cao hơn) hợp lệ."""
+    current = status(now)
+    return current.valid and current.tier in PRO_TIERS
+
+
+_C = TypeVar("_C", bound=Mapping[str, Any])
+
+
+def gate(cfg: _C) -> _C:
+    """Cấu hình thực sự dùng để thẩm định: gói Free thì TẮT Tầng 2.5 (không ghi gì xuống ``config.json``)."""
+    if cfg.get("ml_enabled") and not is_pro():
+        changed = dict(cfg)
+        changed["ml_enabled"] = False
+        return changed  # type: ignore[return-value]
+    return cfg
+
+
+def state_for_ui() -> dict[str, Any]:
+    """Dữ liệu gói cho cửa sổ ứng dụng."""
+    current = status()
+    pro = current.valid and current.tier in PRO_TIERS
+    return {**asdict(current), "pro": pro, "ml_locked": not pro}
+
+
+# --- chotto-link:// ------------------------------------------------------------------------------------------------
+def store(token: str, now: int | None = None) -> LicenseStatus:
+    """Lưu vé mới nếu hợp lệ cho máy này và không cũ hơn vé đã có (chống gửi lại vé Pro cũ sau khi hạ gói)."""
+    current = int(time.time()) if now is None else now
+    data = _read()
+    result = verify(token, now=current, last_seen=_int(data.get("last_seen")))
+    if not result.valid:
+        return result
+    if result.issued_at < _int(data.get("min_iat")):
+        return LicenseStatus(False, "free", 0, 0, "stale")
+    _write({"token": token, "min_iat": result.issued_at, "last_seen": max(current, _int(data.get("last_seen")))})
+    return result
+
+
+def deactivate(now: int | None = None) -> None:
+    """Bỏ vé (đăng xuất, gỡ máy): về Free. Giữ mốc ``min_iat`` để vé cũ hơn không dùng lại được."""
+    current = int(time.time()) if now is None else now
+    data = _read()
+    floor = current - _CLOCK_SLACK_S          # vé đăng nhập lại ngay sau đó (giờ máy chủ có thể chậm hơn chút) vẫn nhận
+    _write({"token": "", "min_iat": max(floor, _int(data.get("min_iat"))), "last_seen": max(current, _int(data.get("last_seen")))})
+
+
+def parse_link(url: str) -> tuple[str, dict[str, str]]:
+    """``chotto-link://sync/?token=x`` → (``"sync"``, ``{"token": "x"}``). Lệnh lạ trả ``("", {})``."""
+    parts = urllib.parse.urlsplit(url.strip())
+    if parts.scheme.lower() != LINK_SCHEME:
+        return "", {}
+    action = (parts.netloc or parts.path.strip("/")).lower()
+    query = {k: v[0] for k, v in urllib.parse.parse_qs(parts.query).items() if v}
+    return action, query
+
+
+def handle_link(url: str) -> tuple[int, bool]:
+    """Thực thi ``chotto-link://…``. Trả (mã thoát, có mở cửa sổ ứng dụng không).
+
+    ``open`` = mở CHOTTO; ``sync?token=`` = nhận vé; ``deactivate`` = bỏ vé. Không ghi vé vào log.
+    """
+    action, query = parse_link(url)
+    if action == "open":
+        return 0, True
+    if action == "sync":
+        result = store(query.get("token", ""))
+        _LOG.info("Nhận vé bản quyền: %s (gói %s)", result.reason, result.tier)
+        return (0 if result.valid else 1), False
+    if action == "deactivate":
+        deactivate()
+        _LOG.info("Đã bỏ vé bản quyền: về gói Free")
+        return 0, False
+    _LOG.info("Lệnh %s:// không biết: %r", LINK_SCHEME, action[:20])
+    return 2, False

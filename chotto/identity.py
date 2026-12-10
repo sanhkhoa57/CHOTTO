@@ -22,6 +22,8 @@ WIN_PROGID: Final[str] = "ChottoURL"                     # ProgId http/https c�
 WIN_AGENT_EXE_STEM: Final[str] = "chottoagent"           # CHOTTOAgent.exe: bản sao exe cho StartupTask của MSIX
 WIN_EXE_NAMES: Final[frozenset[str]] = frozenset({"chotto.exe", f"{WIN_AGENT_EXE_STEM}.exe"})
 IPC_PIPE_PREFIX: Final[str] = "chotto-agent"             # \\.\pipe\chotto-agent-<băm thư mục dữ liệu>
+# Giao thức riêng để Chotto Launcher mở app và gửi vé bản quyền (chotto/license.py). KHÔNG thêm vào core.url.SUPPORTED_SCHEMES.
+LINK_SCHEME: Final[str] = "chotto-link"
 
 # Bộ cài (chỉ để tra cứu: Python không đọc, test so với file bộ cài)
 INNO_APP_ID: Final[str] = "{7C1E4B52-5D0A-4F6B-9A83-2E4C5B9D1F70}"   # khóa Uninstall\<id>_is1 có InstallLocation

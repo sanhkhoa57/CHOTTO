@@ -32,7 +32,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, TextIO
 
-from . import __version__, community, guardian, logdb, platforms
+from . import __version__, community, guardian, license, logdb, platforms
 from .config import SETTINGS_KEYS, config_stamp, load_config, resource_path, update_config, validate_config
 from .identity import REPO_URL, SITE_URL
 from .messages import MESSAGES as _MESSAGES
@@ -326,7 +326,7 @@ class AppApi:
         """Gắn với ``host`` (để lấy cửa sổ khi mở hộp thoại lưu file)."""
         self._host = host
         self._engine: Engine | None = None
-        self._engine_stamp: tuple[int, int] | None = None
+        self._engine_stamp: tuple[tuple[int, int] | None, bool] | None = None
         self._engine_lock = threading.Lock()
         self._push_pending: tuple[str, list[str], float] | None = None    # (mã một lần, tên miền, lúc hỏi xác nhận)
         self._push_lock = threading.Lock()          # kiểm + lấy mã một lần là MỘT bước: hai lời gọi cùng lúc không gửi hai lần
@@ -347,6 +347,7 @@ class AppApi:
             "blacklist_text": _blacklist_text(last_update_success(), lang=cfg["ui_language"]),
             "mascot_supported": _mascot_supported(),
             "ml_available": url_model.installed(),                # Tầng 2.5: bản cài có kèm model + numpy không
+            "license": license.state_for_ui(),                    # gói Free/Pro; Free = Tầng 2.5 tắt và khóa nút
             "uninstall_opens_browser": sys.platform == "win32",   # Windows: gỡ mở trang Chrome trong Cài đặt
             "background_toggle": sys.platform == "win32",         # nút "Chạy ngầm": macOS luôn thường trú (app là agent)
             "mascot_ai": _mascot_ai_state(),
@@ -443,6 +444,8 @@ class AppApi:
 
         lang = load_config()["ui_language"]
         clean = {key: values[key] for key in SETTINGS_KEYS if isinstance(values, dict) and key in values}
+        if clean.get("ml_enabled") is True and not license.is_pro():
+            return {"ok": False, "error": _msg(lang, "pro_only")}       # gói Free: nút Tầng 2.5 bị khóa, không bật được
         current = load_config()
         wanted = validate_config({**current, **clean})       # so sau khi kiểm tra: giá trị rác không được lọt chốt
         if wanted["guardian_enabled"] and not current["guardian_enabled"] and (not guardian.has_pin() or guardian.is_corrupt()):
@@ -593,9 +596,9 @@ class AppApi:
             text = "https://" + text.split("://", 1)[-1]
         try:
             with self._engine_lock:
-                stamp = config_stamp()
-                if self._engine is None or stamp != self._engine_stamp:      # đổi cài đặt (vd. Tầng 3) thì dựng lại
-                    self._engine = Engine(load_config())
+                stamp = (config_stamp(), license.is_pro())
+                if self._engine is None or stamp != self._engine_stamp:      # đổi cài đặt (vd. Tầng 3) hay đổi gói thì dựng lại
+                    self._engine = Engine(license.gate(load_config()))
                     self._engine_stamp = stamp
                 try:
                     result = self._engine.inspect(text)
@@ -1098,7 +1101,7 @@ def run_host() -> int:
         # Windows 10 thiếu WebView2: pywebview tự lùi về MSHTML (IE), không chạy nổi giao diện này -> agent dùng Tk.
         _LOG.warning("Không có Microsoft Edge WebView2: agent dùng giao diện Tk")
         return 3
-    url_model.preload(load_config()["ml_enabled"])       # numpy phải nạp ở luồng chính, trước WebView2 (xem preload)
+    url_model.preload(license.gate(load_config())["ml_enabled"])       # numpy phải nạp ở luồng chính, trước WebView2 (xem preload)
     host = Host(Wire(proto_out), webview, sys.stdin.readline)
     try:
         return host.run()
