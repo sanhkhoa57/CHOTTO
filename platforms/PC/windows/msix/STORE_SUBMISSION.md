@@ -84,7 +84,7 @@ to a sandboxed app. No other restricted capability is used.
 4. Mascot: double-click it > "Ask Chotto" (Free mode: 3 questions per day, needs chotto.id.vn online). After one answer,
    right-click the mascot > "Report last AI answer…" shows the report flow (copies the Q&A and opens our GitHub issue page).
 5. QR: right-click the mascot > "Scan QR" and drag over any QR code.
-6. No account needed. Uninstalling from Settings > Apps removes all data.
+6. No account needed to check links (Pro: see section "Bản 1.6.1" below). Uninstalling from Settings > Apps removes all data.
 7. Privacy policy: https://chotto.id.vn/privacy
 
 ## Đã kiểm trong repo
@@ -94,3 +94,73 @@ to a sandboxed app. No other restricted capability is used.
 - 10.5: `privacy.html` (song ngữ). 11.16: lọc đầu vào (`speech.check_input`), lọc đầu ra (`ai.is_profane` + `#OFF`),
   báo cáo câu trả lời. 11.12: phòng chat có lọc link/từ tục, nút báo cáo, nội quy, quản trị (cần khóa ở mục 9).
 - LICENSE (MIT) + THIRD_PARTY_NOTICES.txt có trong gói.
+
+## Bản 1.6.1 + Chotto Launcher (soạn 11/12/2026)
+
+**Thứ tự bắt buộc:** CHOTTO 1.6.1 khóa Tầng 2.5 sau gói Pro, mà Pro chỉ mở được bằng Launcher. Nộp cả hai, chọn
+"publish manually" cho cả hai, đợi CẢ HAI qua duyệt, phát hành Launcher trước, thấy tải được rồi mới phát hành CHOTTO.
+
+**Trước khi nộp:** Google OAuth phải chuyển từ Testing sang Production (Google Cloud > project `chotto-517316` >
+Google Auth Platform > Audience > Publish app), nếu không chỉ tài khoản thử mới đăng nhập được. Branding: Home page
+`https://chotto.id.vn`, Privacy policy `https://chotto.id.vn/privacy`. Đừng tải logo lên (phải chờ xác minh thương hiệu).
+Supabase gói miễn phí tự tạm dừng khi lâu không ai dùng: vào dashboard kiểm trước lúc nộp.
+
+### CHOTTO 1.6.1
+
+**What's new (EN)**
+The on-device AI link analyzer is now part of the Pro plan. Pro is free during the beta: sign in with Google in the free
+companion app Chotto Launcher. All other protection works as before without an account. Added an option to turn off
+background running, a browser choice for opening links, and the Watch Tree push from the activity log.
+
+**What's new (VI)**
+Bộ phân tích link bằng AI trên máy nay thuộc gói Pro. Pro miễn phí trong thời gian thử nghiệm: đăng nhập Google trong
+ứng dụng đi kèm miễn phí Chotto Launcher. Các lớp bảo vệ khác vẫn dùng như cũ, không cần tài khoản. Thêm nút tắt chạy
+ngầm, chọn trình duyệt mở link, đẩy tên miền lên Cây Canh Gác từ nhật ký.
+
+**Thêm vào ĐẦU Description (EN / VI)** (chính sách 10.2.4)
+The AI link analyzer (Pro, free during the beta) requires the free app Chotto Launcher and a Google account.
+Bộ phân tích AI (Pro, miễn phí trong thời gian thử nghiệm) cần ứng dụng miễn phí Chotto Launcher và tài khoản Google.
+
+**Thêm vào Notes for certification**
+9. Pro plan: install "Chotto Launcher" (submitted by us at the same time), sign in with any Google account (or the demo
+   account below), open Plans > "Switch to Pro". CHOTTO's header then shows "Pro" and Settings > Tier 2.5 can be turned
+   on. No payment is involved. Without signing in, CHOTTO shows "Free" and everything except Tier 2.5 works.
+   Demo account: <email> / <mật khẩu>
+
+### Chotto Launcher (sản phẩm MỚI)
+
+Dựng sau khi đã đặt tên và lấy Product identity:
+`.venv\Scripts\python.exe platforms\PC\windows\build_launcher_msix.py --identity-name "<Name>" --publisher "CN=0E59D284-D576-4C73-8008-BBC9EFCC9654" --publisher-display-name "Kizana"`
+→ nộp `dist/ChottoLauncher-1.0.2-x64.msix` (không `--sign`; kiểm Publisher khớp trang Product identity).
+
+**Short description**
+Companion app for Chotto: sign in, manage your plan and open your Chotto apps.
+
+**Description (EN)**
+Requires a Google account to sign in. Chotto Launcher is the companion app for "Chotto - Hold on". Sign in with Google
+to switch between the Free and Pro plans (Pro is free during the beta), see which PC holds your plan, and open or get
+the Chotto app. The Launcher passes a signed license to Chotto on the same PC; Chotto checks it offline. One account
+works on one PC at a time.
+
+**Description (VI)**
+Cần tài khoản Google để đăng nhập. Chotto Launcher là ứng dụng đi kèm "Chotto - Hold on". Đăng nhập Google để chọn gói
+Free hoặc Pro (Pro miễn phí trong thời gian thử nghiệm), xem máy nào đang giữ gói, mở hoặc tải ứng dụng Chotto. Launcher
+chuyển bản quyền có chữ ký cho Chotto trên cùng máy; Chotto tự kiểm khi không có mạng. Một tài khoản dùng trên một máy.
+
+**runFullTrust justification**
+Chotto Launcher is a packaged Win32 desktop app (Python, PyInstaller). It runs full-trust to show its WebView2 window,
+receive the Google sign-in result on a 127.0.0.1 loopback port, protect the session with Windows DPAPI, read the machine
+ID used to bind a license to one PC, and hand the license to the Chotto app through its registered protocol.
+
+**Notes for certification**
+1. Click the account button, "Sign in with Google". The system browser opens; use any Google account or the demo account
+   below, then return to the Launcher. Pick a nickname and avatar (stored on the PC only).
+2. Plans: switch between Free and Pro. No payment, no trial.
+3. Devices: shows this PC. "Remove" asks for confirmation (limited to 2 changes per 30 days).
+4. "Chotto - Hold on" opens or links to its Store page. The Pro features need Chotto 1.6.1, submitted at the same time.
+5. "Chotto Learning" and "Chotto Multitasking" are labelled as planned; they are not part of this product yet.
+6. Account deletion: email chotto.support@gmail.com. Privacy policy: https://chotto.id.vn/privacy
+   Demo account: <email> / <mật khẩu>
+
+**Khác:** Privacy policy URL `https://chotto.id.vn/privacy`; support `chotto.support@gmail.com`; khai CÓ thu thập thông
+tin cá nhân; logo vuông 300x300: thu nhỏ `Launcher/web/assets/chotto-app-icon.png`; ảnh chụp ≥ 1366x768.

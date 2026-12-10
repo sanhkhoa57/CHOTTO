@@ -28,6 +28,7 @@ const I18N = {
     token_none: "Chưa tạo",
     sign_in: "Đăng nhập",
     sign_out: "Đăng xuất",
+    privacy_link: "Chính sách quyền riêng tư",
     issue_token: "Tạo / Làm mới Token",
     copy_token: "Sao chép Token",
     copied: "Đã sao chép License Token.",
@@ -110,6 +111,7 @@ const I18N = {
     token_none: "Not issued",
     sign_in: "Sign In",
     sign_out: "Sign Out",
+    privacy_link: "Privacy policy",
     issue_token: "Issue / Refresh Token",
     copy_token: "Copy Token",
     copied: "License Token copied.",
@@ -511,6 +513,7 @@ function renderModal() {
         <h3>${t("signin_title")}</h3>
         <p class="muted">${t("signin_sub")}</p>
         <button class="m-google" id="m-login" type="button">${GOOGLE_LOGO}<span>${t("sign_in_google")}</span></button>
+        <button class="m-link" type="button" data-privacy>${t("privacy_link")}</button>
       </div>`;
     document.getElementById("m-login").addEventListener("click", async (e) => {
       const btn = e.currentTarget;
@@ -589,6 +592,7 @@ function renderModal() {
           <div><dt>Email</dt><dd>${esc(appState.user.email)}</dd></div>
           <div><dt>${t("plan_label")}</dt><dd>${tierName}</dd><button class="m-btn" type="button" data-goto="plans">${t("plan_change")}</button></div>
         </dl>
+        <button class="m-link" type="button" data-privacy>${t("privacy_link")}</button>
       </div>
     `;
     body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingProfile = true; renderModal(); }));
@@ -711,6 +715,9 @@ document.querySelectorAll(".m-tab[data-modal-tab]").forEach((btn) => {
   });
 });
 document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+document.getElementById("modal-body").addEventListener("click", (e) => {
+  if (e.target.closest("[data-privacy]")) window.pywebview.api.open_privacy();
+});
 document.getElementById("m-logout").addEventListener("click", async () => {
   editingProfile = false;
   modalTab = "account";

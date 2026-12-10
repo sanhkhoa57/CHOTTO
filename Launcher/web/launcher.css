@@ -122,6 +122,8 @@ body { background:#000; font-size:12px; }
 .m-signin h3, .m-profile h3 { font-size:20px; font-weight:600; margin-top:6px; }
 .m-signin p, .m-profile p { font-size:13px; max-width:300px; line-height:1.5; }
 .m-google { margin-top:12px; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; max-width:300px; min-height:44px; padding:0 18px; border-radius:8px; background:#fff; color:#1f1f1f; font-weight:600; font-size:14px; border:1px solid #dadce0; transition:background 140ms ease, transform 120ms ease; }
+.m-link { align-self:center; margin-top:6px; padding:4px 8px; background:none; border:0; color:#5d6472; font-size:12px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.m-link:focus-visible { outline:2px solid #1d6ae5; outline-offset:2px; }
 .m-google svg { width:20px; height:20px; flex-shrink:0; }
 .m-google:disabled { opacity:.6; cursor:progress; }
 .m-google:focus-visible { outline:2px solid #1d6ae5; outline-offset:3px; }

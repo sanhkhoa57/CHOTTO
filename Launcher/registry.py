@@ -33,7 +33,7 @@ ECOSYSTEM_APPS: Final[tuple[AppEntry, ...]] = (
     AppEntry(
         app_id="chotto-link",
         name="Chotto - Hold on",
-        version_hint="v1.6.0",
+        version_hint="v1.6.1",
         scheme="chotto-link",
         tagline_en="Zalo link checkpoint with 3-tier offline/local ML risk scoring.",
         tagline_vi="Trạm kiểm soát link Zalo với 3 tầng chấm điểm rủi ro & AI cục bộ.",

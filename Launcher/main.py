@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 import threading
 import urllib.parse
+import webbrowser
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,6 +20,7 @@ from Launcher.registry import launch_app, list_apps, send_link
 
 
 RENEW_EVERY_S = 6 * 60 * 60
+PRIVACY_URL = "https://chotto.id.vn/privacy"
 
 
 def _apply_window_frame(window: Any) -> bool:
@@ -134,6 +136,9 @@ class LauncherAPI:
 
     def launch_app(self, app_id: str) -> dict[str, Any]:
         return launch_app(app_id)
+
+    def open_privacy(self) -> None:
+        webbrowser.open(PRIVACY_URL)
 
     def minimize_window(self) -> None:
         if self._window is not None:

@@ -40,16 +40,16 @@
 
   <section id="vi" lang="vi">
     <h1>Chính sách quyền riêng tư</h1>
-    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS, Android), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 05/12/2026.</p>
-    <p class="lead">CHOTTO không có tài khoản, không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn.</p>
+    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS, Android), Chotto Launcher (Windows), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 11/12/2026.</p>
+    <p class="lead">CHOTTO không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn và không cần tài khoản. Chỉ khi muốn dùng gói Pro, bạn đăng nhập bằng Google trong Chotto Launcher.</p>
 
     <div class="blk">
       <h2>Dữ liệu chỉ nằm trên máy bạn</h2>
       <ul>
       <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định (tên miền, mức rủi ro, lựa chọn của bạn), cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi.</li>
       <li>Nhật ký chẩn đoán <i>chotto.log</i> (xoay vòng, tối đa khoảng 4 MB) ghi hoạt động và lỗi của ứng dụng để sửa lỗi. Khi “Ghi nhật ký” đang bật, file này cũng ghi tên miền của link vừa nhận (không ghi đường dẫn hay tham số). File này không gửi đi đâu.</li>
-      <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows, Android và tiện ích trình duyệt): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt.</li>
-      <li>Gói Pro (ứng dụng Windows): khi bạn đăng nhập Chotto Launcher, Launcher chuyển cho CHOTTO một “vé bản quyền” có chữ ký (mã tài khoản, gói, mã máy đã băm, ngày cấp và hạn). CHOTTO lưu vé này trong thư mục dữ liệu và tự kiểm ngay trên máy, không gửi đi đâu. Đăng xuất Launcher thì vé bị bỏ.</li>
+      <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows, Android và tiện ích trình duyệt): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt. Trên ứng dụng Windows từ bản 1.6.1, tầng này thuộc gói Pro.</li>
+      <li>Gói Pro (ứng dụng Windows): khi bạn đăng nhập Chotto Launcher, Launcher chuyển cho CHOTTO một “vé bản quyền” có chữ ký (mã tài khoản, gói, mã máy đã băm, ngày cấp và hạn). CHOTTO lưu vé này trong thư mục dữ liệu và tự kiểm ngay trên máy, không gửi đi đâu. Đăng xuất Launcher thì vé bị bỏ. Mã máy trong vé là mã băm của mã cài đặt Windows.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
@@ -69,6 +69,19 @@
       <li><b>AI Local:</b> chỉ tải file model từ Hugging Face khi bạn bấm tải. Bản Windows có sẵn bộ chạy llama.cpp; bản macOS tải bộ chạy này từ trang phát hành llama.cpp trên GitHub ở lần tải đầu.</li>
       <li><b>Báo cáo câu trả lời AI:</b> khi bạn chọn báo cáo, CHOTTO chép câu hỏi và câu trả lời vào clipboard rồi mở trang báo cáo trên GitHub (trống). Nội dung chỉ được đăng (công khai) nếu bạn tự dán vào và bấm gửi.</li>
     </ul>
+    </div>
+
+    <div class="blk" id="launcher-vi">
+      <h2>Chotto Launcher và tài khoản (Windows)</h2>
+      <ul>
+      <li><b>Khi nào gửi:</b> chỉ sau khi bạn tự bấm "Đăng nhập bằng Google"; từ đó Launcher liên lạc máy chủ khi mở và vài giờ một lần để gia hạn gói, cho tới khi bạn đăng xuất. Không đăng nhập thì Launcher không gửi gì về máy chủ của chúng tôi. Mật khẩu Google chỉ nhập trên trang của Google trong trình duyệt của bạn; CHOTTO không thấy mật khẩu.</li>
+      <li><b>Google cung cấp:</b> địa chỉ email, tên, ảnh đại diện và mã tài khoản Google. Chúng tôi không xin quyền đọc Gmail, Drive, danh bạ hay dữ liệu nào khác. Dữ liệu nhận từ Google chỉ dùng để nhận ra tài khoản và cấp gói của bạn.</li>
+      <li><b>Máy chủ lưu:</b> các thông tin trên, thời điểm đăng nhập, gói đang dùng, và máy đang giữ gói gồm mã máy đã băm, <i>tên máy tính</i> (tên đặt trong Windows, có thể chứa tên bạn), thời điểm gắn và số lần đổi máy. Dịch vụ đăng nhập có thể ghi địa chỉ IP và loại ứng dụng kết nối như mọi máy chủ.</li>
+      <li><b>Nơi lưu và bên xử lý:</b> Supabase (đăng nhập và cơ sở dữ liệu, máy chủ đặt tại Singapore) và Google (đăng nhập). Dữ liệu được truyền qua HTTPS. Không bán, không dùng cho quảng cáo.</li>
+      <li><b>Trên máy bạn:</b> phiên đăng nhập được mã hóa bằng Windows DPAPI. Biệt danh và ảnh đại diện bạn chọn trong Launcher chỉ nằm trên máy.</li>
+      <li><b>Vé bản quyền:</b> Launcher gia hạn vé khi đang mở và chuyển cho ứng dụng CHOTTO trên cùng máy. Link bạn bấm, nhật ký và nội dung của CHOTTO <i>không</i> được gửi về tài khoản.</li>
+      <li><b>Giữ bao lâu và xóa:</b> dữ liệu tài khoản được giữ tới khi bạn yêu cầu xóa. Gửi email từ địa chỉ đã đăng nhập tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a>; chúng tôi xóa tài khoản và dữ liệu gói trong vòng 30 ngày. Đăng xuất hoặc gỡ ứng dụng chỉ xóa dữ liệu trên máy, không xóa tài khoản. Bạn cũng gỡ được quyền của CHOTTO tại <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
+      </ul>
     </div>
 
     <div class="blk">
@@ -121,11 +134,12 @@
 
     <div class="blk">
       <h2>Quyền của bạn</h2>
-      <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký.</p>
+      <p>Dữ liệu ứng dụng lưu lại (nhật ký, cài đặt, mã PIN, khóa API) nằm trên máy bạn; những gì được gửi đi khi dùng tính năng trực tuyến được liệt kê ở mục trên. Bạn có thể yêu cầu xem, sửa hoặc xóa dữ liệu tài khoản Chotto của mình qua email ở mục Liên hệ. Nhật ký quyết định mặc định giữ 90 ngày (bản ghi cũ hơn bị xóa khi có quyết định mới được ghi); bạn xóa được ngay trong tab Nhật ký.</p>
       <p>Khi gỡ, dữ liệu ứng dụng được xóa như sau:</p>
       <ul>
       <li><b>Windows (bộ cài):</b> xóa thư mục dữ liệu trong thư mục cài (cài đặt, nhật ký, chotto.log, mã PIN, khóa API), model AI Local và bản cũ ở %APPDATA%\CHOTTO.</li>
       <li><b>Microsoft Store:</b> Windows xóa toàn bộ dữ liệu của gói ứng dụng.</li>
+      <li><b>Chotto Launcher (bộ cài):</b> xóa %LOCALAPPDATA%\ChottoLauncher (phiên đăng nhập, hồ sơ).</li>
       <li><b>Android, tiện ích trình duyệt:</b> hệ thống xóa dữ liệu của ứng dụng/tiện ích.</li>
       <li><b>Trang web:</b> xóa dữ liệu trang chotto.id.vn trong cài đặt trình duyệt.</li>
       </ul>
@@ -135,7 +149,7 @@
 
     <div class="blk">
       <h2>Trẻ em</h2>
-      <p>CHOTTO không yêu cầu tài khoản và không hỏi họ tên thật, email hay số điện thoại của bất kỳ ai, kể cả trẻ em. Tuy vậy, người dùng vẫn có thể tự gõ những thông tin này vào câu hỏi AI (gửi tới nhà cung cấp AI như mô tả ở trên) hoặc vào tin nhắn phòng chat (hiển thị công khai). Đừng nhập thông tin cá nhân; phụ huynh nên nhắc trẻ điều này. Nếu bạn hoặc con bạn lỡ đăng thông tin cá nhân trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> để chúng tôi xóa.</p>
+      <p>Dùng CHOTTO để kiểm tra link không cần tài khoản và không cần họ tên, email hay số điện thoại. Đăng nhập Chotto Launcher là tùy chọn và cần tài khoản Google; trẻ em chỉ nên đăng nhập khi phụ huynh đồng ý. Tuy vậy, người dùng vẫn có thể tự gõ những thông tin này vào câu hỏi AI (gửi tới nhà cung cấp AI như mô tả ở trên) hoặc vào tin nhắn phòng chat (hiển thị công khai). Đừng nhập thông tin cá nhân; phụ huynh nên nhắc trẻ điều này. Nếu bạn hoặc con bạn lỡ đăng thông tin cá nhân trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> để chúng tôi xóa.</p>
     </div>
 
     <div class="blk">
@@ -146,16 +160,16 @@
 
   <section id="en" lang="en">
     <h1>Privacy Policy</h1>
-    <p class="meta">Applies to the CHOTTO app (Windows, macOS, Android), the browser extension and chotto.id.vn. Updated: 5 December 2026.</p>
-    <p class="lead">CHOTTO has no accounts, no ads, and no tracking or analytics. Links are checked on your own device.</p>
+    <p class="meta">Applies to the CHOTTO app (Windows, macOS, Android), Chotto Launcher (Windows), the browser extension and chotto.id.vn. Updated: 11 December 2026.</p>
+    <p class="lead">CHOTTO has no ads and no tracking or analytics. Links are checked on your own device, with no account needed. Only if you want the Pro plan do you sign in with Google in Chotto Launcher.</p>
 
     <div class="blk">
       <h2>Data that stays on your device</h2>
       <ul>
       <li>Links you click are analysed locally. The decision log (domain, risk level, your choice), settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded.</li>
       <li>The diagnostic log <i>chotto.log</i> (rotating, about 4 MB at most) records app activity and errors for troubleshooting. While “Activity log” is on, it also records the domain of each link received (never the path or parameters). It is never uploaded.</li>
-      <li>On-device AI analyzer (Tier 2.5, Windows and Android apps and the browser extension): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings.</li>
-      <li>Pro plan (Windows app): when you sign in to Chotto Launcher, the Launcher hands CHOTTO a signed “license ticket” (account ID, plan, hashed machine ID, issue and expiry dates). CHOTTO keeps it in its data folder and checks it on your device; it is never uploaded. Signing out of the Launcher removes it.</li>
+      <li>On-device AI analyzer (Tier 2.5, Windows and Android apps and the browser extension): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings. In the Windows app from version 1.6.1, this tier is part of the Pro plan.</li>
+      <li>Pro plan (Windows app): when you sign in to Chotto Launcher, the Launcher hands CHOTTO a signed “license ticket” (account ID, plan, hashed machine ID, issue and expiry dates). CHOTTO keeps it in its data folder and checks it on your device; it is never uploaded. Signing out of the Launcher removes it. The machine ID in the ticket is a hash of the Windows installation ID.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
@@ -175,6 +189,19 @@
       <li><b>Local AI:</b> model files are downloaded from Hugging Face only when you start the download. The Windows app ships the llama.cpp runtime; the macOS app downloads it from the llama.cpp releases on GitHub the first time.</li>
       <li><b>Reporting an AI answer:</b> CHOTTO copies the question and answer to your clipboard and opens an empty report page on GitHub. Nothing is posted (publicly) unless you paste it there and submit.</li>
     </ul>
+    </div>
+
+    <div class="blk" id="launcher-en">
+      <h2>Chotto Launcher and your account (Windows)</h2>
+      <ul>
+      <li><b>When:</b> only after you click "Sign in with Google"; from then on the Launcher contacts the server when it opens and every few hours to renew your plan, until you sign out. Without signing in, the Launcher sends nothing to our server. You type your Google password only on Google's page in your own browser; CHOTTO never sees it.</li>
+      <li><b>What Google provides:</b> your email address, name, profile picture and Google account ID. We ask for no access to Gmail, Drive, contacts or anything else. Data received from Google is used only to recognise your account and grant your plan.</li>
+      <li><b>What the server stores:</b> the above, sign-in times, your plan, and the computer holding it: a hashed machine ID, the <i>computer name</i> (as set in Windows, which may contain your name), when it was linked and how often it was changed. The sign-in service may log IP address and client type, as servers normally do.</li>
+      <li><b>Where, and who processes it:</b> Supabase (sign-in and database, servers in Singapore) and Google (sign-in). Data is sent over HTTPS. It is not sold or used for advertising.</li>
+      <li><b>On your device:</b> the sign-in session is encrypted with Windows DPAPI. The nickname and avatar you pick in the Launcher stay on your computer.</li>
+      <li><b>License ticket:</b> the Launcher renews it while open and hands it to the CHOTTO app on the same computer. The links you click, your log and CHOTTO's content are <i>not</i> sent to your account.</li>
+      <li><b>Retention and deletion:</b> account data is kept until you ask us to delete it. Email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> from the address you signed in with; we delete the account and plan data within 30 days. Signing out or uninstalling removes only data on your device, not the account. You can also revoke CHOTTO's access at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
+      </ul>
     </div>
 
     <div class="blk">
@@ -227,11 +254,12 @@
 
     <div class="blk">
       <h2>Your choices</h2>
-      <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Activity tab at any time.</p>
+      <p>Data the app stores (log, settings, PIN, API key) stays on your device; what online features send is listed above. You can ask to see, correct or delete your Chotto account data using the email under Contact. The decision log keeps 90 days by default (older entries are removed when a new decision is logged); you can clear it in the Activity tab at any time.</p>
       <p>When you uninstall, app data is removed as follows:</p>
       <ul>
       <li><b>Windows (installer):</b> the data folder inside the install folder (settings, logs, chotto.log, PIN, API key), Local AI models and any older copy in %APPDATA%\CHOTTO are deleted.</li>
       <li><b>Microsoft Store:</b> Windows deletes all of the app package's data.</li>
+      <li><b>Chotto Launcher (installer):</b> %LOCALAPPDATA%\ChottoLauncher (sign-in session, profile) is deleted.</li>
       <li><b>Android, browser extension:</b> the system deletes the app's or extension's data.</li>
       <li><b>Website:</b> clear the site data for chotto.id.vn in your browser settings.</li>
       </ul>
@@ -241,7 +269,7 @@
 
     <div class="blk">
       <h2>Children</h2>
-      <p>CHOTTO requires no account and does not ask anyone, including children, for real names, email addresses or phone numbers. Users can still type such details into an AI question (sent to the AI provider as described above) or a chat message (shown publicly). Please do not enter personal information; parents should remind children of this. If you or your child posted personal information in the chat room, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> and we will remove it.</p>
+      <p>Using CHOTTO to check links needs no account and no name, email address or phone number. Signing in to Chotto Launcher is optional and needs a Google account; children should only sign in with a parent's consent. Users can still type such details into an AI question (sent to the AI provider as described above) or a chat message (shown publicly). Please do not enter personal information; parents should remind children of this. If you or your child posted personal information in the chat room, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> and we will remove it.</p>
     </div>
 
     <div class="blk">

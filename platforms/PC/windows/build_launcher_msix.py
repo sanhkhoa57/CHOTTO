@@ -3,7 +3,8 @@
     python platforms/PC/windows/build_launcher_msix.py --sign [--inno]
 
 Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix`` (+ ``dist/ChottoLauncher-Setup-<phiên bản>.exe`` khi ``--inno``). Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
-``CN=CHOTTO Dev`` đã tin cậy trên máy này). Ảnh tile sinh từ ``Launcher/web/assets/logo.png`` bằng Pillow.
+``CN=CHOTTO Dev`` đã tin cậy trên máy này). Ảnh tile sinh từ biểu tượng ứng dụng
+``Launcher/web/assets/chotto-app-icon.png`` (cùng hình với ``launcher.ico``) bằng Pillow.
 Dựng riêng trong ``build/launcher-msix`` (không đụng bản dựng của CHOTTO).
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
 VERSION = "1.0.2.0"   # đổi cùng #define AppVersion trong launcher.iss
 EXE = "ChottoLauncher"
+TILE_BG = "#09182f"   # màu nền của chotto-app-icon.png, khớp BackgroundColor trong manifest
 
 # (tên file, rộng, cao) của ảnh tile tham chiếu trong manifest
 TILES = (("StoreLogo.png", 50, 50), ("Square44x44Logo.png", 44, 44), ("Square71x71Logo.png", 71, 71),
@@ -54,10 +56,10 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
   <Applications>
     <Application Id="Launcher" Executable="{exe}.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Chotto Launcher" Description="Sign in and open the Chotto apps"
-        BackgroundColor="#000000" Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png">
+        BackgroundColor="#09182f" Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\\Wide310x150Logo.png" Square71x71Logo="Assets\\Square71x71Logo.png"
           Square310x310Logo="Assets\\Square310x310Logo.png" ShortName="Chotto" />
-        <uap:SplashScreen Image="Assets\\SplashScreen.png" BackgroundColor="#000000" />
+        <uap:SplashScreen Image="Assets\\SplashScreen.png" BackgroundColor="#09182f" />
       </uap:VisualElements>
     </Application>
   </Applications>
@@ -82,14 +84,14 @@ def build_app() -> Path:
 def make_tiles(target: Path) -> None:
     from PIL import Image
 
-    logo = Image.open(ROOT / "Launcher" / "web" / "assets" / "logo.png").convert("RGBA")
+    # Biểu tượng vuông nền xanh đêm: ô vuông dùng nguyên ảnh, ô chữ nhật đặt ảnh giữa nền cùng màu (TILE_BG).
+    logo = Image.open(ROOT / "Launcher" / "web" / "assets" / "chotto-app-icon.png").convert("RGBA")
     target.mkdir(parents=True, exist_ok=True)
     for name, width, height in TILES:
-        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        side = int(min(width, height) * (0.6 if width != height or name == "SplashScreen.png" else 0.86))
-        icon = logo.copy()
-        icon.thumbnail((side, side), Image.Resampling.LANCZOS)
-        canvas.alpha_composite(icon, ((width - icon.width) // 2, (height - icon.height) // 2))
+        canvas = Image.new("RGBA", (width, height), TILE_BG)
+        side = min(width, height)
+        icon = logo.resize((side, side), Image.Resampling.LANCZOS)
+        canvas.alpha_composite(icon, ((width - side) // 2, (height - side) // 2))
         canvas.save(target / name)
 
 
@@ -104,7 +106,8 @@ def stage(app: Path, args: argparse.Namespace) -> None:
         (folder / "native" / "README.txt").write_text("x64 package: not needed.\n", "utf-8")
     shutil.rmtree(STAGE / "_internal" / "clr_loader" / "ffi" / "dlls" / "x86", ignore_errors=True)
     make_tiles(STAGE / "Assets")
-    shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")
+    for notice in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):
+        shutil.copy2(ROOT / notice, STAGE / notice)
     (STAGE / "AppxManifest.xml").write_text(MANIFEST.format(
         name=args.identity_name, publisher=args.publisher, publisher_name=args.publisher_display_name,
         version=VERSION, exe=EXE), "utf-8")
