@@ -1,7 +1,8 @@
 """Mã hóa bí mật bằng Windows DPAPI (``CryptProtectData``/``CryptUnprotectData``).
 
 Chỉ đúng tài khoản Windows đã mã hóa mới giải được (khóa gắn với mật khẩu đăng nhập), nên chép file sang máy/tài khoản
-khác là vô dụng. Dùng cho khóa API riêng của nhân vật taskbar. Ngoài Windows mọi hàm ném ``OSError``.
+khác là vô dụng. Dùng cho khóa API riêng của nhân vật taskbar, PIN giám hộ, chứng nhận Pro. Ngoài Windows mọi hàm ném
+``OSError``.
 """
 from __future__ import annotations
 
@@ -29,13 +30,13 @@ def _blob(data: bytes) -> tuple[_Blob, Any]:
     return _Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), buf     # giữ ``buf`` sống tới khi gọi xong
 
 
-def _run(encrypt: bool, data: bytes) -> bytes:
+def _run(encrypt: bool, data: bytes, salt: bytes) -> bytes:
     if sys.platform != "win32":
         raise OSError("DPAPI chỉ có trên Windows")
     crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32")
     data_in, _keep_in = _blob(data)
-    entropy, _keep_e = _blob(_ENTROPY)
+    entropy, _keep_e = _blob(salt)
     out = _Blob()
     if encrypt:
         ok = crypt32.CryptProtectData(ctypes.byref(data_in), None, ctypes.byref(entropy), None, None, _UI_FORBIDDEN,
@@ -51,19 +52,19 @@ def _run(encrypt: bool, data: bytes) -> bytes:
         kernel32.LocalFree(out.pbData)
 
 
-def protect(data: bytes) -> bytes:
-    """Mã hóa ``data`` cho tài khoản Windows hiện tại.
+def protect(data: bytes, entropy: bytes = _ENTROPY) -> bytes:
+    """Mã hóa ``data`` cho tài khoản Windows hiện tại (``entropy`` phải giống lúc giải mã).
 
     Raises:
         OSError: Không phải Windows hoặc DPAPI lỗi.
     """
-    return _run(True, data)
+    return _run(True, data, entropy)
 
 
-def unprotect(data: bytes) -> bytes:
+def unprotect(data: bytes, entropy: bytes = _ENTROPY) -> bytes:
     """Giải mã dữ liệu do ``protect`` tạo (cùng tài khoản Windows).
 
     Raises:
         OSError: Không phải Windows, dữ liệu hỏng hoặc của tài khoản khác.
     """
-    return _run(False, data)
+    return _run(False, data, entropy)

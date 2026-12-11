@@ -67,6 +67,14 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
     <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
+  <!-- Thư mục dùng chung giữa các app Chotto cùng Publisher: Launcher ghi chứng nhận Pro, CHOTTO chỉ đọc (chotto/license.py). -->
+  <Extensions>
+    <Extension Category="windows.publisherCacheFolders">
+      <PublisherCacheFolders>
+        <Folder Name="ChottoShared" />
+      </PublisherCacheFolders>
+    </Extension>
+  </Extensions>
 </Package>
 """
 

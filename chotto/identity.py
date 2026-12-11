@@ -24,6 +24,10 @@ WIN_EXE_NAMES: Final[frozenset[str]] = frozenset({"chotto.exe", f"{WIN_AGENT_EXE
 IPC_PIPE_PREFIX: Final[str] = "chotto-agent"             # \\.\pipe\chotto-agent-<băm thư mục dữ liệu>
 # Giao thức riêng để Chotto Launcher mở app và gửi vé bản quyền (chotto/license.py). KHÔNG thêm vào core.url.SUPPORTED_SCHEMES.
 LINK_SCHEME: Final[str] = "chotto-link"
+# Thư mục dùng chung của mọi app Chotto (PublisherCacheFolder, khai báo trong manifest MSIX của từng app): Launcher ghi
+# chứng nhận Pro ở đây, các app chỉ đọc. STORE_PUBLISHER_ID = phần sau "_" trong PackageFamilyName của bản Store.
+WIN_SHARED_FOLDER: Final[str] = "ChottoShared"
+WIN_STORE_PUBLISHER_ID: Final[str] = "m82x17fda62k6"
 
 # Bộ cài (chỉ để tra cứu: Python không đọc, test so với file bộ cài)
 INNO_APP_ID: Final[str] = "{7C1E4B52-5D0A-4F6B-9A83-2E4C5B9D1F70}"   # khóa Uninstall\<id>_is1 có InstallLocation
