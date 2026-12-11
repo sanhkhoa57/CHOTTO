@@ -24,8 +24,9 @@ import build_msix as common  # noqa: E402  (run, sdk_tool, check_architecture, s
 ROOT = common.ROOT
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
-VERSION = "1.0.2.0"   # đổi cùng #define AppVersion trong launcher.iss
+VERSION = "1.0.3.0"   # đổi cùng #define AppVersion trong launcher.iss
 EXE = "ChottoLauncher"
+RENEW_EXE = "ChottoLauncherRenew"   # bản sao exe cho StartupTask; tên khớp RENEW_EXE_STEM trong Launcher/main.py
 TILE_BG = "#09182f"   # màu nền của chotto-app-icon.png, khớp BackgroundColor trong manifest
 
 # (tên file, rộng, cao) của ảnh tile tham chiếu trong manifest
@@ -37,8 +38,9 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  IgnorableNamespaces="uap desktop rescap">
   <Identity Name="{name}" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Chotto Launcher</DisplayName>
@@ -61,6 +63,13 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
           Square310x310Logo="Assets\\Square310x310Logo.png" ShortName="Chotto" />
         <uap:SplashScreen Image="Assets\\SplashScreen.png" BackgroundColor="#09182f" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- Gia hạn vé ngầm khi đăng nhập Windows (không mở cửa sổ, xong thì thoát). StartupTask không nhận tham số:
+             {renew_exe}.exe là bản sao của {exe}.exe, Launcher/main.py nhận ra tên này (= chạy với cờ renew). -->
+        <desktop:Extension Category="windows.startupTask" Executable="{renew_exe}.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ChottoLauncherRenew" Enabled="true" DisplayName="Chotto Launcher (license renewal)" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
@@ -106,11 +115,15 @@ def stage(app: Path, args: argparse.Namespace) -> None:
         (folder / "native" / "README.txt").write_text("x64 package: not needed.\n", "utf-8")
     shutil.rmtree(STAGE / "_internal" / "clr_loader" / "ffi" / "dlls" / "x86", ignore_errors=True)
     make_tiles(STAGE / "Assets")
+    shutil.copy2(STAGE / f"{EXE}.exe", STAGE / f"{RENEW_EXE}.exe")   # StartupTask không có tham số (xem main.py)
     for notice in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):
         shutil.copy2(ROOT / notice, STAGE / notice)
-    (STAGE / "AppxManifest.xml").write_text(MANIFEST.format(
-        name=args.identity_name, publisher=args.publisher, publisher_name=args.publisher_display_name,
-        version=VERSION, exe=EXE), "utf-8")
+    (STAGE / "AppxManifest.xml").write_text(manifest(args), "utf-8")
+
+
+def manifest(args: argparse.Namespace) -> str:
+    return MANIFEST.format(name=args.identity_name, publisher=args.publisher,
+                           publisher_name=args.publisher_display_name, version=VERSION, exe=EXE, renew_exe=RENEW_EXE)
 
 
 def main() -> int:

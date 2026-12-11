@@ -6,6 +6,7 @@ Launcher data folder. Tokens and codes are never logged.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -20,8 +21,9 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any, Callable, Final
+from typing import Any, Callable, Final, Iterator
 
+from chotto.config import file_lock
 from chotto.platforms import dpapi
 
 from .license_crypto import Tier, get_machine_id, launcher_data_dir, verify_token
@@ -33,6 +35,8 @@ LICENSE_PUBLIC_KEY: Final = "_lgSAjZcRGET9ttrGF41KE9Mq7glBHK2I_eET9mKOhQ"
 
 LOGIN_TIMEOUT_S: Final = 180.0
 HTTP_TIMEOUT_S: Final = 20.0
+#: How long an action waits for another Launcher process (the background renewal) to finish with the session.
+SESSION_LOCK_TIMEOUT_S: Final = 120.0
 
 #: (method, url, headers, body) -> (status, parsed JSON object). OSError = no network.
 Transport = Callable[[str, str, dict[str, str], bytes | None], tuple[int, dict[str, Any]]]
@@ -161,6 +165,7 @@ class CloudBackend:
         self._dir = data_dir or launcher_data_dir()
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "session.bin"
+        self._lock_path = self._dir / "session.lock"
         self._transport = transport
         self._open_url = open_url
         self._public_key = public_key
@@ -185,6 +190,16 @@ class CloudBackend:
 
     def _clear(self) -> None:
         self._path.unlink(missing_ok=True)
+
+    @contextlib.contextmanager
+    def _exclusive(self) -> Iterator[None]:
+        """Session changes one at a time, across threads AND processes.
+
+        The window and the background renewal (``--renew``) can run together; refresh tokens rotate, so two
+        processes refreshing the same one at once could sign the user out. Raises ``TimeoutError``.
+        """
+        with self._lock, file_lock(self._lock_path, SESSION_LOCK_TIMEOUT_S):
+            yield
 
     # --- HTTP ------------------------------------------------------------
 
@@ -257,12 +272,15 @@ class CloudBackend:
         return {k: data.get(k) for k in ("tier", "expires_at", "device", "device_changes_left")}
 
     def _result(self, action: Callable[[], None]) -> dict[str, Any]:
-        with self._lock:
-            try:
-                action()
-            except CloudError as error:
-                return {"ok": False, "error": error.code, "state": self.get_state()}
-            return {"ok": True, "state": self.get_state()}
+        try:
+            with self._exclusive():
+                try:
+                    action()
+                except CloudError as error:
+                    return {"ok": False, "error": error.code, "state": self.get_state()}
+                return {"ok": True, "state": self.get_state()}
+        except TimeoutError:
+            return {"ok": False, "error": "busy", "state": self.get_state()}
 
     def get_state(self) -> dict[str, Any]:
         session = self._load()
@@ -343,20 +361,26 @@ class CloudBackend:
 
     def logout(self) -> dict[str, Any]:
         self._login_cancel.set()
-        with self._lock:
-            session = self._load()
-            if session.get("access_token"):
-                try:
-                    self._send(
-                        "POST",
-                        f"{SUPABASE_URL}/auth/v1/logout?scope=local",
-                        {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {session['access_token']}"},
-                        None,
-                    )
-                except CloudError:
-                    pass  # offline: forgetting the session here is enough
-            self._clear()
-            return {"ok": True, "state": self.get_state()}
+        try:
+            with self._exclusive():
+                return self._logout()
+        except TimeoutError:
+            return {"ok": False, "error": "busy", "state": self.get_state()}
+
+    def _logout(self) -> dict[str, Any]:
+        session = self._load()
+        if session.get("access_token"):
+            try:
+                self._send(
+                    "POST",
+                    f"{SUPABASE_URL}/auth/v1/logout?scope=local",
+                    {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {session['access_token']}"},
+                    None,
+                )
+            except CloudError:
+                pass  # offline: forgetting the session here is enough
+        self._clear()
+        return {"ok": True, "state": self.get_state()}
 
     def _sync_token(self, session: dict[str, Any]) -> None:
         mid = get_machine_id()

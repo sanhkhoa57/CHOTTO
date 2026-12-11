@@ -131,7 +131,7 @@ Bộ phân tích AI (Pro, miễn phí trong thời gian thử nghiệm) cần �
 
 Dựng sau khi đã đặt tên và lấy Product identity:
 `.venv\Scripts\python.exe platforms\PC\windows\build_launcher_msix.py --identity-name "<Name>" --publisher "CN=0E59D284-D576-4C73-8008-BBC9EFCC9654" --publisher-display-name "Kizana"`
-→ nộp `dist/ChottoLauncher-1.0.2-x64.msix` (không `--sign`; kiểm Publisher khớp trang Product identity).
+→ nộp `dist/ChottoLauncher-1.0.3-x64.msix` (không `--sign`; kiểm Publisher khớp trang Product identity).
 
 **Short description**
 Companion app for Chotto: sign in, manage your plan and open your Chotto apps.
@@ -140,17 +140,22 @@ Companion app for Chotto: sign in, manage your plan and open your Chotto apps.
 Requires a Google account to sign in. Chotto Launcher is the companion app for "Chotto - Hold on". Sign in with Google
 to switch between the Free and Pro plans (Pro is free during the beta), see which PC holds your plan, and open or get
 the Chotto app. The Launcher passes a signed license to Chotto on the same PC; Chotto checks it offline. One account
-works on one PC at a time.
+works on one PC at a time. When you sign in to Windows, the Launcher renews your license once in the background, without
+opening a window (turn it off in Task Manager > Startup apps).
 
 **Description (VI)**
 Cần tài khoản Google để đăng nhập. Chotto Launcher là ứng dụng đi kèm "Chotto - Hold on". Đăng nhập Google để chọn gói
 Free hoặc Pro (Pro miễn phí trong thời gian thử nghiệm), xem máy nào đang giữ gói, mở hoặc tải ứng dụng Chotto. Launcher
 chuyển bản quyền có chữ ký cho Chotto trên cùng máy; Chotto tự kiểm khi không có mạng. Một tài khoản dùng trên một máy.
+Khi bạn đăng nhập Windows, Launcher gia hạn bản quyền một lần ở chế độ nền, không mở cửa sổ (tắt được ở Task Manager >
+Ứng dụng khởi động).
 
 **runFullTrust justification**
 Chotto Launcher is a packaged Win32 desktop app (Python, PyInstaller). It runs full-trust to show its WebView2 window,
 receive the Google sign-in result on a 127.0.0.1 loopback port, protect the session with Windows DPAPI, read the machine
-ID used to bind a license to one PC, and hand the license to the Chotto app through its registered protocol.
+ID used to bind a license to one PC, and hand the license to the Chotto app through its registered protocol. A declared
+startup task (ChottoLauncherRenew.exe, a copy of the main exe) renews the 7-day license once at sign-in without a window
+and exits.
 
 **Notes for certification**
 1. Click the account button, "Sign in with Google". The system browser opens; use any Google account or the demo account
@@ -159,7 +164,10 @@ ID used to bind a license to one PC, and hand the license to the Chotto app thro
 3. Devices: shows this PC. "Remove" asks for confirmation (limited to 2 changes per 30 days).
 4. "Chotto - Hold on" opens or links to its Store page. The Pro features need Chotto 1.6.1, submitted at the same time.
 5. "Chotto Learning" and "Chotto Multitasking" are labelled as planned; they are not part of this product yet.
-6. Account deletion: email chotto.support@gmail.com. Privacy policy: https://chotto.id.vn/privacy
+6. Startup task "Chotto Launcher (license renewal)": after the first launch it runs once at each Windows sign-in, shows no
+   window, renews the license (only when signed in) and exits within seconds. It can be turned off in Settings > Apps >
+   Startup or Task Manager > Startup apps.
+7. Account deletion: email chotto.support@gmail.com. Privacy policy: https://chotto.id.vn/privacy
    Demo account: <email> / <mật khẩu>
 
 **Khác:** Privacy policy URL `https://chotto.id.vn/privacy`; support `chotto.support@gmail.com`; khai CÓ thu thập thông

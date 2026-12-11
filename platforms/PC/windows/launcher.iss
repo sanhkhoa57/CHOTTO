@@ -2,7 +2,7 @@
 ; (dùng chung bản dựng PyInstaller build\launcher-msix\dist\ChottoLauncher với gói MSIX). Giao diện bộ cài tiếng Anh.
 ; Không cần quyền quản trị: cài vào thư mục của người dùng như CHOTTO.
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.3"
 #endif
 
 [Setup]
@@ -39,6 +39,11 @@ Source: "..\..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 ; AppUserModelID khớp SetCurrentProcessExplicitAppUserModelID trong Launcher/main.py (ghim taskbar đúng một biểu tượng).
 Name: "{autodesktop}\Chotto Launcher"; Filename: "{app}\ChottoLauncher.exe"; AppUserModelID: "Chotto.Security.Launcher"
 Name: "{autoprograms}\Chotto Launcher"; Filename: "{app}\ChottoLauncher.exe"; AppUserModelID: "Chotto.Security.Launcher"
+
+[Registry]
+; Gia hạn vé ngầm mỗi lần đăng nhập Windows (không mở cửa sổ, xong thì thoát; xem RENEW_FLAG trong Launcher/main.py).
+; Bản MSIX dùng desktop:StartupTask thay cho khóa này. Người dùng tắt được ở Task Manager > Startup apps.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ChottoLauncherRenew"; ValueData: """{app}\ChottoLauncher.exe"" --renew"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\ChottoLauncher.exe"; Description: "Launch Chotto Launcher"; Flags: nowait postinstall skipifsilent

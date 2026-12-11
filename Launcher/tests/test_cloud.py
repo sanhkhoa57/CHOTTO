@@ -148,10 +148,108 @@ class CloudBackendTest(unittest.TestCase):
                          private_key_b64=self.server.keys.private_key_b64, issued_at=now + 3600)
         self.assertFalse(verify_token(tok, self.server.keys.public_key_b64, machine_id="0" * 32, now=now).valid)
 
+    def test_action_waits_for_another_process_then_reports_busy(self) -> None:
+        import subprocess
+        import sys
+        from unittest import mock
+
+        holder = subprocess.Popen(
+            [sys.executable, "-c",
+             "import sys, time; from pathlib import Path; from chotto.config import file_lock\n"
+             "with file_lock(Path(sys.argv[1])):\n    print('held', flush=True); time.sleep(30)",
+             str(self.dir / "session.lock")],
+            stdout=subprocess.PIPE, text=True, cwd=Path(__file__).resolve().parents[2])
+        self.addCleanup(holder.kill)
+        if holder.stdout:
+            self.addCleanup(holder.stdout.close)
+        self.assertEqual(holder.stdout.readline().strip() if holder.stdout else "", "held")
+        with mock.patch.object(cloud, "SESSION_LOCK_TIMEOUT_S", 0.3):
+            self.assertEqual(self.backend.sync()["error"], "busy")
+            self.assertEqual(self.backend.logout()["error"], "busy")
+        self.assertEqual(self.server.calls, [])                    # nothing touched the session meanwhile
+        holder.kill()
+        holder.wait()
+        self.assertEqual(self.backend.sync()["error"], "not_signed_in")
+
     def test_sign_in_times_out_without_a_callback(self) -> None:
         with self.assertRaises(cloud.CloudError) as caught:
             cloud.wait_for_code(lambda _url: None, lambda redirect: redirect, threading.Event(), timeout=0.1)
         self.assertEqual(caught.exception.code, "login_timeout")
+
+
+class BackgroundRenewalTest(unittest.TestCase):
+    """``ChottoLauncher.exe --renew`` at Windows sign-in (Launcher/main.py)."""
+
+    def setUp(self) -> None:
+        from unittest import mock
+
+        from Launcher import main as launcher_main
+
+        self.main = launcher_main
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.server = FakeServer()
+        self.backend = cloud.CloudBackend(
+            self.dir, transport=self.server, open_url=browser, public_key=self.server.keys.public_key_b64,
+            protect=lambda b: b[::-1], unprotect=lambda b: b[::-1], sleep=lambda _s: None)
+        self.sent: list[str] = []
+        self.api = launcher_main.LauncherAPI(send=lambda _app, cmd: self.sent.append(cmd) or True,
+                                             backend=self.backend)
+        for name in ("_window_is_open", "_first_renewal"):
+            patcher = mock.patch.object(launcher_main, name, return_value=name == "_first_renewal")
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_renew(self) -> dict[str, Any]:
+        self.assertEqual(self.main.run_renew(lambda: self.api, data_dir=self.dir), 0)
+        return json.loads((self.dir / "renew.json").read_text("utf-8"))
+
+    def test_command_line_and_startup_copy_both_mean_renew(self) -> None:
+        self.assertTrue(self.main.wants_renew(["ChottoLauncher.exe", "--renew"]))
+        self.assertFalse(self.main.wants_renew(["ChottoLauncher.exe"], "C:/x/ChottoLauncher.exe", frozen=True))
+        self.assertTrue(self.main.wants_renew(["x"], "C:/x/ChottoLauncherRenew.exe", frozen=True))
+        self.assertFalse(self.main.wants_renew(["x"], "C:/x/ChottoLauncherRenew.exe", frozen=False))
+
+    def test_not_signed_in_does_nothing(self) -> None:
+        self.assertEqual(self.run_renew()["last_result"], "not_signed_in")
+        self.assertEqual((self.sent, self.server.calls), ([], []))
+
+    def test_renews_and_hands_the_token_over_even_if_unchanged(self) -> None:
+        self.backend.login()
+        self.api._shared = self.backend.get_state()["last_token"]   # the window had already handed it over
+        record = self.run_renew()
+        self.assertEqual(record["last_result"], "ok")
+        self.assertEqual(record["last_ok"], record["last_run"])
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(self.sent[0].startswith("sync?token="))
+
+    def test_second_sign_in_soon_after_skips_the_network(self) -> None:
+        self.backend.login()
+        self.run_renew()
+        calls = len(self.server.calls)
+        self.run_renew()
+        self.assertEqual((len(self.server.calls), len(self.sent)), (calls, 1))
+
+    def test_offline_keeps_what_chotto_has(self) -> None:
+        self.backend.login()
+        self.server.offline = True
+        self.assertEqual(self.run_renew()["last_result"], "offline")
+        self.assertEqual(self.sent, [])
+
+    def test_another_pc_took_the_account_so_chotto_drops_the_token(self) -> None:
+        self.backend.login()
+        self.server.bound = OTHER
+        self.assertEqual(self.run_renew()["last_result"], "device_conflict")
+        self.assertEqual(self.sent, [f"deactivate?mid={get_machine_id()}"])
+
+    def test_a_crash_is_recorded_not_raised(self) -> None:
+        def broken() -> Any:
+            raise RuntimeError("boom")
+
+        self.assertEqual(self.main.run_renew(broken, data_dir=self.dir), 0)
+        record = json.loads((self.dir / "renew.json").read_text("utf-8"))
+        self.assertEqual(record["last_result"], "crash:RuntimeError")
 
 
 if __name__ == "__main__":

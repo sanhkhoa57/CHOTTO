@@ -1,8 +1,10 @@
 """Chotto Launcher with a standard resizable desktop window."""
 from __future__ import annotations
 
+import json
 import sys
 import threading
+import time
 import urllib.parse
 import webbrowser
 from pathlib import Path
@@ -14,13 +16,22 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from Launcher.cloud import CloudBackend
-from Launcher.license_crypto import Tier, get_machine_id
+from Launcher.license_crypto import Tier, get_machine_id, launcher_data_dir
 from Launcher.profile import ProfileStore
 from Launcher.registry import launch_app, list_apps, send_link
 
 
 RENEW_EVERY_S = 6 * 60 * 60
 PRIVACY_URL = "https://chotto.id.vn/privacy"
+
+#: Background renewal: ``ChottoLauncher.exe --renew``, run at Windows sign-in (Inno: HKCU Run value; MSIX: a
+#: ``desktop:StartupTask``, which cannot pass arguments, so the package ships ``ChottoLauncherRenew.exe``, a copy of
+#: the exe, see ``build_launcher_msix.py``). It refreshes the 7-day license token and hands it to CHOTTO, then exits,
+#: so a user who rarely opens the Launcher does not fall back to Free.
+RENEW_FLAG = "--renew"
+RENEW_EXE_STEM = "chottolauncherrenew"
+#: Errors after which CHOTTO must drop its token now (signed out, or another PC took the account).
+_DROP_ERRORS = frozenset({"signed_out", "device_conflict"})
 
 
 def _apply_window_frame(window: Any) -> bool:
@@ -49,8 +60,8 @@ def _apply_window_frame(window: Any) -> bool:
 class LauncherAPI:
     """JavaScript bridge exposed to the pywebview frontend."""
 
-    def __init__(self, send: Callable[[str, str], bool] = send_link) -> None:
-        self._backend = CloudBackend()
+    def __init__(self, send: Callable[[str, str], bool] = send_link, backend: CloudBackend | None = None) -> None:
+        self._backend = backend or CloudBackend()
         self._profiles = ProfileStore()
         self._window: Any = None
         self._send = send
@@ -116,6 +127,20 @@ class LauncherAPI:
         """Periodic renewal: new token, handed to CHOTTO again even if a hand-over looked done."""
         return self._done(self._backend.sync(), force=True)
 
+    def renew_in_background(self) -> str:
+        """The windowless ``--renew`` run. Returns ``ok``, ``not_signed_in`` or the sync error code.
+
+        Never signs in or binds this PC by itself. Offline or a server error keeps CHOTTO's current token (it stays
+        valid until it expires); only an answer that ends this PC's license makes CHOTTO drop it.
+        """
+        if not self._backend.get_state().get("user"):
+            return "not_signed_in"  # never signed in here: do not start CHOTTO for nothing
+        res = self._backend.sync()
+        state = res.get("state")
+        if isinstance(state, dict) and (res.get("ok") or res.get("error") in _DROP_ERRORS):
+            self._share_license(state, force=True)
+        return "ok" if res.get("ok") else str(res.get("error") or "server_error")
+
     def login(self) -> dict[str, Any]:
         return self._done(self._backend.login())
 
@@ -150,6 +175,87 @@ class LauncherAPI:
 
 
 _INSTANCE_MUTEX: Any = None
+_RENEW_MUTEX: Any = None
+_INSTANCE_NAME = "Local\\ChottoLauncher.Instance"
+_RENEW_NAME = "Local\\ChottoLauncher.Renew"
+_RENEW_STATE = "renew.json"
+
+
+def wants_renew(argv: list[str], executable: str = sys.executable, frozen: bool | None = None) -> bool:
+    """``--renew`` on the command line, or started as ``ChottoLauncherRenew.exe`` (the MSIX startup task)."""
+    if RENEW_FLAG in argv[1:]:
+        return True
+    frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+    return frozen and Path(executable).stem.lower() == RENEW_EXE_STEM
+
+
+def _window_is_open() -> bool:
+    """A Launcher window runs in this Windows session (it renews by itself every 6 hours)."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenMutexW.restype = ctypes.c_void_p
+    handle = kernel32.OpenMutexW(0x00100000, False, _INSTANCE_NAME)  # SYNCHRONIZE: only asks whether it exists
+    if not handle:
+        return False
+    kernel32.CloseHandle(ctypes.c_void_p(handle))
+    return True
+
+
+def _first_renewal() -> bool:
+    """One background renewal at a time (two would start CHOTTO twice for the same token)."""
+    global _RENEW_MUTEX
+    if sys.platform != "win32" or _RENEW_MUTEX:
+        return True  # this process already holds it
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    _RENEW_MUTEX = kernel32.CreateMutexW(None, False, _RENEW_NAME)
+    return not _RENEW_MUTEX or ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+
+
+def _renewed_recently(path: Path, now: float, min_gap_s: float = RENEW_EVERY_S) -> bool:
+    try:
+        data = json.loads(path.read_text("utf-8"))
+        last_ok = float(data.get("last_ok") or 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+    return 0 < now - last_ok < min_gap_s
+
+
+def _record_renewal(path: Path, outcome: str, now: float) -> None:
+    """``renew.json``: when the last run happened and how it ended (no token, nothing personal)."""
+    try:
+        data = json.loads(path.read_text("utf-8"))
+        data = data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        data = {}
+    data.update({"last_run": int(now), "last_result": outcome})
+    if outcome == "ok":
+        data["last_ok"] = int(now)
+    try:
+        path.write_text(json.dumps(data), "utf-8")
+    except OSError:
+        pass
+
+
+def run_renew(api_factory: Callable[[], LauncherAPI] = LauncherAPI, data_dir: Path | None = None) -> int:
+    """Windowless renewal at sign-in; always exits 0 (a startup task has no one to show an error to)."""
+    if _window_is_open() or not _first_renewal():
+        return 0
+    state_path = (data_dir or launcher_data_dir()) / _RENEW_STATE
+    now = time.time()
+    if _renewed_recently(state_path, now):
+        return 0  # several sign-ins in a row: the token is still fresh
+    try:
+        outcome = api_factory().renew_in_background()
+    except Exception as error:  # noqa: BLE001 - a background run must never crash with a dialog
+        outcome = f"crash:{type(error).__name__}"
+    _record_renewal(state_path, outcome, now)
+    return 0
 
 
 def _first_instance() -> bool:
@@ -161,7 +267,7 @@ def _first_instance() -> bool:
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateMutexW.restype = ctypes.c_void_p
-    _INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, "Local\\ChottoLauncher.Instance")
+    _INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, _INSTANCE_NAME)
     if not _INSTANCE_MUTEX:
         return True  # cannot tell: better to open than to refuse
     if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
@@ -173,7 +279,9 @@ def _first_instance() -> bool:
     return False
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    if wants_renew(sys.argv if argv is None else argv):
+        return run_renew()
     if not _first_instance():
         return 0
     try:
