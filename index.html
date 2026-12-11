@@ -580,11 +580,18 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         <div class="guide-content" style="text-align: left">
           <div id="platforms"></div>
           <div class="card" id="launcherCard" style="margin-top: 14px; padding: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
-            <div style="flex: 1 1 280px">
+            <img src="Launcher/web/assets/chotto-app-icon-small.png" alt="" width="56" height="56" loading="lazy" style="flex: none; border-radius: 12px; display: block">
+            <div style="flex: 1 1 240px">
               <h3 data-t="lcT" style="margin: 0; font-size: 20px; font-weight: 600"></h3>
               <p data-t="lcD" style="margin: 6px 0 0; font-size: 14px; color: var(--k21)"></p>
             </div>
-            <a class="btn btn-g" href="downloads/ChottoLauncher-Setup.exe" download data-t="lcBtn"></a>
+            <div data-pick style="display: grid; flex: 0 1 260px; min-width: 220px">
+              <button type="button" data-menu aria-expanded="false" class="btn btn-g" data-t="lcBtn" style="grid-area: 1 / 1; align-self: center; width: 100%; box-sizing: border-box; transition: opacity .5s ease, transform .5s cubic-bezier(.16,1,.3,1)"></button>
+              <div data-opts inert style="grid-area: 1 / 1; display: grid; gap: 8px; align-content: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .5s ease .2s, transform .6s cubic-bezier(.16,1,.3,1) .2s">
+                <a id="lcStore" class="btn btn-g" style="width: 100%; box-sizing: border-box; gap: 10px"><span data-t="lcStore"></span></a>
+                <a class="btn btn-g" href="downloads/ChottoLauncher-Setup.exe" download data-t="lcDirect" style="width: 100%; box-sizing: border-box"></a>
+              </div>
+            </div>
           </div>
           <div class="install-guide" id="cai-dat" style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
             <button class="btn btn-g" id="openInstallGuide" type="button" aria-haspopup="dialog" aria-controls="installDialog" data-t="guideButton">Hướng dẫn tải</button>
@@ -650,7 +657,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
         ],
         maNote: 'Optional, Windows only. Turn it on in Settings.',
         dlH: 'Download Chotto', dlBtn: 'Download', dlMeta: 'Windows 1.6.1', current: 'Your computer',
-        lcT: 'Chotto Launcher for Windows', lcD: 'Sign in with Google to turn on Pro (AI link analyzer, free during the beta). .exe installer, 75 MB. If Windows shows a warning, choose “More info”, then “Run anyway”.', lcBtn: 'Download Launcher (.exe)',
+        lcT: 'Chotto Launcher for Windows', lcD: 'Sign in with Google to turn on Pro, free during the beta.', lcBtn: 'Download Launcher', lcStore: 'Get it from Microsoft Store', lcDirect: 'Download directly (.exe)',
         fmt: 'Format', req: 'Requires', size: 'App size', beta: 'Beta',
         linuxNote: 'On Linux or iPhone? Chotto isn’t available there yet. The Android app is a beta: it works, but has been tested on only a few phones.',
         plat: {
@@ -737,7 +744,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
       ],
       maNote: 'Tùy chọn, chỉ có trên Windows. Bật trong Cài đặt.',
       dlH: 'Tải Chotto', dlBtn: 'Tải xuống', dlMeta: 'Windows 1.6.1', current: 'Máy của bạn',
-      lcT: 'Chotto Launcher cho Windows', lcD: 'Đăng nhập Google để bật gói Pro (AI chấm link, miễn phí trong thời gian thử nghiệm). Bộ cài .exe, 75 MB. Nếu Windows cảnh báo, bấm “More info” rồi “Run anyway”.', lcBtn: 'Tải Launcher (.exe)',
+      lcT: 'Chotto Launcher cho Windows', lcD: 'Đăng nhập Google để bật gói Pro, miễn phí khi thử nghiệm.', lcBtn: 'Tải Launcher', lcStore: 'Tải trên Microsoft Store', lcDirect: 'Tải trực tiếp (.exe)',
       fmt: 'Định dạng', req: 'Yêu cầu', size: 'Dung lượng app', beta: 'Beta',
       linuxNote: 'Dùng Linux hoặc iPhone? Chotto chưa có bản cho các nền tảng này. Bản Android là bản beta: đã chạy được nhưng mới thử trên ít máy.',
       plat: {
@@ -827,6 +834,8 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   var EXT_STORE_URL = 'https://chromewebstore.google.com/detail/chotto-%E2%80%93-hold-on/jpenffcajbaoheacoamlphecbbbmkgnn';
   // Biểu tượng Chrome Web Store: túi có quai, logo Chrome ở dưới.
   var CHROME_ICON = '<span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: #fff"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#f1f3f4" stroke="#bdc1c6" stroke-width="1.5" d="M3 5h42v35a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"></path><path fill="#dadce0" d="M3.75 5.75h40.5V17H3.75z"></path><rect x="17" y="9" width="14" height="4.500" rx="2.25" fill="#fff"></rect><circle cx="24" cy="30" r="12" fill="#fbbc04"></circle><path fill="#ea4335" d="M13.610 24a12 12 0 0 1 20.780 0H24a6 6 0 0 0-5.200 3z"></path><path fill="#34a853" d="M13.610 24l5.190 9a6 6 0 0 0 5.200 3h3.460L24 42a12 12 0 0 1-10.390-18z"></path><circle cx="24" cy="30" r="6" fill="#fff"></circle><circle cx="24" cy="30" r="4.600" fill="#4285f4"></circle></svg></span>';
+  $('#lcStore').href = STORE_URL.replace('9NG5N5HX0JZK', '9PD86JQTQ37C');
+  $('#lcStore').insertAdjacentHTML('afterbegin', STORE_ICON);
   var STORES = { win: { url: STORE_URL, icon: STORE_ICON }, ext: { url: EXT_STORE_URL, icon: CHROME_ICON } };
   PLATFORMS.forEach(function (id) {
     var cur = id === os;
@@ -874,7 +883,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   }
 
   $$('.card').forEach(function (c) { c.addEventListener('mousemove', glow); });
-  $$('#platforms [data-menu]').forEach(function (b) {
+  $$('#platformDialog [data-menu]').forEach(function (b) {
     b.addEventListener('click', function () {
       var opts = b.parentNode.querySelector('[data-opts]');
       b.style.opacity = '0'; b.style.transform = 'translateY(-6px)'; b.style.pointerEvents = 'none'; b.setAttribute('aria-expanded', 'true'); b.tabIndex = -1;
@@ -892,7 +901,7 @@ html.idle .amb,html.idle .amb *,html.idle .amb *::before,html.idle .amb *::after
   $('#dlToggle').addEventListener('click', openPlatforms);
   $$('a[href="#tai-xuong"]').forEach(function (a) { a.addEventListener('click', openPlatforms); });
   platformDialog.addEventListener('close', function () {      // mở lại thì nút chính trở về như ban đầu
-    $$('#platforms [data-menu]').forEach(function (b) {
+    $$('#platformDialog [data-menu]').forEach(function (b) {
       var opts = b.parentNode.querySelector('[data-opts]');
       b.style.opacity = ''; b.style.transform = ''; b.style.pointerEvents = ''; b.tabIndex = 0; b.setAttribute('aria-expanded', 'false');
       opts.inert = true; opts.style.opacity = '0'; opts.style.transform = 'translateY(8px)'; opts.style.pointerEvents = 'none';

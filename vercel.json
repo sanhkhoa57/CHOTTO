@@ -20,6 +20,7 @@
     { "src": "chotto/mascot/assets/pose_*.png", "use": "@vercel/static" },
     { "src": "chotto/mascot/assets/web/*.png", "use": "@vercel/static" },
     { "src": "downloads/*", "use": "@vercel/static" },
+    { "src": "Launcher/web/assets/chotto-app-icon-small.png", "use": "@vercel/static" },
     { "src": "sakura/*.js", "use": "@vercel/static" },
     { "src": "sakura/fonts/*", "use": "@vercel/static" }
   ],
