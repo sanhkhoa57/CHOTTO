@@ -19,7 +19,7 @@ from .license_crypto import launcher_data_dir
 _LOG = logging.getLogger(__name__)
 
 #: Store ID of the "Chotto Pro" durable add-on (Partner Center > Chotto Launcher > Add-ons). Empty = not on sale yet.
-PRO_ADDON_STORE_ID: Final = ""
+PRO_ADDON_STORE_ID: Final = "9N9LX84HD99M"
 MOCK_ENV: Final = "CHOTTO_LAUNCHER_MOCK_STORE"
 
 _QUERY_TIMEOUT_MS: Final = 30_000
