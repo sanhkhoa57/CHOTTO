@@ -1,6 +1,6 @@
 [project]
 name = "chotto"
-version = "1.6.1"
+version = "1.6.2"
 requires-python = ">=3.15"
 # Thư viện app cần LÚC CHẠY. Giữ khớp requirements.txt (pip/CI dùng file đó); tests/test_dependencies.py so hai file.
 dependencies = [

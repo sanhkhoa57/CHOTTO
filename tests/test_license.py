@@ -144,6 +144,7 @@ class StoreTests(unittest.TestCase):
         (data_dir() / "license.json").write_text("{not json", "utf-8")
         self.assertFalse(license.is_pro())
 
+    @mock.patch.object(license, "SOLD", True)
     def test_gate_turns_tier25_off_only_on_free(self) -> None:
         cfg: dict[str, Any] = dict(DEFAULTS)
         self.assertFalse(license.gate(cfg)["ml_enabled"])
@@ -153,6 +154,12 @@ class StoreTests(unittest.TestCase):
         license.store(token("free"))
         self.assertFalse(license.gate(cfg)["ml_enabled"])
         self.assertFalse(license.state_for_ui()["pro"])
+
+    def test_nothing_is_locked_where_pro_is_not_sold(self) -> None:
+        with mock.patch.object(license, "SOLD", False):              # macOS, Linux
+            self.assertTrue(license.gate(dict(DEFAULTS))["ml_enabled"])
+            state = license.state_for_ui()
+        self.assertEqual((state["pro"], state["sold"], state["ml_locked"]), (False, False, False))
 
 
 class LinkTests(unittest.TestCase):

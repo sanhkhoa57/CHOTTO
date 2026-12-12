@@ -270,6 +270,7 @@ function openModal(tab = "account") {
 
 function closeModal() {
   modalOpen = false;
+  editingProfile = false;
   document.getElementById("modal-backdrop").classList.remove("open");
 }
 
@@ -407,7 +408,8 @@ function render() {
   storeGallery.classList.toggle("single", !isStoreApp);
   window.launcherGallery.mount(storeGallery, shots, app?.app_id, lang, openImageViewer);
 
-  if (modalOpen) renderModal();
+  // Đang sửa hồ sơ thì không vẽ lại: câu trả lời muộn của Store sẽ xóa mất chữ đang gõ.
+  if (modalOpen && !editingProfile) renderModal();
 }
 
 let imageViewerTrigger = null;
@@ -537,7 +539,7 @@ function renderModal() {
       buying = true;
       renderModal();
       let res;
-      try { res = await window.pywebview.api.buy_pro(); } finally { buying = false; renderModal(); }
+      try { res = await window.pywebview.api.buy_pro(); } finally { buying = false; render(); }
       applyResponse(res);
       if (res.ok) showToast(t("pro_thanks"));
     });
@@ -616,6 +618,15 @@ document.getElementById("main-cta-btn").addEventListener("click", async () => {
   if (!app || app.coming_soon) return;
   const res = await window.pywebview.api.launch_app(app.app_id);
   if (!res.ok) showToast(res.error || "Failed", true);
+});
+
+// Cài/gỡ app ở Microsoft Store rồi quay lại: cập nhật nút "Tải về" / "Mở app".
+window.addEventListener("focus", async () => {
+  if (!appState) return;
+  const { apps } = await window.pywebview.api.bootstrap();
+  if (JSON.stringify(apps) === JSON.stringify(appCatalog)) return;
+  appCatalog = apps;
+  render();
 });
 
 window.addEventListener("pywebviewready", async () => {

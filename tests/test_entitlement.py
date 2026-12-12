@@ -218,6 +218,25 @@ class ManifestTests(unittest.TestCase):
             folders = [f.get("Name") for f in extension.iter(f"{foundation}Folder")]
             self.assertEqual(folders, [identity.WIN_SHARED_FOLDER])
 
+    def test_store_package_needs_the_addon_id_and_test_packages_keep_their_own_name(self) -> None:
+        import build_launcher_msix
+
+        with mock.patch.object(build_launcher_msix.store_iap, "PRO_ADDON_STORE_ID", ""), \
+                mock.patch.object(sys, "argv", ["build"]), self.assertRaisesRegex(SystemExit, "PRO_ADDON_STORE_ID"):
+            build_launcher_msix.main()
+        path = build_launcher_msix.common.package_path
+        self.assertEqual(path("CHOTTO", "1.2.3.0", False).name, "CHOTTO-1.2.3-x64.msix")
+        self.assertEqual(path("CHOTTO", "1.2.3.0", True).name, "CHOTTO-1.2.3-x64-test.msix")
+
+    def test_launcher_versions_match(self) -> None:
+        import build_launcher_msix
+        from chotto import __version__
+        from Launcher import registry
+
+        iss = (ROOT / "platforms/PC/windows/launcher.iss").read_text("utf-8")
+        self.assertIn(f'#define AppVersion "{build_launcher_msix.VERSION.rsplit(".", 1)[0]}"', iss)
+        self.assertEqual(registry.ECOSYSTEM_APPS[0].version_hint, f"v{__version__}")
+
 
 if __name__ == "__main__":
     unittest.main()

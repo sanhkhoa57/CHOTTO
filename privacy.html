@@ -40,8 +40,8 @@
 
   <section id="vi" lang="vi">
     <h1>Chính sách quyền riêng tư</h1>
-    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS, Android), Chotto Launcher (Windows), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 11/12/2026.</p>
-    <p class="lead">CHOTTO không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn và không cần tài khoản. Chỉ khi muốn dùng gói Pro, bạn đăng nhập bằng Google trong Chotto Launcher.</p>
+    <p class="meta">Áp dụng cho ứng dụng CHOTTO (Windows, macOS, Android), Chotto Launcher (Windows), tiện ích trình duyệt và trang chotto.id.vn. Cập nhật: 12/12/2026.</p>
+    <p class="lead">CHOTTO không quảng cáo, không công cụ theo dõi hay đo lường. Việc kiểm tra link chạy ngay trên máy của bạn và không cần tài khoản. Gói Pro mua qua Microsoft Store trong Chotto Launcher, không cần tài khoản riêng của CHOTTO.</p>
 
     <div class="blk">
       <h2>Dữ liệu chỉ nằm trên máy bạn</h2>
@@ -49,7 +49,8 @@
       <li>Link bạn bấm được phân tích trên máy. Nhật ký quyết định (tên miền, mức rủi ro, lựa chọn của bạn), cài đặt và mã PIN Bảo vệ Gia đình (đã băm) lưu trong thư mục dữ liệu của CHOTTO, không gửi đi.</li>
       <li>Nhật ký chẩn đoán <i>chotto.log</i> (xoay vòng, tối đa khoảng 4 MB) ghi hoạt động và lỗi của ứng dụng để sửa lỗi. Khi “Ghi nhật ký” đang bật, file này cũng ghi tên miền của link vừa nhận (không ghi đường dẫn hay tham số). File này không gửi đi đâu.</li>
       <li>Bộ phân tích AI cục bộ (Tầng 2.5, ứng dụng Windows, Android và tiện ích trình duyệt): model nhỏ đi kèm ứng dụng chấm điểm chuỗi link ngay trên máy, không gửi link đi đâu và không học từ dữ liệu của bạn. Tắt được trong Cài đặt. Trên ứng dụng Windows từ bản 1.6.1, tầng này thuộc gói Pro.</li>
-      <li>Gói Pro (ứng dụng Windows): khi bạn đăng nhập Chotto Launcher, Launcher chuyển cho CHOTTO một “vé bản quyền” có chữ ký (mã tài khoản, gói, mã máy đã băm, ngày cấp và hạn). CHOTTO lưu vé này trong thư mục dữ liệu và tự kiểm ngay trên máy, không gửi đi đâu. Đăng xuất Launcher thì vé bị bỏ. Mã máy trong vé là mã băm của mã cài đặt Windows.</li>
+      <li>Gói Pro mua trên Microsoft Store (ứng dụng Windows): Launcher ghi một file chứng nhận trên máy (tên gói, mã máy đã băm, mã sản phẩm trên Store, ngày ghi), mã hóa bằng Windows DPAPI. CHOTTO chỉ đọc file này ngay trên máy, không gửi đi đâu. Mã máy là mã băm của mã cài đặt Windows.</li>
+      <li>Gói Pro của bản thử nghiệm (Chotto Launcher 1.0.2 trở về trước): khi bạn đăng nhập, Launcher chuyển cho CHOTTO một “vé bản quyền” có chữ ký (mã tài khoản, gói, mã máy đã băm, ngày cấp và hạn). CHOTTO lưu vé này trong thư mục dữ liệu và tự kiểm ngay trên máy, không gửi đi đâu. Vé tự hết hạn sau tối đa 7 ngày.</li>
       <li>Quét QR: vùng màn hình bạn chọn được đọc trong bộ nhớ để giải mã, không lưu thành file, không gửi đi.</li>
       <li>Khóa API riêng (nếu bạn nhập) được mã hóa bằng Windows DPAPI hoặc lưu trong Keychain của macOS.</li>
       <li>AI Local: câu hỏi và câu trả lời xử lý hoàn toàn trên máy.</li>
@@ -72,7 +73,14 @@
     </div>
 
     <div class="blk" id="launcher-vi">
-      <h2>Chotto Launcher và tài khoản (Windows)</h2>
+      <h2>Chotto Launcher và gói Pro (Windows)</h2>
+      <p><b>Từ bản 1.1.0: mua qua Microsoft Store, không cần đăng nhập.</b></p>
+      <ul>
+      <li><b>Thanh toán:</b> do Microsoft xử lý bằng tài khoản Microsoft của bạn, theo <a href="https://privacy.microsoft.com/privacystatement">chính sách của Microsoft</a>. Chúng tôi không nhận tên, email hay thông tin thẻ của bạn; Microsoft chỉ cung cấp cho chúng tôi báo cáo bán hàng không kèm danh tính người mua.</li>
+      <li><b>Kiểm tra gói:</b> khi mở, Launcher hỏi Microsoft Store trên máy xem tài khoản Microsoft đang dùng đã mua Pro chưa và giá hiện tại. Launcher không gửi gì về máy chủ của chúng tôi.</li>
+      <li><b>Trên máy bạn:</b> file chứng nhận Pro (mô tả ở trên), biệt danh và ảnh đại diện bạn chọn trong Launcher.</li>
+      </ul>
+      <p><b>Bản 1.0.2 trở về trước (thử nghiệm): đăng nhập bằng Google.</b> Phần dưới đây áp dụng nếu bạn đã từng đăng nhập ở các bản này. Bản mới xóa phiên đăng nhập cũ trên máy.</p>
       <ul>
       <li><b>Khi nào gửi:</b> chỉ sau khi bạn tự bấm "Đăng nhập bằng Google"; từ đó Launcher liên lạc máy chủ khi mở và vài giờ một lần để gia hạn gói, cho tới khi bạn đăng xuất. Không đăng nhập thì Launcher không gửi gì về máy chủ của chúng tôi. Mật khẩu Google chỉ nhập trên trang của Google trong trình duyệt của bạn; CHOTTO không thấy mật khẩu.</li>
       <li><b>Google cung cấp:</b> địa chỉ email, tên, ảnh đại diện và mã tài khoản Google. Chúng tôi không xin quyền đọc Gmail, Drive, danh bạ hay dữ liệu nào khác. Dữ liệu nhận từ Google chỉ dùng để nhận ra tài khoản và cấp gói của bạn.</li>
@@ -138,7 +146,7 @@
       <p>Khi gỡ, dữ liệu ứng dụng được xóa như sau:</p>
       <ul>
       <li><b>Windows (bộ cài):</b> xóa thư mục dữ liệu trong thư mục cài (cài đặt, nhật ký, chotto.log, mã PIN, khóa API), model AI Local và bản cũ ở %APPDATA%\CHOTTO.</li>
-      <li><b>Microsoft Store:</b> Windows xóa toàn bộ dữ liệu của gói ứng dụng.</li>
+      <li><b>Microsoft Store:</b> Windows xóa toàn bộ dữ liệu của gói ứng dụng. File chứng nhận Pro dùng chung cho các app Chotto và bị xóa khi bạn gỡ app Chotto cuối cùng cài từ Store.</li>
       <li><b>Chotto Launcher (bộ cài):</b> xóa %LOCALAPPDATA%\ChottoLauncher (phiên đăng nhập, hồ sơ).</li>
       <li><b>Android, tiện ích trình duyệt:</b> hệ thống xóa dữ liệu của ứng dụng/tiện ích.</li>
       <li><b>Trang web:</b> xóa dữ liệu trang chotto.id.vn trong cài đặt trình duyệt.</li>
@@ -149,7 +157,7 @@
 
     <div class="blk">
       <h2>Trẻ em</h2>
-      <p>Dùng CHOTTO để kiểm tra link không cần tài khoản và không cần họ tên, email hay số điện thoại. Đăng nhập Chotto Launcher là tùy chọn và cần tài khoản Google; trẻ em chỉ nên đăng nhập khi phụ huynh đồng ý. Tuy vậy, người dùng vẫn có thể tự gõ những thông tin này vào câu hỏi AI (gửi tới nhà cung cấp AI như mô tả ở trên) hoặc vào tin nhắn phòng chat (hiển thị công khai). Đừng nhập thông tin cá nhân; phụ huynh nên nhắc trẻ điều này. Nếu bạn hoặc con bạn lỡ đăng thông tin cá nhân trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> để chúng tôi xóa.</p>
+      <p>Dùng CHOTTO để kiểm tra link không cần tài khoản và không cần họ tên, email hay số điện thoại. Mua gói Pro là tùy chọn và cần tài khoản Microsoft; trẻ em chỉ nên mua khi phụ huynh đồng ý. Tuy vậy, người dùng vẫn có thể tự gõ những thông tin này vào câu hỏi AI (gửi tới nhà cung cấp AI như mô tả ở trên) hoặc vào tin nhắn phòng chat (hiển thị công khai). Đừng nhập thông tin cá nhân; phụ huynh nên nhắc trẻ điều này. Nếu bạn hoặc con bạn lỡ đăng thông tin cá nhân trong phòng chat, hãy gửi email tới <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> để chúng tôi xóa.</p>
     </div>
 
     <div class="blk">
@@ -160,8 +168,8 @@
 
   <section id="en" lang="en">
     <h1>Privacy Policy</h1>
-    <p class="meta">Applies to the CHOTTO app (Windows, macOS, Android), Chotto Launcher (Windows), the browser extension and chotto.id.vn. Updated: 11 December 2026.</p>
-    <p class="lead">CHOTTO has no ads and no tracking or analytics. Links are checked on your own device, with no account needed. Only if you want the Pro plan do you sign in with Google in Chotto Launcher.</p>
+    <p class="meta">Applies to the CHOTTO app (Windows, macOS, Android), Chotto Launcher (Windows), the browser extension and chotto.id.vn. Updated: 12 December 2026.</p>
+    <p class="lead">CHOTTO has no ads and no tracking or analytics. Links are checked on your own device, with no account needed. The Pro plan is bought through the Microsoft Store in Chotto Launcher; there is no separate CHOTTO account.</p>
 
     <div class="blk">
       <h2>Data that stays on your device</h2>
@@ -169,7 +177,8 @@
       <li>Links you click are analysed locally. The decision log (domain, risk level, your choice), settings and the Family Guard PIN (hashed) are stored in CHOTTO's data folder and never uploaded.</li>
       <li>The diagnostic log <i>chotto.log</i> (rotating, about 4 MB at most) records app activity and errors for troubleshooting. While “Activity log” is on, it also records the domain of each link received (never the path or parameters). It is never uploaded.</li>
       <li>On-device AI analyzer (Tier 2.5, Windows and Android apps and the browser extension): a small model bundled with the app scores the link text on your device. Links are not sent anywhere and the model does not learn from your data. You can turn it off in Settings. In the Windows app from version 1.6.1, this tier is part of the Pro plan.</li>
-      <li>Pro plan (Windows app): when you sign in to Chotto Launcher, the Launcher hands CHOTTO a signed “license ticket” (account ID, plan, hashed machine ID, issue and expiry dates). CHOTTO keeps it in its data folder and checks it on your device; it is never uploaded. Signing out of the Launcher removes it. The machine ID in the ticket is a hash of the Windows installation ID.</li>
+      <li>Pro plan bought on the Microsoft Store (Windows app): the Launcher writes a certificate file on your device (plan name, hashed machine ID, the product's Store ID, date written), encrypted with Windows DPAPI. CHOTTO only reads this file on your device; it is never uploaded. The machine ID is a hash of the Windows installation ID.</li>
+      <li>Pro plan of the beta (Chotto Launcher 1.0.2 and earlier): when you sign in, the Launcher hands CHOTTO a signed “license ticket” (account ID, plan, hashed machine ID, issue and expiry dates). CHOTTO keeps it in its data folder and checks it on your device; it is never uploaded. The ticket expires by itself after at most 7 days.</li>
       <li>QR scan: the screen area you select is decoded in memory. It is not saved to a file or sent anywhere.</li>
       <li>Your own API key, if you enter one, is encrypted with Windows DPAPI or stored in the macOS Keychain.</li>
       <li>Local AI: questions and answers are processed entirely on your device.</li>
@@ -192,7 +201,14 @@
     </div>
 
     <div class="blk" id="launcher-en">
-      <h2>Chotto Launcher and your account (Windows)</h2>
+      <h2>Chotto Launcher and the Pro plan (Windows)</h2>
+      <p><b>From version 1.1.0: bought through the Microsoft Store, no sign-in.</b></p>
+      <ul>
+      <li><b>Payment:</b> handled by Microsoft with your Microsoft account, under <a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a>. We do not receive your name, email address or card details; Microsoft gives us only sales reports that do not identify buyers.</li>
+      <li><b>Checking your plan:</b> when it opens, the Launcher asks the Microsoft Store on your device whether the current Microsoft account owns Pro, and what it costs. The Launcher sends nothing to our server.</li>
+      <li><b>On your device:</b> the Pro certificate file (described above), and the nickname and avatar you pick in the Launcher.</li>
+      </ul>
+      <p><b>Version 1.0.2 and earlier (beta): Google sign-in.</b> The rest of this section applies if you ever signed in with those versions. The new version deletes the old sign-in session from your device.</p>
       <ul>
       <li><b>When:</b> only after you click "Sign in with Google"; from then on the Launcher contacts the server when it opens and every few hours to renew your plan, until you sign out. Without signing in, the Launcher sends nothing to our server. You type your Google password only on Google's page in your own browser; CHOTTO never sees it.</li>
       <li><b>What Google provides:</b> your email address, name, profile picture and Google account ID. We ask for no access to Gmail, Drive, contacts or anything else. Data received from Google is used only to recognise your account and grant your plan.</li>
@@ -258,7 +274,7 @@
       <p>When you uninstall, app data is removed as follows:</p>
       <ul>
       <li><b>Windows (installer):</b> the data folder inside the install folder (settings, logs, chotto.log, PIN, API key), Local AI models and any older copy in %APPDATA%\CHOTTO are deleted.</li>
-      <li><b>Microsoft Store:</b> Windows deletes all of the app package's data.</li>
+      <li><b>Microsoft Store:</b> Windows deletes all of the app package's data. The Pro certificate file is shared by the Chotto apps and is deleted when you uninstall the last Chotto app installed from the Store.</li>
       <li><b>Chotto Launcher (installer):</b> %LOCALAPPDATA%\ChottoLauncher (sign-in session, profile) is deleted.</li>
       <li><b>Android, browser extension:</b> the system deletes the app's or extension's data.</li>
       <li><b>Website:</b> clear the site data for chotto.id.vn in your browser settings.</li>
@@ -269,7 +285,7 @@
 
     <div class="blk">
       <h2>Children</h2>
-      <p>Using CHOTTO to check links needs no account and no name, email address or phone number. Signing in to Chotto Launcher is optional and needs a Google account; children should only sign in with a parent's consent. Users can still type such details into an AI question (sent to the AI provider as described above) or a chat message (shown publicly). Please do not enter personal information; parents should remind children of this. If you or your child posted personal information in the chat room, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> and we will remove it.</p>
+      <p>Using CHOTTO to check links needs no account and no name, email address or phone number. Buying Pro is optional and needs a Microsoft account; children should only buy with a parent's consent. Users can still type such details into an AI question (sent to the AI provider as described above) or a chat message (shown publicly). Please do not enter personal information; parents should remind children of this. If you or your child posted personal information in the chat room, email <a href="mailto:chotto.support@gmail.com">chotto.support@gmail.com</a> and we will remove it.</p>
     </div>
 
     <div class="blk">

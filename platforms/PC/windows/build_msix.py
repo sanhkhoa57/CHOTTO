@@ -1,7 +1,7 @@
 """Dựng gói MSIX của CHOTTO cho Microsoft Store (x64).
 
 Cần: Windows SDK (MakeAppx, MakePri, SignTool; ``winget install Microsoft.WindowsSDK.10.0.26100``), Pillow, PyInstaller.
-Kết quả: ``dist/CHOTTO-<phiên bản>-x64.msix``.
+Kết quả: ``dist/CHOTTO-<phiên bản>-x64.msix``; gói ký để cài thử thì thêm đuôi ``-test`` (không đè lên gói nộp Store).
 
 Nộp Store: lấy Name / Publisher / PublisherDisplayName ở Partner Center > Product identity rồi chạy
     python platforms/PC/windows/build_msix.py --identity-name 12345Ten.CHOTTO --publisher "CN=XXXXXXXX-..." \
@@ -51,6 +51,10 @@ def version() -> str:
     if not match:
         sys.exit("Không đọc được chotto.__version__")
     return ".".join(match.groups()) + ".0"          # MSIX cần 4 số; số cuối phải là 0 với Store
+
+
+def package_path(name: str, ver: str, test: bool) -> Path:
+    return ROOT / "dist" / f"{name}-{ver.rsplit('.', 1)[0]}-x64{'-test' if test else ''}.msix"
 
 
 def build_app() -> Path:
@@ -202,7 +206,7 @@ def main() -> int:
     if missing:                                    # thiếu là giao diện HTML chết trong gói, app lùi về Tk (đã gặp 2026-12-02)
         sys.exit(f"Thiếu thư mục pywebview cần lúc import: {missing}")
     make_pri()
-    package = ROOT / "dist" / f"CHOTTO-{ver.rsplit('.', 1)[0]}-x64.msix"
+    package = package_path("CHOTTO", ver, args.sign)
     package.parent.mkdir(exist_ok=True)
     print("> makeappx pack ...")
     done = subprocess.run([str(sdk_tool("makeappx.exe")), "pack", "/o", "/d", str(STAGE), "/p", str(package)],

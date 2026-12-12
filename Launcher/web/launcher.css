@@ -68,7 +68,7 @@ body { background:#000; font-size:12px; }
 .image-viewer { position:fixed; border-radius:8px; }
 .modal-backdrop { position:fixed; z-index:60; }
 .modal-box { background:#172131; }
-.toast { bottom:86px; right:28px; }
+.toast { bottom:86px; right:28px; z-index:65; } /* above the dialog (60): purchase messages show while it is open */
 @media (max-height:620px) {
  .hero-title-wrap { top:28px; }
  .hero-brand { font-size:35px; }

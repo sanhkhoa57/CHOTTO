@@ -33,7 +33,7 @@ ECOSYSTEM_APPS: Final[tuple[AppEntry, ...]] = (
     AppEntry(
         app_id="chotto-link",
         name="Chotto - Hold on",
-        version_hint="v1.6.1",
+        version_hint="v1.6.2",
         scheme="chotto-link",
         tagline_en="Zalo link checkpoint with 3-tier offline/local ML risk scoring.",
         tagline_vi="Trạm kiểm soát link Zalo với 3 tầng chấm điểm rủi ro & AI cục bộ.",
@@ -135,8 +135,11 @@ def launch_app(app_id: str) -> dict[str, Any]:
     if status == "coming_soon":
         return {"ok": False, "error": "Coming soon"}
     if status == "installed" and os.name == "nt":
-        os.startfile(f"{entry.scheme}://open")  # type: ignore[attr-defined]
-        return {"ok": True, "launched": "protocol"}
+        try:
+            os.startfile(f"{entry.scheme}://open")  # type: ignore[attr-defined]
+            return {"ok": True, "launched": "protocol"}
+        except OSError:
+            pass  # the link is registered but nothing answers it (broken install): offer the Store page
     if status == "dev" and entry.dev_entry:
         dev_path = ROOT_DIR / entry.dev_entry
         creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) if os.name == "nt" else 0

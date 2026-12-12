@@ -17,7 +17,8 @@ Vé hỏng KHÔNG BAO GIỜ tắt bảo vệ: chỉ tính năng Pro bị khóa.
 Launcher gửi vé sang bằng ``chotto-link://sync?token=…`` và gỡ bằng ``chotto-link://deactivate?mid=<mã máy>`` (``handle_link``,
 gọi từ ``main.py`` TRƯỚC nhánh http/https). Vé lưu ở ``data_dir()/license.json``, KHÔNG nằm trong ``config.json``.
 
-Tính năng Pro hiện có: Tầng 2.5 (``gate``). Lõi thẩm định (``engine``…) không import module này: lớp dịch vụ/giao diện
+Tính năng Pro hiện có: Tầng 2.5 (``gate``), CHỈ trên Windows: hệ điều hành khác không bán Pro nên không khóa gì (``SOLD``).
+Lõi thẩm định (``engine``…) không import module này: lớp dịch vụ/giao diện
 gọi ``gate(cfg)`` trước khi dựng ``Engine`` (``tests/test_architecture.py`` khóa ranh giới này).
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ from .identity import LINK_SCHEME, WIN_SHARED_FOLDER, WIN_STORE_PUBLISHER_ID
 from .platforms import dpapi
 
 __all__ = ["PUBLIC_KEY", "LicenseStatus", "entitlement", "gate", "get_license_status", "handle_link", "is_pro",
-           "machine_id", "mock_allowed", "package_publisher_id", "shared_dir", "status", "verify"]
+           "machine_id", "ml_locked", "mock_allowed", "package_publisher_id", "shared_dir", "status", "verify"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -435,12 +436,21 @@ def is_pro(now: int | None = None) -> bool:
     return current.valid and current.tier in PRO_TIERS
 
 
+#: Có bán gói Pro trên hệ điều hành này không. Launcher chỉ có cho Windows; nơi khác mọi tính năng mở sẵn (chốt 2026-12-12).
+SOLD: bool = sys.platform == "win32"
+
+
+def ml_locked() -> bool:
+    """Tầng 2.5 có đang bị khóa vì gói Free không."""
+    return SOLD and not is_pro()
+
+
 _C = TypeVar("_C", bound=Mapping[str, Any])
 
 
 def gate(cfg: _C) -> _C:
     """Cấu hình thực sự dùng để thẩm định: gói Free thì TẮT Tầng 2.5 (không ghi gì xuống ``config.json``)."""
-    if cfg.get("ml_enabled") and not is_pro():
+    if cfg.get("ml_enabled") and ml_locked():
         changed = dict(cfg)
         changed["ml_enabled"] = False
         return changed  # type: ignore[return-value]
@@ -451,7 +461,7 @@ def state_for_ui() -> dict[str, Any]:
     """Dữ liệu gói cho cửa sổ ứng dụng."""
     current = get_license_status()
     pro = current.valid and current.tier in PRO_TIERS
-    return {**asdict(current), "pro": pro, "ml_locked": not pro}
+    return {**asdict(current), "pro": pro, "sold": SOLD, "ml_locked": ml_locked()}
 
 
 # --- chotto-link:// ------------------------------------------------------------------------------------------------

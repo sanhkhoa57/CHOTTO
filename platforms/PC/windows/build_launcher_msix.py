@@ -1,8 +1,10 @@
-"""Dựng gói MSIX của Chotto Launcher (x64) để cài thử.
+"""Dựng gói MSIX của Chotto Launcher (x64).
 
-    python platforms/PC/windows/build_launcher_msix.py --sign [--inno]
+    python platforms/PC/windows/build_launcher_msix.py --sign [--inno]      # cài thử
+    (nộp Store: lệnh đầy đủ ở msix/STORE_SUBMISSION.md; đòi PRO_ADDON_STORE_ID đã điền trong Launcher/store_iap.py)
 
-Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix`` (+ ``dist/ChottoLauncher-Setup-<phiên bản>.exe`` khi ``--inno``). Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
+Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix``, gói ký để cài thử thì thêm đuôi ``-test`` (không đè lên gói nộp Store).
+``--inno`` dựng thêm ``dist/ChottoLauncher-Setup-<phiên bản>.exe``. Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
 ``CN=CHOTTO Dev`` đã tin cậy trên máy này). Ảnh tile sinh từ biểu tượng ứng dụng
 ``Launcher/web/assets/chotto-app-icon.png`` (cùng hình với ``launcher.ico``) bằng Pillow.
 Dựng riêng trong ``build/launcher-msix`` (không đụng bản dựng của CHOTTO).
@@ -22,9 +24,13 @@ sys.path.insert(0, str(HERE))
 import build_msix as common  # noqa: E402  (run, sdk_tool, check_architecture, sign)
 
 ROOT = common.ROOT
+sys.path.insert(0, str(ROOT))
+
+from Launcher import store_iap  # noqa: E402
+
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
-VERSION = "1.0.2.0"   # đổi cùng #define AppVersion trong launcher.iss
+VERSION = "1.1.0.0"   # đổi cùng #define AppVersion trong launcher.iss
 EXE = "ChottoLauncher"
 TILE_BG = "#09182f"   # màu nền của chotto-app-icon.png, khớp BackgroundColor trong manifest
 
@@ -44,7 +50,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
     <DisplayName>Chotto Launcher</DisplayName>
     <PublisherDisplayName>{publisher_name}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
-    <Description>Sign in and open the Chotto apps.</Description>
+    <Description>Get Chotto Pro and open your Chotto apps.</Description>
   </Properties>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
@@ -55,7 +61,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
   </Resources>
   <Applications>
     <Application Id="Launcher" Executable="{exe}.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Chotto Launcher" Description="Sign in and open the Chotto apps"
+      <uap:VisualElements DisplayName="Chotto Launcher" Description="Get Chotto Pro and open your Chotto apps"
         BackgroundColor="#09182f" Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\\Wide310x150Logo.png" Square71x71Logo="Assets\\Square71x71Logo.png"
           Square310x310Logo="Assets\\Square310x310Logo.png" ShortName="Chotto" />
@@ -130,13 +136,15 @@ def main() -> int:
     parser.add_argument("--skip-build", action="store_true", help=f"dùng lại build/launcher-msix/dist/{EXE}")
     parser.add_argument("--inno", action="store_true", help="dựng thêm bộ cài Inno (launcher.iss) từ cùng bản dựng")
     args = parser.parse_args()
+    if not args.sign and not store_iap.PRO_ADDON_STORE_ID:
+        sys.exit("Gói nộp Store cần Store ID của add-on Pro: điền PRO_ADDON_STORE_ID trong Launcher/store_iap.py")
 
     app = WORK / "dist" / EXE if args.skip_build else build_app()
     if not (app / "_internal" / "web" / "index.html").is_file():
         sys.exit("Bản dựng thiếu giao diện (_internal/web/index.html)")
     stage(app, args)
     common.check_architecture(STAGE)
-    package = ROOT / "dist" / f"ChottoLauncher-{VERSION.rsplit('.', 1)[0]}-x64.msix"
+    package = common.package_path("ChottoLauncher", VERSION, args.sign)
     package.parent.mkdir(exist_ok=True)
     print("> makeappx pack ...")
     done = subprocess.run([str(common.sdk_tool("makeappx.exe")), "pack", "/o", "/d", str(STAGE), "/p", str(package)],

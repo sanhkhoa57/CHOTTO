@@ -1,6 +1,7 @@
 """Unit tests for the standalone Chotto Launcher."""
 from __future__ import annotations
 
+import os
 import unittest
 
 from Launcher.license_crypto import (
@@ -114,6 +115,17 @@ class TestRegistry(unittest.TestCase):
                 self.assertEqual(registry.detect_status(entry), "not_installed")
             with mock.patch.dict("os.environ", {"CHOTTO_LAUNCHER_DEV": "1"}):
                 self.assertEqual(registry.detect_status(entry), "dev")
+
+    @unittest.skipUnless(os.name == "nt", "os.startfile is Windows only")
+    def test_broken_link_handler_opens_the_store_page(self) -> None:
+        from unittest import mock
+
+        from Launcher import registry
+
+        with mock.patch.object(registry, "_has_protocol_handler", return_value=True), \
+                mock.patch("os.startfile", side_effect=[OSError("no app"), None]) as start:
+            self.assertEqual(registry.launch_app("chotto-link"), {"ok": True, "launched": "store_app"})
+        self.assertIn("9NG5N5HX0JZK", start.call_args.args[0])
 
 
 if __name__ == "__main__":

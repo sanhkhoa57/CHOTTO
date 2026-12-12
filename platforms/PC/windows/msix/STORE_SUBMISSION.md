@@ -7,8 +7,7 @@
    `Package/Identity/Publisher`, `Package/Properties/PublisherDisplayName`, rồi dựng gói:
    `python platforms/PC/windows/build_msix.py --identity-name "<Name>" --publisher "<CN=...>" --publisher-display-name "<Tên>"`
    → nộp `dist/CHOTTO-<ver>-x64.msix` (không cần ký, Store tự ký).
-2. **Chạy Windows App Certification Kit** trên máy (cần cài gói thử: dựng thêm `--sign`, tin cậy chứng chỉ bằng PowerShell Admin
-   theo lệnh script in ra, cài .msix, rồi mở *Windows App Cert Kit* > Validate Store App).
+2. **Chạy Windows App Certification Kit:** xem mục "Kiểm tra WACK" ở cuối file.
 3. **Privacy policy URL:** `https://chotto.id.vn/privacy` (triển khai lại Vercel trước).
 4. **Support contact:** `chotto.support@gmail.com` (đã thêm vào `privacy.html` mục Liên hệ).
 5. **Age rating (IARC):** trả lời *có* cho "người dùng tương tác/chia sẻ nội dung" (AI chat, phòng chat cộng đồng trên web).
@@ -84,7 +83,7 @@ to a sandboxed app. No other restricted capability is used.
 4. Mascot: double-click it > "Ask Chotto" (Free mode: 3 questions per day, needs chotto.id.vn online). After one answer,
    right-click the mascot > "Report last AI answer…" shows the report flow (copies the Q&A and opens our GitHub issue page).
 5. QR: right-click the mascot > "Scan QR" and drag over any QR code.
-6. No account needed to check links (Pro: see section "Bản 1.6.1" below). Uninstalling from Settings > Apps removes all data.
+6. No account needed to check links or to buy Pro. Uninstalling from Settings > Apps removes all data.
 7. Privacy policy: https://chotto.id.vn/privacy
 
 ## Đã kiểm trong repo
@@ -95,72 +94,149 @@ to a sandboxed app. No other restricted capability is used.
   báo cáo câu trả lời. 11.12: phòng chat có lọc link/từ tục, nút báo cáo, nội quy, quản trị (cần khóa ở mục 9).
 - LICENSE (MIT) + THIRD_PARTY_NOTICES.txt có trong gói.
 
-## Bản 1.6.1 + Chotto Launcher (soạn 11/12/2026)
+## Bản bán Pro: CHOTTO 1.6.2 + Chotto Launcher 1.1.0 (soạn 12/12/2026)
 
-**Thứ tự bắt buộc:** CHOTTO 1.6.1 khóa Tầng 2.5 sau gói Pro, mà Pro chỉ mở được bằng Launcher. Nộp cả hai, chọn
-"publish manually" cho cả hai, đợi CẢ HAI qua duyệt, phát hành Launcher trước, thấy tải được rồi mới phát hành CHOTTO.
+Trên Store đang có CHOTTO 1.6.1 và Launcher 1.0.2 (Pro miễn phí qua đăng nhập Google). Bản này bỏ Google: Pro là add-on
+mua một lần trong Launcher.
 
-**Trước khi nộp:** Google OAuth phải chuyển từ Testing sang Production (Google Cloud > project `chotto-517316` >
-Google Auth Platform > Audience > Publish app), nếu không chỉ tài khoản thử mới đăng nhập được. Branding: Home page
-`https://chotto.id.vn`, Privacy policy `https://chotto.id.vn/privacy`. Đừng tải logo lên (phải chờ xác minh thương hiệu).
-Supabase gói miễn phí tự tạm dừng khi lâu không ai dùng: vào dashboard kiểm trước lúc nộp.
+### Các bước, làm đúng thứ tự
 
-### CHOTTO 1.6.1
+1. **Tạo add-on:** Partner Center > Chotto Launcher > Add-ons > Create a new add-on > **Durable**, Product lifetime
+   **Forever**. Đặt giá, điền tên và mô tả (bản nháp bên dưới), Submit. Chép **Store ID** (dạng `9N...`) vào
+   `PRO_ADDON_STORE_ID` trong `Launcher/store_iap.py`. Script từ chối dựng gói nộp Store khi ô này còn trống.
+2. **Đưa `privacy.html` mới lên web** (trang này mô tả cả bản cũ lẫn bản mới nên đưa lên trước được).
+3. **Dựng hai gói nộp Store** (không `--sign`):
+   ```powershell
+   .venv\Scripts\python.exe platforms\PC\windows\build_msix.py --identity-name "Kizana.CHOTTO" --publisher "CN=0E59D284-D576-4C73-8008-BBC9EFCC9654" --publisher-display-name "Kizana"
+   .venv\Scripts\python.exe platforms\PC\windows\build_launcher_msix.py --identity-name "Kizana.ChottoLauncher" --publisher "CN=0E59D284-D576-4C73-8008-BBC9EFCC9654" --publisher-display-name "Kizana"
+   ```
+   Ra `dist\CHOTTO-1.6.2-x64.msix` và `dist\ChottoLauncher-1.1.0-x64.msix`.
+4. **Mua thử thật với giá 0đ** (mục dưới).
+5. **Phát hành CHOTTO 1.6.2 trước.** Bản này hiểu cả vé Google cũ lẫn chứng nhận mới.
+6. **Phát hành Launcher 1.1.0 sau**, khi CHOTTO 1.6.2 đã tải được vài ngày. Làm ngược lại thì người còn giữ CHOTTO 1.6.1
+   mua Pro xong vẫn bị khóa Tầng 2.5. Chọn "publish manually" để tự canh lúc phát hành.
+7. **Dọn bản cũ:** tắt `FREE_PLAN_SWITCH` trên Supabase; trên `index.html` gỡ nút tải Launcher `.exe`
+   (`downloads/ChottoLauncher-Setup.exe`), sửa các câu "đăng nhập Google" và "miễn phí khi thử nghiệm".
+
+### Mua thử thật với giá 0đ
+
+**Không dùng được "Private audience":** Microsoft không cho app đã phát hành công khai chuyển lại thành riêng tư. Launcher
+1.0.2 đã công khai, nên dùng **package flight** (chỉ nhóm thử nhận gói mới, người khác vẫn nhận bản cũ).
+
+1. Partner Center > **Engagement** > **Customer groups** > tạo nhóm "Known user group", thêm email tài khoản Microsoft của bạn.
+2. Chotto Launcher > **Packages** > **New package flight**, chọn nhóm đó, tải `ChottoLauncher-1.1.0-x64.msix`, Submit.
+   Làm tương tự cho CHOTTO nếu CHOTTO 1.6.2 chưa phát hành.
+3. Add-on phải **phát hành xong** thì mới mua được và mới tạo được mã tặng. Từ lúc đó tới khi Launcher 1.1.0 phát hành, người
+   dùng thường không có chỗ bấm mua (Launcher cũ không có nút này).
+4. Chotto Launcher > add-on Pro > **Promotional codes** > tạo mã (mỗi sản phẩm tối đa 1.600 mã trong 6 tháng).
+5. Trên máy thử, đăng nhập Microsoft Store bằng tài khoản ở bước 1, cập nhật Launcher, mở bình thường (KHÔNG "Run as
+   administrator": Store từ chối mua hàng trong app chạy quyền quản trị).
+6. Đổi mã tại `https://redeem.microsoft.com`, mở lại Launcher: phải hiện Pro, CHOTTO cũng hiện Pro.
+7. Thử cả nút **Mua Pro**: hộp thoại của Microsoft hiện đúng giá; đóng lại thì vẫn ở gói cũ, không báo lỗi.
+
+### Add-on Pro
+
+- **Title:** Chotto Pro
+- **Description (EN):** One-time purchase, yours forever. Unlocks the on-device AI link analyzer (Tier 2.5) in Chotto - Hold
+  on and Pro features in future Chotto apps, on any PC where you use the same Microsoft account.
+- **Description (VI):** Mua một lần, dùng vĩnh viễn. Mở khóa bộ phân tích link bằng AI trên máy (Tầng 2.5) trong Chotto - Hold
+  on và tính năng Pro của các app Chotto sau này, trên mọi máy dùng cùng tài khoản Microsoft.
+
+### CHOTTO 1.6.2
 
 **What's new (EN)**
-The on-device AI link analyzer is now part of the Pro plan. Pro is free during the beta: sign in with Google in the free
-companion app Chotto Launcher. All other protection works as before without an account. Added an option to turn off
-background running, a browser choice for opening links, and the Watch Tree push from the activity log.
+Pro is now a one-time purchase in the companion app Chotto Launcher. No Google sign-in, no separate account. Pro unlocks the
+on-device AI link analyzer; all other protection stays free. If you had Pro during the beta, it ends within 7 days.
 
 **What's new (VI)**
-Bộ phân tích link bằng AI trên máy nay thuộc gói Pro. Pro miễn phí trong thời gian thử nghiệm: đăng nhập Google trong
-ứng dụng đi kèm miễn phí Chotto Launcher. Các lớp bảo vệ khác vẫn dùng như cũ, không cần tài khoản. Thêm nút tắt chạy
-ngầm, chọn trình duyệt mở link, đẩy tên miền lên Cây Canh Gác từ nhật ký.
+Pro nay mua một lần trong ứng dụng đi kèm Chotto Launcher, không cần đăng nhập Google hay tài khoản riêng. Pro mở khóa bộ phân
+tích link bằng AI trên máy; các lớp bảo vệ khác vẫn miễn phí. Gói Pro thử nghiệm sẽ hết hạn trong vòng 7 ngày.
 
-**Thêm vào ĐẦU Description (EN / VI)** (chính sách 10.2.4)
-The AI link analyzer (Pro, free during the beta) requires the free app Chotto Launcher and a Google account.
-Bộ phân tích AI (Pro, miễn phí trong thời gian thử nghiệm) cần ứng dụng miễn phí Chotto Launcher và tài khoản Google.
+**Thay câu nói về Pro ở ĐẦU Description (EN / VI)**
+The on-device AI link analyzer is part of Chotto Pro, a one-time purchase in the separate free app Chotto Launcher. All other
+protection is free.
+Bộ phân tích link bằng AI trên máy thuộc gói Chotto Pro, mua một lần trong ứng dụng miễn phí Chotto Launcher. Các lớp bảo vệ
+khác đều miễn phí.
 
-**Thêm vào Notes for certification**
-9. Pro plan: install "Chotto Launcher" (submitted by us at the same time), sign in with any Google account (or the demo
-   account below), open Plans > "Switch to Pro". CHOTTO's header then shows "Pro" and Settings > Tier 2.5 can be turned
-   on. No payment is involved. Without signing in, CHOTTO shows "Free" and everything except Tier 2.5 works.
-   Demo account: <email> / <mật khẩu>
+**Notes for certification** (thay mục 9 cũ, xóa tài khoản demo)
+9. Pro plan: sold as a durable add-on of our other app, "Chotto Launcher" (Plans > "Buy Pro"). Without it CHOTTO shows "Free"
+   and everything except Settings > Tier 2.5 works. No account is needed. After buying, click the CHOTTO window: the header
+   shows "Pro" and Tier 2.5 can be turned on. The plan is read from a local file in the publisher cache folder "ChottoShared".
 
-### Chotto Launcher (sản phẩm MỚI)
+### Chotto Launcher 1.1.0
 
-Dựng sau khi đã đặt tên và lấy Product identity:
-`.venv\Scripts\python.exe platforms\PC\windows\build_launcher_msix.py --identity-name "<Name>" --publisher "CN=0E59D284-D576-4C73-8008-BBC9EFCC9654" --publisher-display-name "Kizana"`
-→ nộp `dist/ChottoLauncher-1.0.2-x64.msix` (không `--sign`; kiểm Publisher khớp trang Product identity).
+**What's new (EN)**
+Buy Chotto Pro once through the Microsoft Store and keep it forever. Google sign-in and device management are gone.
+
+**What's new (VI)**
+Mua Chotto Pro một lần qua Microsoft Store, dùng vĩnh viễn. Bỏ đăng nhập Google và phần quản lý thiết bị.
 
 **Short description**
-Companion app for Chotto: sign in, manage your plan and open your Chotto apps.
+Companion app for Chotto: get Chotto Pro and open your Chotto apps.
 
 **Description (EN)**
-Requires a Google account to sign in. Chotto Launcher is the companion app for "Chotto - Hold on". Sign in with Google
-to switch between the Free and Pro plans (Pro is free during the beta), see which PC holds your plan, and open or get
-the Chotto app. The Launcher passes a signed license to Chotto on the same PC; Chotto checks it offline. One account
-works on one PC at a time.
+Chotto Launcher is the companion app for "Chotto - Hold on". Open or get the Chotto app, see your plan, and buy Chotto Pro.
+Pro is an optional one-time in-app purchase handled by the Microsoft Store. It unlocks the on-device AI link analyzer in Chotto
+on any PC where you use the same Microsoft account. Once unlocked, Chotto checks the plan on your PC and works offline. No
+separate account is needed.
 
 **Description (VI)**
-Cần tài khoản Google để đăng nhập. Chotto Launcher là ứng dụng đi kèm "Chotto - Hold on". Đăng nhập Google để chọn gói
-Free hoặc Pro (Pro miễn phí trong thời gian thử nghiệm), xem máy nào đang giữ gói, mở hoặc tải ứng dụng Chotto. Launcher
-chuyển bản quyền có chữ ký cho Chotto trên cùng máy; Chotto tự kiểm khi không có mạng. Một tài khoản dùng trên một máy.
+Chotto Launcher là ứng dụng đi kèm "Chotto - Hold on": mở hoặc tải Chotto, xem gói đang dùng và mua Chotto Pro. Pro là gói mua
+một lần, không bắt buộc, thanh toán qua Microsoft Store. Pro mở khóa bộ phân tích link bằng AI trên máy trong Chotto, trên mọi
+máy dùng cùng tài khoản Microsoft. Đã mở khóa thì Chotto tự kiểm gói ngay trên máy, không cần mạng. Không cần tài khoản riêng.
 
 **runFullTrust justification**
-Chotto Launcher is a packaged Win32 desktop app (Python, PyInstaller). It runs full-trust to show its WebView2 window,
-receive the Google sign-in result on a 127.0.0.1 loopback port, protect the session with Windows DPAPI, read the machine
-ID used to bind a license to one PC, and hand the license to the Chotto app through its registered protocol.
+Chotto Launcher is a packaged Win32 desktop app (Python, PyInstaller). It runs full-trust to show its WebView2 window, call the
+Microsoft Store purchase API with that window as the owner, protect the Pro certificate file with Windows DPAPI, read the
+machine ID that binds the file to one PC, and open the Chotto app through its registered protocol.
 
 **Notes for certification**
-1. Click the account button, "Sign in with Google". The system browser opens; use any Google account or the demo account
-   below, then return to the Launcher. Pick a nickname and avatar (stored on the PC only).
-2. Plans: switch between Free and Pro. No payment, no trial.
-3. Devices: shows this PC. "Remove" asks for confirmation (limited to 2 changes per 30 days).
-4. "Chotto - Hold on" opens or links to its Store page. The Pro features need Chotto 1.6.1, submitted at the same time.
-5. "Chotto Learning" and "Chotto Multitasking" are labelled as planned; they are not part of this product yet.
-6. Account deletion: email chotto.support@gmail.com. Privacy policy: https://chotto.id.vn/privacy
-   Demo account: <email> / <mật khẩu>
+1. No sign-in. "Edit profile" sets a nickname and avatar stored on the PC only.
+2. Plans > "Buy Pro" opens the Microsoft Store purchase dialog for our durable add-on "Chotto Pro". After the purchase the plan
+   shows "Pro". "Already bought it? Check again" asks the Store again (restore).
+3. "Chotto - Hold on" opens the Chotto app, or its Store page when it is not installed. Pro needs Chotto 1.6.2 or later.
+4. "Chotto Learning" and "Chotto Multitasking" are labelled as planned; they are not part of this product yet.
+5. Privacy policy: https://chotto.id.vn/privacy
 
-**Khác:** Privacy policy URL `https://chotto.id.vn/privacy`; support `chotto.support@gmail.com`; khai CÓ thu thập thông
-tin cá nhân; logo vuông 300x300: thu nhỏ `Launcher/web/assets/chotto-app-icon.png`; ảnh chụp ≥ 1366x768.
+**Khác:** chụp lại ảnh giới thiệu (ảnh cũ trong `dist/store/launcher-*` còn màn hình Google và tab Thiết bị). Trả lời lại câu
+hỏi về dữ liệu cá nhân: bản 1.1.0 không thu thập; vẫn giữ Privacy policy URL. Support `chotto.support@gmail.com`.
+
+## Cài thử trên máy này (không cần Store)
+
+Chạy trong PowerShell thường, ở thư mục gốc của repo. Hai gói thử tên `CHOTTO.Test` và `Chotto.Launcher.Test`, cài song song
+với bản Store.
+
+```powershell
+# 1. Dựng và ký (ra dist\CHOTTO-1.6.2-x64-test.msix và dist\ChottoLauncher-1.1.0-x64-test.msix)
+.venv\Scripts\python.exe platforms\PC\windows\build_msix.py --identity-name CHOTTO.Test --sign
+.venv\Scripts\python.exe platforms\PC\windows\build_launcher_msix.py --sign
+
+# 2. Cài (máy khác thì phải tin cậy chứng chỉ trước, script dựng có in lệnh)
+Add-AppxPackage dist\CHOTTO-1.6.2-x64-test.msix
+Add-AppxPackage dist\ChottoLauncher-1.1.0-x64-test.msix
+
+# 3. Bật Store giả lập (bấm "Mua Pro" là có ngay, không tốn tiền), rồi mở Launcher từ Start
+[Environment]::SetEnvironmentVariable('CHOTTO_LAUNCHER_MOCK_STORE', '1', 'User')
+
+# 4. Thử xong thì dọn
+[Environment]::SetEnvironmentVariable('CHOTTO_LAUNCHER_MOCK_STORE', $null, 'User')
+'CHOTTO.Test', 'Chotto.Launcher.Test' | ForEach-Object { Get-AppxPackage $_ } | Remove-AppxPackage
+Remove-Item "$env:LOCALAPPDATA\ChottoLauncher\mock_store.json" -ErrorAction SilentlyContinue
+```
+
+Cài lại cùng số phiên bản thì gỡ gói thử trước (lỗi `0x80073CFB`). Khi cả hai CHOTTO cùng có trên máy, Windows có thể hỏi mở
+bằng app nào lúc bấm "Mở app".
+
+## Kiểm tra WACK
+
+Mở PowerShell bằng **Run as administrator** (WACK đòi quyền này), ở thư mục gốc của repo. Mỗi gói khoảng vài phút, đừng dùng
+máy trong lúc chạy vì WACK tự mở và tắt app.
+
+```powershell
+$wack = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+& $wack reset
+& $wack test -appxpackagepath "$PWD\dist\ChottoLauncher-1.1.0-x64-test.msix" -reportoutputpath "$PWD\build\wack-launcher.xml"
+& $wack reset
+& $wack test -appxpackagepath "$PWD\dist\CHOTTO-1.6.2-x64-test.msix" -reportoutputpath "$PWD\build\wack-chotto.xml"
+Select-String 'OVERALL_RESULT="\w+"' build\wack-*.xml | ForEach-Object { $_.Matches.Value }
+```

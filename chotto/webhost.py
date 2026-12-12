@@ -444,7 +444,7 @@ class AppApi:
 
         lang = load_config()["ui_language"]
         clean = {key: values[key] for key in SETTINGS_KEYS if isinstance(values, dict) and key in values}
-        if clean.get("ml_enabled") is True and not license.is_pro():
+        if clean.get("ml_enabled") is True and license.ml_locked():
             return {"ok": False, "error": _msg(lang, "pro_only")}       # gói Free: nút Tầng 2.5 bị khóa, không bật được
         current = load_config()
         wanted = validate_config({**current, **clean})       # so sau khi kiểm tra: giá trị rác không được lọt chốt

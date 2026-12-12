@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-12. Code nằm ở nhánh `pro-microsoft-store`, **chưa gộp vào `main`**.
 
-Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp Chặng 4"*.
+Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp phần còn lại của Chặng 4"*.
 
 ## Tóm tắt
 
@@ -11,15 +11,15 @@ Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-
 | 1 | File chứng nhận Pro dùng chung giữa Launcher và CHOTTO | Xong, test qua hết (commit `cb675bc`) |
 | 2 | Launcher mua Pro qua Microsoft Store, bỏ đăng nhập Google | Xong, chờ Store ID để mua thử thật |
 | 3 | CHOTTO nhận quyền Pro và `chotto-link://open` | Xong, đã thử trên gói cài thật |
-| 4 | Đóng gói, hướng dẫn thử, nộp Store | Chưa làm (script đóng gói đã có) |
+| 4 | Đóng gói, hướng dẫn thử, nộp Store | Xong phần của Claude, chờ Store ID |
 
 ## Việc của chủ app (Claude không làm thay được)
 
 - [ ] **Tạo add-on Pro:** Partner Center > Chotto Launcher > Add-ons > loại **Durable**, thời hạn **Forever**. Gửi **Store ID** cho Claude.
 - [ ] **Chọn giá bán.**
-- [ ] **Chốt bản macOS:** bản dựng từ code này sẽ khóa Tầng 2.5 ở gói Free, mà Mac không có Launcher để mua. Mở khóa luôn cho Mac, hay chấp nhận khóa?
+- [x] **Bản macOS:** đã chốt (2026-12-12), Pro chỉ có trên Windows. macOS, Android và tiện ích trình duyệt giữ nguyên, không khóa gì.
 - [ ] **Xem lại bốn chỗ trên màn hình Launcher** (liệt kê ở Chặng 2).
-- [ ] **Khi sắp mở bán:** tạo private audience và promo code 100% để mua thử thật với giá 0đ.
+- [ ] **Khi sắp mở bán:** mua thử bằng package flight và promo code. Không dùng được private audience vì Launcher đã phát hành công khai.
 
 Chưa có Store ID thì nút mua báo "Pro chưa mở bán". Chỉ bước mua thử thật là phải chờ.
 
@@ -58,25 +58,27 @@ Thử trên hai gói MSIX cài thật, Launcher ở chế độ giả lập Stor
 
 Dùng `platforms/PC/windows/build_launcher_msix.py` có sẵn, không tạo thêm `Launcher/build_msix.py` như prompt gốc.
 
-- [ ] Nâng số phiên bản cả hai app. Trên Store đang là CHOTTO 1.6.1 và Launcher 1.0.2.
-- [ ] Sửa mô tả gói Launcher: đang ghi "Sign in and open the Chotto apps".
-- [ ] Dựng, ký thử và cài cả hai gói; viết hướng dẫn từng lệnh.
-- [ ] Chạy kiểm tra WACK.
-- [ ] Viết lại `platforms/PC/windows/msix/STORE_SUBMISSION.md`: bản nháp còn nói Google, "miễn phí beta" và tài khoản demo.
-- [ ] Sửa `privacy.html` (VI và EN): thêm phần mua qua Microsoft Store. Phần đăng nhập Google chỉ bỏ khi đã ngừng bản cũ và xóa dữ liệu tài khoản trên Supabase.
-- [ ] Gộp nhánh vào `main`.
+Đã làm (2026-12-12, CHOTTO 1.6.2 và Launcher 1.1.0):
 
-**Phát hành theo đúng thứ tự này:**
+- Nâng số phiên bản, sửa mô tả gói Launcher.
+- Gói ký để thử nay có đuôi `-test`, không còn ghi đè gói nộp Store. Script không dựng gói Launcher nộp Store khi thiếu Store ID.
+- Viết lại `platforms/PC/windows/msix/STORE_SUBMISSION.md`: các bước phát hành, chữ dán vào Partner Center, cách mua thử, cách cài thử, lệnh WACK.
+- Sửa `privacy.html` (VI và EN) và file hướng dẫn trong gói Windows.
 
-1. **CHOTTO mới trước**, vì bản này đọc được cả vé Google cũ lẫn chứng nhận Store.
-2. **Launcher mới sau.** Làm ngược lại thì người đang có Pro có thể bị rớt về Free.
-3. Tắt công tắc Pro miễn phí trên Supabase (`FREE_PLAN_SWITCH`), nếu không ai giữ Launcher cũ vẫn lấy được Pro miễn phí.
-4. Gỡ nút tải Launcher `.exe` trên trang web, vì bản đó không mua qua Store được.
+Còn lại:
+
+- [x] Cài thử hai gói `-test` (2026-12-12): mua giả lập trong Launcher, CHOTTO đang mở đổi sang Pro và Tầng 2.5 bật. Gói CHOTTO lúc thử đã bỏ phần nhận link http/https.
+- [ ] **Chủ app chạy WACK** (cần quyền quản trị): lệnh ở cuối `STORE_SUBMISSION.md`.
+- [ ] Có Store ID: điền vào `Launcher/store_iap.py`, dựng gói nộp Store, mua thử thật.
+- [ ] Chụp lại ảnh giới thiệu Launcher trên Store (ảnh cũ còn màn hình đăng nhập Google).
+- [ ] Gộp nhánh vào `main`. Gộp là `privacy.html` mới lên web luôn.
+
+**Phát hành:** CHOTTO mới trước, Launcher mới sau, rồi mới dọn bản cũ (Supabase, nút tải Launcher `.exe` trên web). Từng bước ở `STORE_SUBMISSION.md`.
 
 ## Những điều đã chốt
 
 - Pro mua một lần, dùng vĩnh viễn. Không server, không tài khoản riêng.
-- Gói Free vẫn bị khóa Tầng 2.5. Các lớp bảo vệ khác không khóa.
+- Gói Free trên Windows vẫn bị khóa Tầng 2.5. Các lớp bảo vệ khác không khóa. Nền tảng khác không có gói Free/Pro.
 - Người đang có Pro miễn phí qua Google: để vé tự hết hạn (tối đa 7 ngày). Ai cần tri ân thì tặng promo code.
 - Chấp nhận: file chứng nhận chống được chép sang máy khác, nhưng không chống được người rành kỹ thuật cố ý tự tạo file.
 

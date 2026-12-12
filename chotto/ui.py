@@ -356,7 +356,7 @@ def show_settings(root: tk.Tk | tk.Toplevel, cfg: Mapping[str, Any], on_save: Ca
 
     from . import license
 
-    ml_locked = not license.is_pro()                    # gói Free: Tầng 2.5 tắt, ô bị khóa
+    ml_locked = license.ml_locked()                    # gói Free: Tầng 2.5 tắt, ô bị khóa
     var_ml = tk.BooleanVar(value=bool(working["ml_enabled"]) and not ml_locked)
     var_tier3 = tk.BooleanVar(value=bool(working["tier3_enabled"]))
     var_advice = tk.BooleanVar(value=bool(working["ai_advice"]))

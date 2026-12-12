@@ -2,7 +2,7 @@
 ; (dùng chung bản dựng PyInstaller build\launcher-msix\dist\ChottoLauncher với gói MSIX). Giao diện bộ cài tiếng Anh.
 ; Không cần quyền quản trị: cài vào thư mục của người dùng như CHOTTO.
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.1.0"
 #endif
 
 [Setup]
@@ -44,6 +44,6 @@ Name: "{autoprograms}\Chotto Launcher"; Filename: "{app}\ChottoLauncher.exe"; Ap
 Filename: "{app}\ChottoLauncher.exe"; Description: "Launch Chotto Launcher"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; Phiên đăng nhập (mã hóa DPAPI) + hồ sơ: gỡ cài = đăng xuất khỏi máy này. Vé đã gửi sang CHOTTO vẫn chạy tới hết hạn.
+; Hồ sơ (biệt danh, ảnh đại diện) và phiên đăng nhập Google còn sót của bản 1.0.2 trở về trước.
 Type: filesandordirs; Name: "{localappdata}\ChottoLauncher"
 Type: dirifempty; Name: "{app}"

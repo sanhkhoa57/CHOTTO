@@ -263,14 +263,19 @@
 
   // Gói Free: Tầng 2.5 tắt (máy không chạy nó) và nút bị khóa xám; dòng #mlPro + chú thích "i" giải thích vì sao.
   function licenseRender(s) {
-    const lic = s.license || { pro: true, tier: "pro" };
+    const lic = s.license || { pro: true, sold: true, ml_locked: false };
     const ml = $('.switch[data-key="ml_enabled"]');
-    if (!lic.pro) ml.setAttribute("aria-checked", "false");
-    ml.disabled = !lic.pro;
-    $("#mlPro").hidden = !!lic.pro;
+    if (lic.ml_locked) ml.setAttribute("aria-checked", "false");
+    ml.disabled = lic.ml_locked;
+    $("#mlPro").hidden = !lic.ml_locked;
+    const tip = $('[data-i18n-tip^="tip.ml"]');                  // macOS không bán Pro: chú thích không nhắc tới gói
+    tip.dataset.i18nTip = lic.sold ? "tip.mlSold" : "tip.ml";
+    tip.dataset.tip = t(tip.dataset.i18nTip);
+    tip.setAttribute("aria-label", tip.dataset.tip);
     const plan = $("#tbPlan");                                   // nhãn gói cạnh tên Chotto ở đầu trang
     plan.textContent = t(lic.pro ? "set.planPro" : "set.planFree");
     plan.classList.toggle("pro", !!lic.pro);
+    plan.hidden = !lic.sold;
   }
 
   // Đưa các nút gạt về đúng cấu hình đã lưu. Hộp PIN mở lâu thì lượt làm mới định kỳ có thể đã vẽ lại nút theo cấu hình CŨ
@@ -956,7 +961,7 @@
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
     ml_available: !location.search.includes("noml"),
-    license: { pro: !location.search.includes("free"), tier: location.search.includes("free") ? "free" : "pro" },
+    license: { pro: !location.search.includes("free"), ml_locked: location.search.includes("free"), sold: !location.search.includes("nosale") },
     background_toggle: true,
     settings: { browser_pick: location.search.includes("gone") ? "Vivaldi" : "", guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", agent_enabled: !location.search.includes("nobg"), tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",
