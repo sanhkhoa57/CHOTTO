@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-12. Code nằm ở nhánh `pro-microsoft-store`, **chưa gộp vào `main`**.
 
-Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp Chặng 3"*.
+Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp Chặng 4"*.
 
 ## Tóm tắt
 
@@ -10,7 +10,7 @@ Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-
 |---|---|---|
 | 1 | File chứng nhận Pro dùng chung giữa Launcher và CHOTTO | Xong, test qua hết (commit `cb675bc`) |
 | 2 | Launcher mua Pro qua Microsoft Store, bỏ đăng nhập Google | Xong, chờ Store ID để mua thử thật |
-| 3 | CHOTTO nhận quyền Pro và `chotto-link://open` | Phần lớn có sẵn, còn rà lại |
+| 3 | CHOTTO nhận quyền Pro và `chotto-link://open` | Xong, đã thử trên gói cài thật |
 | 4 | Đóng gói, hướng dẫn thử, nộp Store | Chưa làm (script đóng gói đã có) |
 
 ## Việc của chủ app (Claude không làm thay được)
@@ -44,13 +44,15 @@ $env:CHOTTO_LAUNCHER_MOCK_STORE = "1"
 
 Bấm "Mua Pro" là có Pro ngay. Muốn thử hoàn tiền: xóa `%LOCALAPPDATA%\ChottoLauncher\mock_store.json` rồi mở lại Launcher (vẫn ở chế độ giả lập).
 
-## Chặng 3: rà lại
+## Chặng 3: xong (2026-12-12)
 
-`chotto/license.py`, `chotto-link://open`, nhãn Free/Pro và phần đăng ký cho cả bản MSIX lẫn bản cài `.exe` đều đã có.
+Thử trên hai gói MSIX cài thật, Launcher ở chế độ giả lập Store:
 
-- [ ] Thử vòng thật trên hai gói MSIX cài thật: mua ở Launcher, CHOTTO tự hiện Pro và bật được Tầng 2.5.
-- [ ] Nút **Mở app** trong Launcher mở đúng CHOTTO bản Store.
-- [ ] Sửa chú thích Tầng 2.5 trong CHOTTO (`tip.ml` ở `chotto/web/i18n.js`, cả EN và VI): đang ghi đăng xuất hoặc quá 7 ngày không mở Launcher thì mất Pro, không còn đúng khi mua vĩnh viễn.
+- Nút **Mở app** mở đúng CHOTTO bản Store.
+- CHOTTO đang mở ở gói Free, mua Pro trong Launcher: CHOTTO hiện Pro khi bấm lại vào cửa sổ, nút Tầng 2.5 bật, link giả trên Google Sites từ 0 lên 60 điểm.
+- Hoàn tiền: mở lại Launcher thì CHOTTO về Free, nút Tầng 2.5 khóa lại.
+- Màn cảnh báo có điểm Tầng 2.5.
+- Đã sửa hai chú thích trong CHOTTO (`tip.ml`, `tip.plan`, EN và VI), bỏ câu "quá 7 ngày không mở Launcher thì mất Pro".
 
 ## Chặng 4: đóng gói và phát hành
 
