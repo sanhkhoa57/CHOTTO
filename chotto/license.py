@@ -49,7 +49,7 @@ __all__ = ["PUBLIC_KEY", "LicenseStatus", "entitlement", "gate", "get_license_st
 
 _LOG = logging.getLogger(__name__)
 
-#: Khóa công khai của máy chủ bản quyền (khớp ``Launcher/cloud.LICENSE_PUBLIC_KEY``, có test so).
+#: Khóa công khai của máy chủ bản quyền cũ (vé đăng nhập Google, Launcher tới 1.0.2).
 PUBLIC_KEY: Final[str] = "_lgSAjZcRGET9ttrGF41KE9Mq7glBHK2I_eET9mKOhQ"
 TIERS: Final[tuple[str, ...]] = ("free", "pro", "ultra")
 PRO_TIERS: Final[frozenset[str]] = frozenset({"pro", "ultra"})

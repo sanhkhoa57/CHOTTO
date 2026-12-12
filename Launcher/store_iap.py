@@ -10,7 +10,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Callable, Final, Protocol
+from typing import Any, Callable, Final, Literal, Protocol
 
 from chotto import license as reader
 
@@ -38,7 +38,7 @@ class StoreError(Exception):
 class Store(Protocol):
     """What ``StoreBackend`` needs: the real Store or the mock."""
 
-    source: str
+    source: Literal["store", "mock"]
     addon_id: str
 
     def check_pro_license(self) -> bool:
@@ -125,7 +125,7 @@ def _attach_window(context: Any, hwnd: int) -> None:
 class MicrosoftStore:
     """The real Store."""
 
-    source = "store"
+    source: Literal["store", "mock"] = "store"
 
     def __init__(self, addon_id: str = PRO_ADDON_STORE_ID) -> None:
         self.addon_id = addon_id
@@ -167,6 +167,7 @@ class MicrosoftStore:
 
     def price(self) -> str:
         def action() -> str:
+            import clr  # noqa: F401
             from System import Array, String
 
             type_, context = self._context()
@@ -185,6 +186,7 @@ class MicrosoftStore:
 
     def purchase_pro(self, window: Any) -> None:
         def action() -> None:
+            import clr  # noqa: F401
             from System import Func, Object
 
             native = window.native
@@ -216,7 +218,7 @@ class MicrosoftStore:
 class MockStore:
     """A pretend Store for source runs and test packages: buying always works, at once and for free."""
 
-    source = "mock"
+    source: Literal["store", "mock"] = "mock"
     addon_id = "MOCK"
 
     def __init__(self, data_dir: Path | None = None) -> None:

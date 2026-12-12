@@ -2,7 +2,7 @@ const I18N = {
   vi: {
     library: "Thư viện",
     search: "Tìm ứng dụng...",
-    guest: "Đăng nhập",
+    guest: "Khách",
     play: "Mở app",
     install: "Tải về",
     coming_soon: "Sắp ra mắt",
@@ -16,36 +16,22 @@ const I18N = {
     stat_status: "Trạng thái",
     highlights_heading: "Tính năng",
     desc_heading: "Mô tả",
-    right_heading: "Tài khoản",
     tab_account: "Tài khoản",
     tab_plans: "Gói",
-    tab_devices: "Thiết bị",
-    plan_sub: "Dùng cho 1 máy",
-    device_sub_reg: "Đã đăng ký",
-    device_sub_none: "Chưa đăng ký",
-    token_title: "Mã bản quyền",
-    token_valid: "Còn hiệu lực",
-    token_none: "Chưa tạo",
-    sign_in: "Đăng nhập",
-    sign_out: "Đăng xuất",
     privacy_link: "Chính sách quyền riêng tư",
-    issue_token: "Tạo / Làm mới Token",
-    copy_token: "Sao chép Token",
-    copied: "Đã sao chép License Token.",
-    register_device: "Đăng ký máy này",
-    registered: "Đã đăng ký",
-    remove: "Gỡ",
     current_plan: "Gói hiện tại",
-    choose_plan: "Chọn gói",
-    plan_to_pro: "Chuyển sang Pro",
-    plan_to_free: "Chuyển về Free",
+    plan_to_pro: "Mua Pro",
+    free_included: "Có sẵn trong Pro",
+    price_once: "Mua một lần",
+    price_once_note: "dùng vĩnh viễn",
+    price_once_full: "mua một lần",
+    price_owned: "Đã mua",
+    price_soon: "Sắp mở bán",
+    restore: "Đã mua rồi? Kiểm tra lại",
+    restore_none: "Tài khoản Microsoft này chưa mua Pro.",
+    pro_thanks: "Đã mở khóa Pro. Cảm ơn bạn!",
     dev_label: "Nhà phát triển:",
     proto_label: "Giao thức:",
-    lic_label: "Bản quyền:",
-    sign_in_google: "Đăng nhập bằng Google",
-    signin_title: "Đăng nhập Chotto",
-    signin_sub: "Dùng tài khoản Google để mở khóa gói Pro cho mọi app Chotto.",
-    profile_title: "Tạo hồ sơ",
     profile_edit: "Sửa hồ sơ",
     profile_sub: "Chọn avatar và đặt nickname. Chỉ lưu trên máy này.",
     profile_edit_btn: "Sửa hồ sơ",
@@ -56,36 +42,19 @@ const I18N = {
     err_bad_profile: "Hãy chọn avatar và nhập nickname.",
     title_account: "Tài khoản của tôi",
     title_plans: "Gói sử dụng",
-    title_devices: "Thiết bị",
     edit: "Sửa",
     plan_label: "Gói",
     plan_change: "Đổi gói",
-    devices_lead: "Mỗi tài khoản dùng trên 1 máy. Muốn đổi máy thì gỡ máy cũ trước.",
-    this_device: "Máy này",
-    other_devices: "Máy khác",
-    device_since: "đăng ký ngày",
-    login_wait: "Đăng nhập trên trình duyệt vừa mở...",
-    err_offline: "Không kết nối được máy chủ. Kiểm tra mạng.",
-    err_device_conflict: "Tài khoản đang dùng trên máy khác. Vào tab Thiết bị để gỡ máy đó.",
-    err_device_change_limit: "Bạn đã đổi máy quá số lần cho phép trong 30 ngày.",
-    err_device_mismatch: "Danh sách thiết bị đã đổi, hãy thử lại.",
-    err_signed_out: "Phiên đăng nhập đã hết, hãy đăng nhập lại.",
-    err_not_signed_in: "Hãy đăng nhập trước.",
-    err_login_cancelled: "Chưa đăng nhập.",
-    err_login_timeout: "Hết thời gian chờ đăng nhập.",
-    err_login_failed: "Đăng nhập không thành công.",
-    err_plan_switch_disabled: "Hiện chưa đổi gói được.",
-    err_bad_token: "Mã bản quyền không hợp lệ. Kiểm tra ngày giờ của máy.",
-    err_server_error: "Máy chủ đang lỗi, thử lại sau.",
-    tier_inactive: "chưa dùng trên máy này",
-    confirm_remove_self: "Gỡ máy này khỏi tài khoản? CHOTTO trên máy này sẽ về gói Free.",
-    confirm_remove_other: "Gỡ máy này khỏi tài khoản?",
-    changes_left: "Còn {n} lần đổi máy trong 30 ngày (mỗi lần gỡ tính 1 lần).",
+    err_offline: "Không kết nối được Microsoft Store. Kiểm tra mạng.",
+    err_store_error: "Microsoft Store đang lỗi, thử lại sau.",
+    err_not_on_sale: "Pro chưa mở bán.",
+    err_not_from_store: "Chỉ bản cài từ Microsoft Store mới mua được Pro.",
+    err_grant_failed: "Chưa lưu được quyền Pro trên máy này. Hãy mở lại Launcher.",
   },
   en: {
     library: "Library",
     search: "Search",
-    guest: "Sign In",
+    guest: "Guest",
     play: "Play",
     install: "Install",
     coming_soon: "Coming Soon",
@@ -99,36 +68,22 @@ const I18N = {
     stat_status: "Status",
     highlights_heading: "Features",
     desc_heading: "Description",
-    right_heading: "Account",
     tab_account: "Account",
     tab_plans: "Plans",
-    tab_devices: "Devices",
-    plan_sub: "For 1 device",
-    device_sub_reg: "Registered",
-    device_sub_none: "Not registered",
-    token_title: "License key",
-    token_valid: "Active",
-    token_none: "Not issued",
-    sign_in: "Sign In",
-    sign_out: "Sign Out",
     privacy_link: "Privacy policy",
-    issue_token: "Issue / Refresh Token",
-    copy_token: "Copy Token",
-    copied: "License Token copied.",
-    register_device: "Register This Device",
-    registered: "Registered",
-    remove: "Remove",
     current_plan: "Current plan",
-    choose_plan: "Select",
-    plan_to_pro: "Switch to Pro",
-    plan_to_free: "Switch to Free",
+    plan_to_pro: "Buy Pro",
+    free_included: "Included in Pro",
+    price_once: "One-time",
+    price_once_note: "yours forever",
+    price_once_full: "one-time purchase",
+    price_owned: "Owned",
+    price_soon: "Coming soon",
+    restore: "Already bought it? Check again",
+    restore_none: "This Microsoft account has not bought Pro.",
+    pro_thanks: "Pro is unlocked. Thank you!",
     dev_label: "Developer:",
     proto_label: "Protocol:",
-    lic_label: "License:",
-    sign_in_google: "Sign in with Google",
-    signin_title: "Sign in to Chotto",
-    signin_sub: "Use your Google account to unlock Pro for every Chotto app.",
-    profile_title: "Create your profile",
     profile_edit: "Edit profile",
     profile_sub: "Pick an avatar and a nickname. Stored on this PC only.",
     profile_edit_btn: "Edit profile",
@@ -139,31 +94,14 @@ const I18N = {
     err_bad_profile: "Pick an avatar and enter a nickname.",
     title_account: "My account",
     title_plans: "Plans",
-    title_devices: "Devices",
     edit: "Edit",
     plan_label: "Plan",
     plan_change: "Change plan",
-    devices_lead: "Each account works on 1 PC. Remove the old one to switch.",
-    this_device: "This PC",
-    other_devices: "Other PCs",
-    device_since: "registered",
-    login_wait: "Finish signing in in your browser...",
-    err_offline: "Cannot reach the server. Check your connection.",
-    err_device_conflict: "This account is used on another PC. Remove it in the Device tab.",
-    err_device_change_limit: "Too many device changes in the last 30 days.",
-    err_device_mismatch: "The device list changed, please try again.",
-    err_signed_out: "Your session ended, please sign in again.",
-    err_not_signed_in: "Please sign in first.",
-    err_login_cancelled: "Sign-in was not completed.",
-    err_login_timeout: "Sign-in timed out.",
-    err_login_failed: "Sign-in failed.",
-    err_plan_switch_disabled: "Changing plans is not available right now.",
-    err_bad_token: "Invalid license token. Check your PC's date and time.",
-    err_server_error: "Server error, please try again later.",
-    tier_inactive: "not active on this PC",
-    confirm_remove_self: "Remove this PC from your account? CHOTTO on this PC goes back to Free.",
-    confirm_remove_other: "Remove this PC from your account?",
-    changes_left: "{n} device change(s) left in 30 days (each removal counts as one).",
+    err_offline: "Cannot reach the Microsoft Store. Check your connection.",
+    err_store_error: "Microsoft Store error, please try again later.",
+    err_not_on_sale: "Pro is not on sale yet.",
+    err_not_from_store: "Pro can only be bought in the Microsoft Store version of the Launcher.",
+    err_grant_failed: "Could not save Pro on this PC. Please reopen the Launcher.",
   },
 };
 
@@ -217,7 +155,7 @@ const FEATURE_ICONS = [
 ];
 
 const PLANS = [
-  // Đúng với bản thật: Free chỉ khóa Tầng 2.5; Guardian không khóa. Chưa thu tiền.
+  // Đúng với bản thật: Free chỉ khóa Tầng 2.5; Guardian không khóa. Giá Pro lấy từ Microsoft Store (planPrice).
   {
     tier: "free",
     name: "Free",
@@ -239,19 +177,15 @@ const PLANS = [
   {
     tier: "pro",
     name: "Pro",
-    price_vi: "0đ", price_en: "Free",
-    price_note_vi: "trong thời gian thử nghiệm", price_note_en: "during the beta",
     tag_vi: "Bắt cả link lừa đảo mới tinh", tag_en: "Catch brand-new scam links too",
     plus_vi: "Mọi thứ trong Free, thêm:", plus_en: "Everything in Free, plus:",
     vi: [
       "AI chấm link trên máy (Tầng 2.5): bắt trang lừa đảo chưa có trong danh sách đen",
       "Mở khóa Pro cho mọi app Chotto",
-      "Bản quyền tự gia hạn khi mở Launcher",
     ],
     en: [
       "On-device AI link scoring (Tier 2.5) catches scams no list has yet",
       "Pro in every Chotto app",
-      "License renews whenever the Launcher opens",
     ],
   },
 ];
@@ -267,6 +201,7 @@ let currentBgUrl = "";
 let modalOpen = false;
 let modalTab = "account";
 let editingProfile = false;
+let buying = false;
 
 // Phải khớp AVATARS trong Launcher/profile.py.
 const AVATARS = [
@@ -279,8 +214,6 @@ const AVATARS = [
 function avatarSrc(id) {
   return (AVATARS.find((a) => a[0] === id) || AVATARS[0])[1];
 }
-
-const GOOGLE_LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 
 function t(key) {
   return (I18N[lang] && I18N[lang][key]) || key;
@@ -317,6 +250,17 @@ function getSelectedApp() {
   return appCatalog.find((a) => a.app_id === selectedAppId) || appCatalog[0] || null;
 }
 
+function profile() {
+  return appState.profile || { nickname: t("guest"), avatar: AVATARS[0][0] };
+}
+
+/** [giá, chú thích] của gói Pro. */
+function planPrice() {
+  if (appState.tier === "pro") return [t("price_owned"), t("price_once_note")];
+  if (appState.price) return [appState.price, t("price_once_full")];
+  return appState.on_sale ? [t("price_once"), t("price_once_note")] : [t("price_soon"), ""];
+}
+
 function openModal(tab = "account") {
   modalTab = tab;
   modalOpen = true;
@@ -340,19 +284,12 @@ function render() {
   document.getElementById("search-input").placeholder = t("search");
 
   // User chip
-  const email = appState.user ? appState.user.email : null;
-  const prof = appState.user ? appState.profile : null;
-  document.getElementById("user-chip-name").textContent = prof ? prof.nickname : email ? email.split("@")[0] : t("guest");
+  const prof = profile();
+  document.getElementById("user-chip-name").textContent = prof.nickname;
   const av = document.getElementById("user-avatar");
-  if (prof) {
-    av.textContent = "";
-    av.classList.add("has-img");
-    av.style.backgroundImage = `url('${avatarSrc(prof.avatar)}')`;
-  } else {
-    av.classList.remove("has-img");
-    av.style.backgroundImage = "";
-    av.textContent = email ? email[0].toUpperCase() : "C";
-  }
+  av.textContent = "";
+  av.classList.add("has-img");
+  av.style.backgroundImage = `url('${avatarSrc(prof.avatar)}')`;
 
   // Left Library list
   const listEl = document.getElementById("app-list");
@@ -450,7 +387,6 @@ function render() {
             ${app.coming_soon ? "" : `<div class="meta-lines">
               <div><strong>${t("dev_label")}</strong> CHOTTO Ecosystem</div>
               <div><strong>${t("proto_label")}</strong> ${app.scheme}://</div>
-              <div><strong>${t("lic_label")}</strong> Offline Ed25519 (1 Device)</div>
             </div>`}
           </div>
           <div class="preview-stack">
@@ -500,36 +436,18 @@ function renderModal() {
   });
   const body = document.getElementById("modal-body");
 
-  const step = !appState.user ? "login" : (!appState.profile || editingProfile) ? "profile" : "tabs";
+  const step = editingProfile ? "profile" : "tabs";
   document.getElementById("modal-box").dataset.step = step;
   document.getElementById("modal-tabs").hidden = step !== "tabs";
   // Sửa hồ sơ đã có nút Hủy, không cần dấu X.
-  document.getElementById("modal-close-btn").hidden = step === "profile" && Boolean(appState.profile);
-
-  if (step === "login") {
-    body.innerHTML = `
-      <div class="m-signin">
-        <img class="m-signin-logo" src="assets/chotto-mascot-logo-small.png" alt="" draggable="false" />
-        <h3>${t("signin_title")}</h3>
-        <p class="muted">${t("signin_sub")}</p>
-        <button class="m-google" id="m-login" type="button">${GOOGLE_LOGO}<span>${t("sign_in_google")}</span></button>
-        <button class="m-link" type="button" data-privacy>${t("privacy_link")}</button>
-      </div>`;
-    document.getElementById("m-login").addEventListener("click", async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      showToast(t("login_wait"));
-      try { applyResponse(await window.pywebview.api.login()); } finally { btn.disabled = false; }
-    });
-    return;
-  }
+  document.getElementById("modal-close-btn").hidden = step === "profile";
 
   if (step === "profile") {
-    const cur = appState.profile || {};
-    let pick = cur.avatar || AVATARS[0][0];
+    const cur = profile();
+    let pick = cur.avatar;
     body.innerHTML = `
       <div class="m-profile">
-        <h3>${t(appState.profile ? "profile_edit" : "profile_title")}</h3>
+        <h3>${t("profile_edit")}</h3>
         <p class="muted">${t("profile_sub")}</p>
         <div class="m-avatars" role="radiogroup" aria-label="Avatar">
           ${AVATARS.map(([id, src]) => `
@@ -537,10 +455,10 @@ function renderModal() {
               <img src="${src}" alt="" draggable="false" /></button>`).join("")}
         </div>
         <label class="m-field"><span>${t("nickname")}</span>
-          <input id="m-nick" type="text" maxlength="24" autocomplete="off" value="${esc(cur.nickname || "")}" placeholder="${t("nickname_ph")}" />
+          <input id="m-nick" type="text" maxlength="24" autocomplete="off" value="${esc(appState.profile ? cur.nickname : "")}" placeholder="${t("nickname_ph")}" />
         </label>
         <div class="m-actions">
-          ${appState.profile ? `<button class="m-btn" id="m-cancel" type="button">${t("cancel")}</button>` : ""}
+          <button class="m-btn" id="m-cancel" type="button">${t("cancel")}</button>
           <button class="m-btn primary" id="m-save" type="button">${t("continue")}</button>
         </div>
       </div>`;
@@ -554,7 +472,7 @@ function renderModal() {
       pick = b.dataset.avatar;
       body.querySelectorAll("[data-avatar]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
     }));
-    document.getElementById("m-cancel")?.addEventListener("click", () => { editingProfile = false; renderModal(); });
+    document.getElementById("m-cancel").addEventListener("click", () => { editingProfile = false; renderModal(); });
     save.addEventListener("click", async () => {
       if (save.disabled) return;
       save.disabled = true;
@@ -568,15 +486,13 @@ function renderModal() {
     return;
   }
 
-  const p = appState.profile;
-  const planName = appState.tier === "free" ? "Free" : appState.tier === "ultra" ? "Ultra" : "Pro";
-  // Gói là của TÀI KHOẢN; máy này chỉ có Pro khi giữ vé còn hạn (vd. tài khoản đang ở máy khác thì không).
-  const tierName = appState.tier !== "free" && !appState.license_active ? `${planName} · ${t("tier_inactive")}` : planName;
+  const p = profile();
+  const tierName = appState.tier === "pro" ? "Pro" : "Free";
   document.getElementById("m-side-me").innerHTML = `
     <img src="${avatarSrc(p.avatar)}" alt="" draggable="false" />
     <div><strong>${esc(p.nickname)}</strong><span>${tierName}</span></div>`;
   document.getElementById("modal-title").textContent =
-    t(modalTab === "account" ? "title_account" : modalTab === "plans" ? "title_plans" : "title_devices");
+    t(modalTab === "account" ? "title_account" : "title_plans");
 
   if (modalTab === "account") {
     body.innerHTML = `
@@ -589,7 +505,6 @@ function renderModal() {
         </div>
         <dl class="m-fields">
           <div><dt>${t("nickname")}</dt><dd>${esc(p.nickname)}</dd><button class="m-btn" type="button" data-edit>${t("edit")}</button></div>
-          <div><dt>Email</dt><dd>${esc(appState.user.email)}</dd></div>
           <div><dt>${t("plan_label")}</dt><dd>${tierName}</dd><button class="m-btn" type="button" data-goto="plans">${t("plan_change")}</button></div>
         </dl>
         <button class="m-link" type="button" data-privacy>${t("privacy_link")}</button>
@@ -598,67 +513,39 @@ function renderModal() {
     body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingProfile = true; renderModal(); }));
     body.querySelector("[data-goto]").addEventListener("click", () => { modalTab = "plans"; renderModal(); });
   } else if (modalTab === "plans") {
+    const owned = appState.tier === "pro";
     body.innerHTML = `<div class="m-plans">${PLANS.map((p) => {
-      const cur = appState.tier === p.tier;
+      const pro = p.tier === "pro", cur = pro === owned;
       const L = (k) => p[`${k}_${lang}`];
       const list = lang === "vi" ? p.vi : p.en;
-      const pick = p.tier === "free" ? t("plan_to_free") : t("plan_to_pro");
+      const [price, note] = pro ? planPrice() : [L("price"), ""];
       return `
         <div class="m-plan ${cur ? "current" : ""}">
           <div class="m-plan-top">
             <div class="m-plan-name">${p.name}</div>
           </div>
           <p class="m-plan-tag">${L("tag")}</p>
-          <div class="m-plan-price"><strong>${L("price")}</strong>${L("price_note") ? `<span>${L("price_note")}</span>` : ""}</div>
-          <button class="m-btn ${!cur && p.tier !== "free" ? "primary" : ""}" ${cur ? "disabled" : ""} data-pick-plan="${p.tier}">
-            ${cur ? t("current_plan") : pick}
+          <div class="m-plan-price"><strong>${esc(price)}</strong>${note ? `<span>${note}</span>` : ""}</div>
+          <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${pro && !cur ? `id="m-buy" ${buying ? "disabled" : ""}` : "disabled"}>
+            ${cur ? t("current_plan") : pro ? t("plan_to_pro") : t("free_included")}
           </button>
           ${L("plus") ? `<p class="m-plan-plus">${L("plus")}</p>` : ""}
           <ul>${list.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join("")}</ul>
         </div>`;
-    }).join("")}</div>`;
-    body.querySelectorAll("[data-pick-plan]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        applyResponse(await window.pywebview.api.set_plan(btn.getAttribute("data-pick-plan")));
-      });
+    }).join("")}</div>${owned ? "" : `<button class="m-link" id="m-restore" type="button">${t("restore")}</button>`}`;
+    document.getElementById("m-buy")?.addEventListener("click", async () => {
+      buying = true;
+      renderModal();
+      let res;
+      try { res = await window.pywebview.api.buy_pro(); } finally { buying = false; renderModal(); }
+      applyResponse(res);
+      if (res.ok) showToast(t("pro_thanks"));
     });
-  } else if (modalTab === "devices") {
-    const mid = appState.current_machine_id;
-    const rows = appState.devices.map((d) => ({ ...d, here: d.machine_id === mid }));
-    if (!rows.some((d) => d.here)) rows.push({ name: appState.current_device_name, machine_id: mid, here: true, unbound: true });
-    const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg>`;
-    const when = (s) => s ? new Date(s * 1000).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB") : "";
-    const row = (d) => `
-      <div class="m-device" title="${esc(d.machine_id)}">
-        ${icon}
-        <div class="m-device-text">
-          <strong>${esc(d.name)}</strong>
-          <span>Windows · ${d.unbound ? t("device_sub_none") : `${t("device_since")} ${when(d.added_at)}`}</span>
-        </div>
-        ${d.unbound
-          ? `<button class="m-btn primary" id="m-reg" type="button">${t("register_device")}</button>`
-          : `<button class="m-link danger" type="button" data-rem="${esc(d.machine_id)}">${t("remove")}</button>`}
-      </div>`;
-    const here = rows.filter((d) => d.here), other = rows.filter((d) => !d.here);
-    body.innerHTML = `
-      <p class="m-lead">${t("devices_lead")}</p>
-      <h3 class="m-group">${t("this_device")}</h3>
-      ${here.map(row).join("")}
-      ${other.length ? `<h3 class="m-group">${t("other_devices")}</h3>${other.map(row).join("")}` : ""}
-    `;
-    document.getElementById("m-reg")?.addEventListener("click", async () => {
-      applyResponse(await window.pywebview.api.register_device());
-    });
-    body.querySelectorAll("[data-rem]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const target = btn.getAttribute("data-rem");
-        const left = appState.device_changes_left;
-        const ask = t(target === mid ? "confirm_remove_self" : "confirm_remove_other")
-          + (typeof left === "number" ? `\n\n${t("changes_left").replace("{n}", left)}` : "");
-        if (!window.confirm(ask)) return;
-        btn.disabled = true;
-        try { applyResponse(await window.pywebview.api.remove_device(target)); } finally { btn.disabled = false; }
-      });
+    document.getElementById("m-restore")?.addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      const res = await window.pywebview.api.sync();
+      applyResponse(res);
+      if (res.ok) showToast(t(res.state.tier === "pro" ? "pro_thanks" : "restore_none"), res.state.tier !== "pro");
     });
   }
 }
@@ -666,8 +553,8 @@ function renderModal() {
 function applyResponse(res) {
   if (res.state) appState = res.state;
   if (res.apps) appCatalog = res.apps;
-  // login_replaced = lần bấm đăng nhập trước bị lần bấm mới thay: không phải lỗi.
-  if (res.ok === false && res.error && res.error !== "login_replaced") {
+  // cancelled = người dùng tự đóng hộp thoại mua: không phải lỗi.
+  if (res.ok === false && res.error && res.error !== "cancelled") {
     const key = `err_${res.error}`;
     showToast(t(key) === key ? res.error : t(key), true);
   }
@@ -718,11 +605,6 @@ document.getElementById("modal-close-btn").addEventListener("click", closeModal)
 document.getElementById("modal-body").addEventListener("click", (e) => {
   if (e.target.closest("[data-privacy]")) window.pywebview.api.open_privacy();
 });
-document.getElementById("m-logout").addEventListener("click", async () => {
-  editingProfile = false;
-  modalTab = "account";
-  applyResponse(await window.pywebview.api.logout());
-});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && modalOpen && document.getElementById("image-viewer").hidden) closeModal();
 });
@@ -741,5 +623,6 @@ window.addEventListener("pywebviewready", async () => {
   appState = data.state;
   appCatalog = data.apps;
   render();
-  if (appState.user) applyResponse(await window.pywebview.api.sync());
+  // Hỏi Microsoft Store ở nền; mất mạng hay Store lỗi thì giữ gói đang có, không báo.
+  applyResponse({ ...(await window.pywebview.api.sync()), ok: true });
 });

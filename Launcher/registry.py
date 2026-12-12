@@ -157,32 +157,6 @@ def launch_app(app_id: str) -> dict[str, Any]:
     return {"ok": True, "launched": "store"}
 
 
-def send_link(app_id: str, command: str) -> bool:
-    """Run ``<scheme>://<command>`` in an installed (or opt-in local-dev) app, without opening its window.
-
-    Used to hand the license token over (``sync?token=…``) or take it back (``deactivate``).
-    """
-    entry = _find_app(app_id)
-    if entry is None:
-        return False
-    status = detect_status(entry)
-    url = f"{entry.scheme}://{command}"
-    try:
-        if status == "installed" and os.name == "nt":
-            os.startfile(url)  # type: ignore[attr-defined]
-            return True
-        if status == "dev" and entry.dev_entry:
-            subprocess.Popen(
-                [sys.executable, str(ROOT_DIR / entry.dev_entry), url],
-                cwd=str(ROOT_DIR),
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            return True
-    except OSError:
-        return False
-    return False
-
-
 def store_product_id(store_url: str) -> str | None:
     """Product ID from an apps.microsoft.com/detail/<ID> link, if any."""
     prefix = "https://apps.microsoft.com/detail/"

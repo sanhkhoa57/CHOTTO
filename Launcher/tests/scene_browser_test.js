@@ -23,7 +23,7 @@
     window.matchMedia = mediaQuery;
     assert(document.querySelectorAll('.gallery-featured img').length === 1, 'next slide settles on one image');
     document.querySelector('[data-modal-tab="plans"]').click();
-    assert(document.querySelectorAll('.m-plan').length === 2 && !document.querySelector('[data-pick-plan="ultra"]'), 'plans offer Free and Pro only');
+    assert(document.querySelectorAll('.m-plan').length === 2 && document.querySelectorAll('#m-buy').length === 1, 'plans offer Free and Pro, only Pro can be bought');
     const details = document.querySelector(".detail-grid").getBoundingClientRect();
     const action = document.querySelector(".action-bar").getBoundingClientRect();
     const title = document.querySelector(".hero-logo-title").getBoundingClientRect();

@@ -48,11 +48,8 @@ class VerifyTests(unittest.TestCase):
         for junk in ("", "abc", "a.b.c", "x" * 5000, "é.é"):
             self.assertFalse(license.verify(junk, mid=mid, now=iat, public_key=pub).valid, junk)
 
-    def test_same_machine_id_and_key_as_launcher(self) -> None:
-        from Launcher.cloud import LICENSE_PUBLIC_KEY
-
+    def test_same_machine_id_as_launcher(self) -> None:
         self.assertEqual(license.machine_id(), get_machine_id())
-        self.assertEqual(license.PUBLIC_KEY, LICENSE_PUBLIC_KEY)
 
 
 class StoreTests(unittest.TestCase):
@@ -178,19 +175,6 @@ class LinkTests(unittest.TestCase):
         win = ROOT / "platforms" / "PC" / "windows"
         self.assertIn(r'Subkey: "Software\Classes\chotto-link\shell\open\command"', (win / "chotto.iss").read_text("utf-8-sig"))
         self.assertIn('Protocol Name="chotto-link"', (win / "msix" / "AppxManifest.template.xml").read_text("utf-8"))
-
-
-class LauncherShareTests(unittest.TestCase):
-    def test_hands_token_over_only_when_it_changes(self) -> None:
-        from Launcher import main as launcher_main
-
-        sent: list[str] = []
-        with mock.patch.object(launcher_main, "CloudBackend"):
-            api = launcher_main.LauncherAPI(send=lambda app, cmd: sent.append(cmd) or True)
-        api._share_license({"last_token": "a.b", "token_valid": True})
-        api._share_license({"last_token": "a.b", "token_valid": True})
-        api._share_license({"last_token": "a.b", "token_valid": False})
-        self.assertEqual(sent, ["sync?token=a.b", f"deactivate?mid={get_machine_id()}"])
 
 
 if __name__ == "__main__":

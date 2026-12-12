@@ -23,11 +23,10 @@ def main() -> int:
     if not edge.exists():
         raise SystemExit("Microsoft Edge is required for this browser check.")
     web = ROOT / "Launcher/web"
-    data = {"state": {"user": None, "tier": "free", "devices": [], "device_limit": 1,
-                      "current_device_name": "Browser QA", "is_current_device_registered": False,
-                      "last_token": ""}, "apps": list_apps()}
+    data = {"state": {"tier": "free", "on_sale": True, "price": "49.000 ₫", "mock": True, "profile": None}, "apps": list_apps()}
     boot = ("<script>window.sceneErrors=[];addEventListener('error',e=>sceneErrors.push(e.message));"
-            "window.pywebview={api:{bootstrap:async()=> (" + json.dumps(data) + ")}};"
+            "window.pywebview={api:{bootstrap:async()=> (" + json.dumps(data) + "),"
+            "sync:async()=> (" + json.dumps({"ok": True, **data}) + ")}};"
             "addEventListener('load',()=>dispatchEvent(new Event('pywebviewready')));</script>")
     template = (web / "index.html").read_text(encoding="utf-8").replace('<script src="scene.js"></script>', boot + '<script src="scene.js"></script>')
     checks = (ROOT / "Launcher/tests/scene_browser_test.js").read_text(encoding="utf-8")

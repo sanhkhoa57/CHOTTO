@@ -1,12 +1,8 @@
 """Unit tests for the standalone Chotto Launcher."""
 from __future__ import annotations
 
-import tempfile
-import time
 import unittest
-from pathlib import Path
 
-from Launcher.backend import LocalDevBackend, PLAN_DEVICE_LIMITS
 from Launcher.license_crypto import (
     generate_keypair,
     get_machine_id,
@@ -94,33 +90,7 @@ class TestLicenseCrypto(unittest.TestCase):
         self.assertEqual(rollback.reason, "System clock rollback detected")
 
 
-class TestLocalDevBackend(unittest.TestCase):
-    def test_login_upgrade_and_device_management(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            backend = LocalDevBackend(Path(tmp))
-            res = backend.login("tester@chotto.app")
-            self.assertTrue(res["ok"])
-            self.assertEqual(res["state"]["tier"], "free")
-
-            up = backend.set_plan("pro")
-            self.assertTrue(up["ok"])
-            self.assertEqual(up["state"]["tier"], "pro")
-            self.assertTrue(up["state"]["token_valid"])
-            self.assertTrue(up["state"]["is_current_device_registered"])
-
-            mid = up["state"]["current_machine_id"]
-            rem = backend.remove_device(mid)
-            self.assertTrue(rem["ok"])
-            self.assertFalse(rem["state"]["is_current_device_registered"])
-            self.assertEqual(rem["state"]["last_token"], "")
-
-            out = backend.logout()
-            self.assertTrue(out["ok"])
-            self.assertIsNone(out["state"]["user"])
-
-    def test_single_device_limit_for_all_tiers(self) -> None:
-        self.assertEqual(PLAN_DEVICE_LIMITS, {"free": 1, "pro": 1, "ultra": 1})
-
+class TestRegistry(unittest.TestCase):
     def test_app_catalog_detects_chotto_link(self) -> None:
         apps = list_apps()
         ids = {a["app_id"]: a for a in apps}

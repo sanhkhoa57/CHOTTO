@@ -223,33 +223,6 @@ def generate_keypair() -> KeyPair:
     )
 
 
-def load_or_create_dev_keys(path: Path | None = None) -> KeyPair:
-    """Load or create a local Ed25519 keypair for development signing."""
-    target = path or (launcher_data_dir() / "dev_keys.json")
-    if target.is_file():
-        try:
-            data = json.loads(target.read_text("utf-8"))
-            priv = data.get("private_key_b64", "")
-            pub = data.get("public_key_b64", "")
-            if isinstance(priv, str) and isinstance(pub, str) and priv and pub:
-                return KeyPair(private_key_b64=priv, public_key_b64=pub)
-        except (OSError, ValueError):
-            pass
-    kp = generate_keypair()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        json.dumps(
-            {
-                "private_key_b64": kp.private_key_b64,
-                "public_key_b64": kp.public_key_b64,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-    return kp
-
-
 def sign_token(
     *,
     user_id: str,

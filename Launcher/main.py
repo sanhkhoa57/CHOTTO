@@ -2,24 +2,21 @@
 from __future__ import annotations
 
 import sys
-import threading
-import urllib.parse
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 # Allow running both `python Launcher/main.py` and `python -m Launcher.main`
 _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from Launcher.cloud import CloudBackend
-from Launcher.license_crypto import Tier, get_machine_id
+from Launcher.backend import StoreBackend
+from Launcher.license_crypto import launcher_data_dir
 from Launcher.profile import ProfileStore
-from Launcher.registry import launch_app, list_apps, send_link
+from Launcher.registry import launch_app, list_apps
 
 
-RENEW_EVERY_S = 6 * 60 * 60
 PRIVACY_URL = "https://chotto.id.vn/privacy"
 
 
@@ -49,90 +46,34 @@ def _apply_window_frame(window: Any) -> bool:
 class LauncherAPI:
     """JavaScript bridge exposed to the pywebview frontend."""
 
-    def __init__(self, send: Callable[[str, str], bool] = send_link) -> None:
-        self._backend = CloudBackend()
+    def __init__(self) -> None:
+        self._backend = StoreBackend()
         self._profiles = ProfileStore()
         self._window: Any = None
-        self._send = send
-        self._shared: str | None = None  # token CHOTTO last received ("" = told to drop it)
-        self._share_lock = threading.Lock()
 
     def bind_window(self, window: Any) -> None:
         self._window = window
 
-    def _share_license(self, state: dict[str, Any], force: bool = False) -> None:
-        """Hand CHOTTO the current token (or tell it to drop one) whenever it changes.
-
-        ``send`` only knows the handler was started, not that CHOTTO kept the token, so ``force`` (the periodic
-        renewal) hands it over again even when unchanged. ``deactivate`` carries this PC's machine id: CHOTTO
-        ignores a bare one, which any web page could open.
-        """
-        token = state.get("last_token") if state.get("token_valid") else ""
-        token = token if isinstance(token, str) else ""
-        with self._share_lock:
-            if token == self._shared and not force:
-                return
-            if token:
-                command = f"sync?token={urllib.parse.quote(token, safe='')}"
-            else:
-                mid = state.get("current_machine_id") or get_machine_id()
-                command = f"deactivate?mid={urllib.parse.quote(str(mid), safe='')}"
-            if self._send("chotto-link", command):
-                self._shared = token
-
-    def _user_id(self, state: dict[str, Any]) -> str:
-        user = state.get("user")
-        if not isinstance(user, dict):
-            return ""
-        return str(user.get("user_id") or user.get("email") or "")
-
-    def _done(self, res: dict[str, Any], share: bool = True, force: bool = False) -> dict[str, Any]:
-        state = res.get("state")
-        if isinstance(state, dict):
-            if share:
-                self._share_license(state, force)
-            state["profile"] = self._profiles.get(self._user_id(state))
+    def _done(self, res: dict[str, Any]) -> dict[str, Any]:
+        res["state"]["profile"] = self._profiles.get()
         res["apps"] = list_apps()
         return res
 
-    def save_profile(self, nickname: str, avatar: str) -> dict[str, Any]:
-        state = self._backend.get_state()
-        uid = self._user_id(state)
-        if not uid:
-            return self._done({"ok": False, "error": "not_signed_in", "state": state})
-        if self._profiles.save(uid, nickname, avatar) is None:
-            return self._done({"ok": False, "error": "bad_profile", "state": state})
-        return self._done({"ok": True, "state": state})
-
     def bootstrap(self) -> dict[str, Any]:
-        state = self._backend.get_state()
-        # Signed in: the page calls sync() right after and hands over the fresh token (one CHOTTO launch, not two).
-        return self._done({"state": state}, share=not state.get("user"))
+        """First paint: never waits for the Store (the page calls ``sync`` right after)."""
+        return self._done({"state": self._backend.get_state()})
 
     def sync(self) -> dict[str, Any]:
         return self._done(self._backend.sync())
 
-    def renew(self) -> dict[str, Any]:
-        """Periodic renewal: new token, handed to CHOTTO again even if a hand-over looked done."""
-        return self._done(self._backend.sync(), force=True)
+    def buy_pro(self) -> dict[str, Any]:
+        return self._done(self._backend.purchase(self._window))
 
-    def login(self) -> dict[str, Any]:
-        return self._done(self._backend.login())
-
-    def logout(self) -> dict[str, Any]:
-        return self._done(self._backend.logout())
-
-    def set_plan(self, tier: Tier) -> dict[str, Any]:
-        return self._done(self._backend.set_plan(tier))
-
-    def register_device(self) -> dict[str, Any]:
-        return self._done(self._backend.register_current_device())
-
-    def remove_device(self, machine_id: str) -> dict[str, Any]:
-        return self._done(self._backend.remove_device(machine_id))
-
-    def issue_token(self) -> dict[str, Any]:
-        return self._done(self._backend.issue_token())
+    def save_profile(self, nickname: str, avatar: str) -> dict[str, Any]:
+        res: dict[str, Any] = {"ok": True, "state": self._backend.get_state()}
+        if self._profiles.save(nickname, avatar) is None:
+            res.update(ok=False, error="bad_profile")
+        return self._done(res)
 
     def launch_app(self, app_id: str) -> dict[str, Any]:
         return launch_app(app_id)
@@ -149,11 +90,19 @@ class LauncherAPI:
             self._window.destroy()
 
 
+def _drop_old_session() -> None:
+    """Versions up to 1.0.2 signed in with Google: their saved session has no use any more."""
+    try:
+        (launcher_data_dir() / "session.bin").unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 _INSTANCE_MUTEX: Any = None
 
 
 def _first_instance() -> bool:
-    """One Launcher per Windows session: two would rotate the same refresh token and sign each other out."""
+    """One Launcher per Windows session: opening it again brings the first window to the front."""
     global _INSTANCE_MUTEX
     if sys.platform != "win32":
         return True
@@ -190,6 +139,7 @@ def main() -> int:
     if sys.platform == "win32":
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Chotto.Security.Launcher")
+    _drop_old_session()
     api = LauncherAPI()
     window = webview.create_window(
         "Chotto Launcher",
@@ -204,15 +154,6 @@ def main() -> int:
         background_color="#EEF1F4",
     )
     api.bind_window(window)
-    closed = threading.Event()
-    window.events.closed += closed.set
-
-    def keep_token_fresh() -> None:
-        # The license token lives 7 days: renew while the Launcher stays open.
-        while not closed.wait(RENEW_EVERY_S):
-            api.renew()
-
-    threading.Thread(target=keep_token_fresh, daemon=True).start()
 
     def style_frame() -> None:
         _apply_window_frame(window)

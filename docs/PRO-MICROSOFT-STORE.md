@@ -1,15 +1,15 @@
 # Bán Pro qua Microsoft Store: việc còn lại và prompt gốc
 
-Cập nhật: 2026-12-12. Code nằm ở nhánh `pro-microsoft-store`, **chưa gộp vào `main`** vì Chặng 2 còn dở.
+Cập nhật: 2026-12-12. Code nằm ở nhánh `pro-microsoft-store`, **chưa gộp vào `main`**.
 
-Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp Chặng 2"*.
+Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-MICROSOFT-STORE.md` và làm tiếp Chặng 3"*.
 
 ## Tóm tắt
 
 | Chặng | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | File chứng nhận Pro dùng chung giữa Launcher và CHOTTO | Xong, test qua hết (commit `cb675bc`) |
-| 2 | Launcher mua Pro qua Microsoft Store, bỏ đăng nhập Google | Dở: mới có một file, chưa chạy thử |
+| 2 | Launcher mua Pro qua Microsoft Store, bỏ đăng nhập Google | Xong, chờ Store ID để mua thử thật |
 | 3 | CHOTTO nhận quyền Pro và `chotto-link://open` | Phần lớn có sẵn, còn rà lại |
 | 4 | Đóng gói, hướng dẫn thử, nộp Store | Chưa làm (script đóng gói đã có) |
 
@@ -18,37 +18,31 @@ Muốn làm tiếp ở phiên chat mới, chỉ cần gửi: *"Đọc `docs/PRO-
 - [ ] **Tạo add-on Pro:** Partner Center > Chotto Launcher > Add-ons > loại **Durable**, thời hạn **Forever**. Gửi **Store ID** cho Claude.
 - [ ] **Chọn giá bán.**
 - [ ] **Chốt bản macOS:** bản dựng từ code này sẽ khóa Tầng 2.5 ở gói Free, mà Mac không có Launcher để mua. Mở khóa luôn cho Mac, hay chấp nhận khóa?
-- [ ] **Chốt vài chỗ trên màn hình Launcher** (đề xuất ở Chặng 2, bước 3).
+- [ ] **Xem lại bốn chỗ trên màn hình Launcher** (liệt kê ở Chặng 2).
 - [ ] **Khi sắp mở bán:** tạo private audience và promo code 100% để mua thử thật với giá 0đ.
 
-Chưa có Store ID thì Claude vẫn làm hết Chặng 2 bằng chế độ giả lập. Chỉ bước mua thử thật là phải chờ.
+Chưa có Store ID thì nút mua báo "Pro chưa mở bán". Chỉ bước mua thử thật là phải chờ.
 
-## Chặng 2: việc còn lại
+## Chặng 2: xong (2026-12-12), còn một việc chờ Store ID
 
-Đã có: `Launcher/store_iap.py` (hỏi Store đã mua chưa, lấy giá, mở hộp thoại mua, chế độ giả lập). File này **chưa chạy thử ra kết quả lần nào, chưa có test, chưa nối vào Launcher**.
+- [ ] **Mua thử thật** (cần Store ID): điền `PRO_ADDON_STORE_ID` trong `Launcher/store_iap.py`.
 
-1. [ ] **Chạy thử phần gọi Store**
-   - [ ] Phần chỉ đọc (`check_pro_license`, `price`) khi chạy mã nguồn.
-   - [ ] Phần chỉ đọc trong một gói MSIX thử riêng. Không đụng hai app `Kizana.*` cài từ Store.
-   - [ ] Hộp thoại mua thật (cần Store ID).
-2. [ ] **Nối vào Launcher**
-   - [ ] `backend.py`: viết `StoreBackend` thay `LocalDevBackend`. Có Pro thì ghi chứng nhận cho CHOTTO, lúc mở Launcher và ngay sau khi mua.
-   - [ ] Luật thu hồi: lỗi hoặc mất mạng thì giữ Pro; chỉ gỡ khi Store báo không sở hữu liên tục 3 ngày.
-   - [ ] Chế độ giả lập phải thử được cả mua lẫn thu hồi mà không phải chờ 3 ngày.
-   - [ ] `main.py`: dùng `StoreBackend`, bỏ đăng nhập Google, gửi vé và quản lý thiết bị.
-   - [ ] Xóa `cloud.py`, `tests/test_cloud.py`, `registry.send_link`; sửa `tests/test_license.py` vì đang dùng `cloud.py`.
-   - [ ] Giữ `license_crypto.py`: test và `tools/gen_license_key.py` còn dùng.
-3. [ ] **Sửa màn hình Launcher** (`web/app.js`, `web/index.html`; không đụng CSS hay bố cục)
-   - [ ] Đã duyệt: bỏ bước đăng nhập Google, đổi "0đ thử nghiệm" thành giá Store, nối nút mua, ẩn nút "Chuyển về Free", tab Thiết bị và nút Đăng xuất.
-   - [ ] Đã duyệt: chưa có Store ID thì nút mua báo "chưa mở bán".
-   - [ ] **Chờ chốt:** dùng hồ sơ mặc định để không bắt đặt nickname trước khi mua.
-   - [ ] **Chờ chốt:** khi đã có Pro, nút ở thẻ Free ghi "Có sẵn trong Pro" (khóa) thay vì ẩn hẳn.
-   - [ ] **Chờ chốt:** thêm dòng nhỏ "Đã mua rồi? Kiểm tra lại".
-   - [ ] **Chờ chốt:** bỏ hai câu không còn đúng: "Bản quyền tự gia hạn khi mở Launcher" và "Offline Ed25519 (1 Device)".
-4. [ ] **Kiểm tra**
-   - [ ] Viết test cho `store_iap.py` và `StoreBackend`; sửa dữ liệu mẫu trong `Launcher/tests/check_scene_browser.py`.
-   - [ ] Chạy toàn bộ test và `mypy --strict main.py chotto`.
-   - [ ] Mở Launcher với `CHOTTO_LAUNCHER_MOCK_STORE=1`, mua thử và xem CHOTTO có lên Pro không.
+Đã làm:
+
+- `Launcher/store_iap.py` gọi Store thật. Đã thử trong một gói MSIX riêng với Store ID giả: hộp thoại mua của Microsoft mở đúng trên cửa sổ app, đóng lại thì app nhận "đã hủy". Đọc giá đã thử với sản phẩm có thật (CHOTTO, `₫0`).
+- `Launcher/backend.py` (`StoreBackend`): có Pro thì ghi chứng nhận lúc mở Launcher và ngay sau khi mua. Lỗi hoặc mất mạng thì giữ Pro; chỉ gỡ khi Store báo không sở hữu liên tục 3 ngày.
+- Bỏ đăng nhập Google, gửi vé, quản lý thiết bị, gia hạn 6 giờ/lần. Phiên Google cũ (`session.bin`) tự xóa khi mở Launcher mới.
+- Màn hình: tab Gói hiện giá Store và nút "Mua Pro"; bỏ tab Thiết bị và nút Đăng xuất. Không sửa CSS.
+- Bốn chỗ "chờ chốt" đã làm theo đề xuất, **chủ app chưa xác nhận**: hồ sơ mặc định tên "Khách"; thẻ Free ghi "Có sẵn trong Pro" khi đã mua; dòng "Đã mua rồi? Kiểm tra lại"; bỏ hai câu về tự gia hạn và Ed25519.
+
+Thử giả lập (không tốn tiền, không cần Store):
+
+```powershell
+$env:CHOTTO_LAUNCHER_MOCK_STORE = "1"
+.venv\Scripts\python.exe Launcher\main.py
+```
+
+Bấm "Mua Pro" là có Pro ngay. Muốn thử hoàn tiền: xóa `%LOCALAPPDATA%\ChottoLauncher\mock_store.json` rồi mở lại Launcher (vẫn ở chế độ giả lập).
 
 ## Chặng 3: rà lại
 
