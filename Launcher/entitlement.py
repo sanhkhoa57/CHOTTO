@@ -66,8 +66,8 @@ def _retry(action: Callable[[], None]) -> None:
             time.sleep(0.05)
 
 
-def grant(source: Source, addon_id: str, now: int | None = None) -> Path:
-    """Write the Pro entitlement for this PC.
+def grant(source: Source, addon_id: str, now: int | None = None, paused: bool = False) -> Path:
+    """Write the Pro entitlement for this PC. ``paused``: owned, but the user chose to run the Free plan for now.
 
     Raises:
         OSError: Not Windows, or the file cannot be written.
@@ -82,6 +82,8 @@ def grant(source: Source, addon_id: str, now: int | None = None) -> Path:
         "addon": addon_id,
         "iat": int(time.time()) if now is None else now,
     }
+    if paused:
+        inner["paused"] = True
     sealed = dpapi.protect(json.dumps(inner).encode("utf-8"), reader.ENTITLEMENT_ENTROPY)
     text = json.dumps({"v": reader.ENTITLEMENT_VERSION, "data": base64.b64encode(sealed).decode("ascii")})
     path = folder() / reader.ENTITLEMENT_FILE

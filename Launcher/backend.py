@@ -34,8 +34,10 @@ class StoreBackend:
 
     def get_state(self) -> dict[str, Any]:
         """What this PC has right now, without asking the Store."""
+        bought = reader.entitlement()
         return {
-            "tier": "pro" if reader.entitlement().valid else "free",
+            "tier": bought.tier,        # the plan in use: "free" while owned-but-paused too
+            "owned": bought.valid,      # bought Pro, whichever plan is in use
             "on_sale": bool(self._store.addon_id),
             "price": self._price,
             "mock": self._store.source == "mock",
@@ -68,6 +70,18 @@ class StoreBackend:
             return self._answer(failure.code)
         except OSError:
             _LOG.warning("bought, but cannot write the Pro entitlement", exc_info=True)
+            return self._answer("grant_failed")
+        return self._answer()
+
+    def set_plan(self, use_pro: bool) -> dict[str, Any]:
+        """Owners only: run Pro or the Free plan on this PC. Nothing is bought or refunded."""
+        try:
+            with self._lock:
+                if not reader.entitlement().valid:
+                    return self._answer("not_owned")
+                entitlement.grant(self._store.source, self._store.addon_id, paused=not use_pro)
+        except OSError:
+            _LOG.warning("cannot switch the plan", exc_info=True)
             return self._answer("grant_failed")
         return self._answer()
 

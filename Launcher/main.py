@@ -69,6 +69,9 @@ class LauncherAPI:
     def buy_pro(self) -> dict[str, Any]:
         return self._done(self._backend.purchase(self._window))
 
+    def set_plan(self, use_pro: bool) -> dict[str, Any]:
+        return self._done(self._backend.set_plan(bool(use_pro)))
+
     def save_profile(self, nickname: str, avatar: str) -> dict[str, Any]:
         res: dict[str, Any] = {"ok": True, "state": self._backend.get_state()}
         if self._profiles.save(nickname, avatar) is None:

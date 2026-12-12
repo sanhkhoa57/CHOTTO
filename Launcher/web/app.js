@@ -21,6 +21,11 @@ const I18N = {
     privacy_link: "Chính sách quyền riêng tư",
     current_plan: "Gói hiện tại",
     plan_to_pro: "Mua Pro",
+    use_pro: "Dùng Pro",
+    use_free: "Dùng Free",
+    plan_switched_pro: "Đang dùng Pro.",
+    plan_switched_free: "Đang dùng Free. Pro vẫn là của bạn, bật lại bất cứ lúc nào.",
+    err_not_owned: "Tài khoản này chưa mua Pro.",
     free_included: "Có sẵn trong Pro",
     price_once: "Mua một lần",
     price_once_note: "dùng vĩnh viễn",
@@ -73,6 +78,11 @@ const I18N = {
     privacy_link: "Privacy policy",
     current_plan: "Current plan",
     plan_to_pro: "Buy Pro",
+    use_pro: "Use Pro",
+    use_free: "Use Free",
+    plan_switched_pro: "Now using Pro.",
+    plan_switched_free: "Now using Free. Pro is still yours, switch back any time.",
+    err_not_owned: "This account has not bought Pro.",
     free_included: "Included in Pro",
     price_once: "One-time",
     price_once_note: "yours forever",
@@ -256,7 +266,7 @@ function profile() {
 
 /** [giá, chú thích] của gói Pro. */
 function planPrice() {
-  if (appState.tier === "pro") return [t("price_owned"), t("price_once_note")];
+  if (appState.owned) return [t("price_owned"), t("price_once_note")];
   if (appState.price) return [appState.price, t("price_once_full")];
   return appState.on_sale ? [t("price_once"), t("price_once_note")] : [t("price_soon"), ""];
 }
@@ -515,9 +525,10 @@ function renderModal() {
     body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingProfile = true; renderModal(); }));
     body.querySelector("[data-goto]").addEventListener("click", () => { modalTab = "plans"; renderModal(); });
   } else if (modalTab === "plans") {
-    const owned = appState.tier === "pro";
+    const owned = appState.owned, usingPro = appState.tier === "pro";
     body.innerHTML = `<div class="m-plans">${PLANS.map((p) => {
-      const pro = p.tier === "pro", cur = pro === owned;
+      const pro = p.tier === "pro", cur = pro === usingPro;
+      const switchable = owned && !cur;   // bought: either plan can be picked
       const L = (k) => p[`${k}_${lang}`];
       const list = lang === "vi" ? p.vi : p.en;
       const [price, note] = pro ? planPrice() : [L("price"), ""];
@@ -528,13 +539,20 @@ function renderModal() {
           </div>
           <p class="m-plan-tag">${L("tag")}</p>
           <div class="m-plan-price"><strong>${esc(price)}</strong>${note ? `<span>${note}</span>` : ""}</div>
-          <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${pro && !cur ? `id="m-buy" ${buying ? "disabled" : ""}` : "disabled"}>
-            ${cur ? t("current_plan") : pro ? t("plan_to_pro") : t("free_included")}
+          <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${switchable ? `data-use="${pro ? "pro" : "free"}"` : pro && !cur ? `id="m-buy" ${buying ? "disabled" : ""}` : "disabled"}>
+            ${cur ? t("current_plan") : switchable ? t(pro ? "use_pro" : "use_free") : pro ? t("plan_to_pro") : t("free_included")}
           </button>
           ${L("plus") ? `<p class="m-plan-plus">${L("plus")}</p>` : ""}
           <ul>${list.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join("")}</ul>
         </div>`;
     }).join("")}</div>${owned ? "" : `<button class="m-link" id="m-restore" type="button">${t("restore")}</button>`}`;
+    body.querySelectorAll("[data-use]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      const usePro = b.dataset.use === "pro";
+      const res = await window.pywebview.api.set_plan(usePro);
+      applyResponse(res);
+      if (res.ok) showToast(t(usePro ? "plan_switched_pro" : "plan_switched_free"));
+    }));
     document.getElementById("m-buy")?.addEventListener("click", async () => {
       buying = true;
       renderModal();
@@ -547,7 +565,7 @@ function renderModal() {
       e.currentTarget.disabled = true;
       const res = await window.pywebview.api.sync();
       applyResponse(res);
-      if (res.ok) showToast(t(res.state.tier === "pro" ? "pro_thanks" : "restore_none"), res.state.tier !== "pro");
+      if (res.ok) showToast(t(res.state.owned ? "pro_thanks" : "restore_none"), !res.state.owned);
     });
   }
 }

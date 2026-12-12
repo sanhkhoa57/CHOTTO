@@ -389,6 +389,8 @@ def _check_entitlement(raw: bytes) -> LicenseStatus:
             return bad("mock")
     elif inner.get("source") != "store":
         return bad("payload")
+    if inner.get("paused") is True:                # đã mua nhưng người dùng chọn dùng gói Free (Launcher > Gói)
+        return LicenseStatus(True, "free", _int(inner["iat"]), 0, "paused")
     return LicenseStatus(True, "pro", _int(inner["iat"]), 0, "ok")       # expires_at = 0: mua đứt, không có hạn
 
 

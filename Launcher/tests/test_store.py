@@ -98,10 +98,23 @@ class BackendTests(Isolated):
 
     def test_buying_unlocks_chotto_at_once(self) -> None:
         self.assertEqual(self.backend.sync()["state"],
-                         {"tier": "free", "on_sale": True, "price": "49.000 ₫", "mock": False})
+                         {"tier": "free", "owned": False, "on_sale": True, "price": "49.000 ₫", "mock": False})
         res = self.backend.purchase(None)
         self.assertTrue(res["ok"])
         self.assertEqual(res["state"]["tier"], "pro")
+        self.assertTrue(reader.is_pro())
+
+    def test_owner_can_switch_between_free_and_pro(self) -> None:
+        self.assertEqual(self.backend.set_plan(False)["error"], "not_owned")   # nothing bought yet
+        self.backend.purchase(None)
+        res = self.backend.set_plan(False)
+        self.assertEqual((res["ok"], res["state"]["tier"], res["state"]["owned"]), (True, "free", True))
+        self.assertFalse(reader.is_pro())
+        self.assertTrue(reader.ml_locked() or not reader.SOLD)
+        self.store.owned = True
+        self.assertEqual(self.backend.sync()["state"]["tier"], "free")          # syncing does not undo the choice
+        res = self.backend.set_plan(True)
+        self.assertEqual((res["state"]["tier"], res["state"]["owned"]), ("pro", True))
         self.assertTrue(reader.is_pro())
 
     def test_purchase_errors_leave_free(self) -> None:
@@ -206,7 +219,7 @@ class BridgeTests(Isolated):
         api = LauncherAPI()
         with mock.patch.object(MicrosoftStore, "check_pro_license", side_effect=AssertionError):
             data = api.bootstrap()
-        self.assertEqual(data["state"], {"tier": "free", "on_sale": bool(store_iap.PRO_ADDON_STORE_ID), "price": "",
+        self.assertEqual(data["state"], {"tier": "free", "owned": False, "on_sale": bool(store_iap.PRO_ADDON_STORE_ID), "price": "",
                                          "mock": False, "profile": None})
         self.assertIn("chotto-link", [app["app_id"] for app in data["apps"]])
 

@@ -62,6 +62,15 @@ class ReadWriteTests(Isolated):
         self.assertFalse(license.is_pro())
         writer.revoke()                                              # gỡ lần nữa: không lỗi
 
+    def test_owner_can_pause_pro(self) -> None:
+        writer.grant("store", "9ABC", paused=True)
+        current = license.get_license_status()
+        self.assertEqual((current.valid, current.tier, current.reason), (True, "free", "paused"))
+        self.assertFalse(license.is_pro())
+        self.assertFalse(license.state_for_ui()["pro"])
+        writer.grant("store", "9ABC")
+        self.assertTrue(license.is_pro())
+
     def test_unlocks_tier25(self) -> None:
         cfg: dict[str, Any] = dict(DEFAULTS)
         self.assertFalse(license.gate(cfg)["ml_enabled"])
