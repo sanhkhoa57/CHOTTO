@@ -2,7 +2,7 @@
 ; (dùng chung bản dựng PyInstaller build\launcher-msix\dist\ChottoLauncher với gói MSIX). Giao diện bộ cài tiếng Anh.
 ; Không cần quyền quản trị: cài vào thư mục của người dùng như CHOTTO.
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.1.1"
 #endif
 
 [Setup]

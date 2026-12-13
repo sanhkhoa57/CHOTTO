@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
-VERSION = "1.1.0.0"   # đổi cùng #define AppVersion trong launcher.iss
+VERSION = "1.1.1.0"   # đổi cùng #define AppVersion trong launcher.iss
 EXE = "ChottoLauncher"
 TILE_BG = "#09182f"   # màu nền của chotto-app-icon.png, khớp BackgroundColor trong manifest
 
