@@ -280,7 +280,11 @@
     plan.title = t("tip.plan");
     $("#planCard").hidden = !lic.sold;
     $("#planName").textContent = t(lic.pro ? "set.planPro" : "set.planFree");
-    $("#planSub").textContent = t(lic.pro ? (lic.paused ? "plan.guardSub" : "plan.proSub") : lic.has_key ? "plan.pausedSub" : "plan.freeSub");
+    const k = lic.key;                                           // hạn key (chỉ xem: nhập/gỡ ở Chotto Launcher)
+    const sub = t(lic.pro ? (lic.paused ? "plan.guardSub" : "plan.proSub") : lic.has_key ? "plan.pausedSub" : "plan.freeSub");
+    const until = k ? t(k.forever ? "plan.keyForever" : k.expired ? "plan.keyOver" : k.days_left ? "plan.keyLeft" : "plan.keyToday")
+      .replace("{n}", k.days_left).replace("{d}", k.until.split("-").reverse().join("/")) : "";
+    $("#planSub").textContent = until ? `${until}. ${sub}` : sub;
   }
   function goPlan() {
     tab("settings");

@@ -19,6 +19,73 @@
 9. **Vercel:** đặt `COMMUNITY_ADMIN_KEY` (chuỗi ngẫu nhiên ≥ 24 ký tự) để xem/xóa tin bị báo cáo:
    `GET /api/community-chat?flagged` và `DELETE /api/community-chat?id=<id>` với header `Authorization: Bearer <key>`.
 
+## Bản cập nhật Pro bằng key (CHOTTO 1.6.2 + Chotto Launcher 1.1.0, 2026-12-13)
+
+App **không có nút mua**, chỉ có ô nhập key trong Launcher. Key bán ngoài app. KHÔNG tick "thanh toán bên thứ ba" (đây là cách
+đọc chính sách của mình, chính sách 7.20 không nói gì về key bán ngoài, người duyệt vẫn có thể từ chối).
+
+**Thứ tự:** nộp Launcher trước, được duyệt rồi mới nộp CHOTTO (người duyệt CHOTTO cần Launcher bản mới để nhập key).
+Giá: 2.000đ / 30 ngày. `<KEY>` phải điền trước khi dán. Bản đã điền sẵn key nằm ở `~/.chotto-license/store_review_notes.txt` (không commit).
+Repo công khai: **đừng bao giờ ghi key duyệt vào file trong repo**.
+
+### 1. Chotto Launcher 1.1.0 (`dist/ChottoLauncher-1.1.0-x64.msix`)
+
+**What's new**
+Pro is now unlocked with a license key. No account or sign-in needed.
+
+Có gì mới: Gói Pro nay mở bằng key. Không cần tài khoản hay đăng nhập.
+
+**Description** (thêm vào cuối mô tả)
+Chotto Pro is optional paid content, unlocked with a license key obtained from the publisher outside the app (contact
+chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key. There is no automatic renewal.
+
+Chotto Pro là phần trả phí tùy chọn, mở bằng key nhận từ nhà phát hành bên ngoài ứng dụng (liên hệ
+chotto.support@gmail.com). Giá: 2.000đ cho 30 ngày, mỗi key dùng trên một máy. Không tự động gia hạn.
+
+**Notes for certification**
+1. No account or sign-in. The app contains no purchase button and takes no payment.
+2. To test Pro: open Chotto Launcher, click the user icon (top right) > Plans > "Enter key", paste the key below, press
+   "Activate". The Pro card shows the current plan and "No expiry".
+3. Review key (works on any PC, for certification only):
+   <KEY>
+4. Normal customer keys are tied to one PC (the "PC code" shown in the same dialog) and expire after 30 days.
+5. "Remove key from this PC" below the plan cards returns to Free.
+6. Privacy policy: https://chotto.id.vn/privacy
+
+**runFullTrust justification**
+Chotto Launcher is a packaged Win32 desktop app (Python, PyInstaller). It needs full trust to show its WebView2 window,
+detect and start the other Chotto desktop apps installed on the PC, and read the Windows installation ID used to tie a
+license key to one PC. No other restricted capability is used.
+
+### 2. CHOTTO 1.6.2 (`dist/CHOTTO-1.6.2-x64.msix`)
+
+**What's new**
+- The on-device AI analyzer (Tier 2.5) and your own taskbar character are now part of Chotto Pro. All other protection
+  stays free.
+- Settings shows your plan and how many days your key has left.
+- Choose which browser opens your links.
+
+Có gì mới:
+- Bộ phân tích AI trên máy (Tầng 2.5) và nhân vật tự tạo nay thuộc gói Chotto Pro. Các lớp bảo vệ khác vẫn miễn phí.
+- Cài đặt hiện gói đang dùng và số ngày còn lại của key.
+- Chọn trình duyệt dùng để mở link.
+
+**Description** (thêm vào cuối mô tả bên dưới)
+Chotto Pro (optional, paid) adds the on-device AI link analyzer and your own taskbar character. It is unlocked with a
+license key entered in the Chotto Launcher app; the key is obtained from the publisher outside the app (contact
+chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key, no automatic renewal.
+
+Chotto Pro (tùy chọn, trả phí) thêm bộ phân tích link bằng AI trên máy và nhân vật taskbar tự tạo. Mở bằng key nhập trong
+app Chotto Launcher; key nhận từ nhà phát hành bên ngoài ứng dụng (liên hệ chotto.support@gmail.com). Giá: 2.000đ cho 30
+ngày, mỗi key một máy, không tự động gia hạn.
+
+**Notes for certification** (dán các mục 1-7 ở "Bản nháp" bên dưới, rồi thêm)
+8. Chotto Pro: CHOTTO itself has no purchase button and no key field. Install "Chotto Launcher" from the Store
+   (https://apps.microsoft.com/detail/9PD86JQTQ37C), open it, click the user icon > Plans > "Enter key" and paste:
+   <KEY>
+   Then reopen CHOTTO: the header shows "Pro" and Settings lets you turn on the on-device AI analyzer.
+   Without a key the app is fully testable on the Free plan.
+
 ## Bản nháp (dán vào Partner Center)
 
 **Short description**

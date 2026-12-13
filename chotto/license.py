@@ -2,9 +2,9 @@
 
 Hai nguồn, có MỘT cái hợp lệ là Pro (``is_pro``):
 
-1. Key Pro (``key_status``): người dùng dán vào Chotto Launcher > Gói. Có chữ ký của người bán, không có hạn, lưu trong
-   thư mục dùng chung nên mọi app Chotto trên máy cùng nhận. Key KHÔNG gắn với máy (không có máy chủ đếm máy): người
-   mua đưa key cho người khác thì vẫn dùng được, chấp nhận có chủ ý.
+1. Key Pro (``key_status``): người dùng dán vào Chotto Launcher > Gói. Có chữ ký của người bán, lưu trong thư mục dùng
+   chung nên mọi app Chotto trên máy cùng nhận. Mỗi key khóa vào MỘT máy (chữ ký gồm cả ``pc_code``) và có hạn (ngày
+   ghi trong key); không cần máy chủ, nên không thu hồi được trước hạn và giờ lấy theo đồng hồ máy.
 2. Vé đăng nhập Google (``status``), bản thử nghiệm cũ: còn nhận tới khi vé tự hết hạn (≤ 7 ngày).
 
 Vé (token) = ``<payload b64url>.<chữ ký b64url>``, ký Ed25519 bằng khóa bí mật của máy chủ bản quyền; byte y hệt
@@ -23,6 +23,7 @@ gọi ``gate(cfg)`` trước khi dựng ``Engine`` (``tests/test_architecture.py
 from __future__ import annotations
 
 import base64
+import datetime
 import functools
 import hashlib
 import hmac
@@ -46,7 +47,7 @@ from .identity import LINK_SCHEME, WIN_SHARED_FOLDER, WIN_STORE_PUBLISHER_ID
 
 __all__ = ["PUBLIC_KEY", "LicenseStatus", "activate_key", "check_key", "gate", "get_license_status", "handle_link", "is_pro",
            "machine_id", "ml_locked", "custom_mascot_locked", "key_status",
-           "package_publisher_id", "paused", "remove_key", "set_plan", "shared_dir", "status", "verify"]
+           "package_publisher_id", "paused", "pc_code", "remove_key", "set_plan", "shared_dir", "status", "verify"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -304,31 +305,87 @@ def _touch_last_seen(token: str, current: int) -> None:
 
 
 # --- key Pro ---------------------------------------------------------------------------------------------------------
-# Key = "CHOTTO-" + base32(payload 6 byte + chữ ký Ed25519 64 byte); payload = 1 byte phiên bản + 5 byte mã key. Người bán
-# ký bằng tools/make_pro_key.py. File lưu chính cái key, mỗi tiến trình tự kiểm lại chữ ký nên không tự chế được file này.
+# Key = "CHOTTO-" + base32(payload 6 byte + chữ ký Ed25519 64 byte); payload = 1 byte phiên bản + 2 byte ngày hết hạn (số ngày
+# kể từ 1970-01-01) + 3 byte mã key. Mã máy KHÔNG nằm trong key nhưng nằm trong phần được ký, nên key đem sang máy khác là sai
+# chữ ký. Người bán ký bằng tools/make_pro_key.py. File lưu chính cái key, mỗi tiến trình tự kiểm lại chữ ký.
 PRO_KEY_PUBLIC: Final[str] = "9ZUNwhdHuS-f4IWZ6SWoC80U9jTmwKYHeSlGeOVPkGI"
 PRO_KEY_PREFIX: Final[str] = "CHOTTO-"
-PRO_KEY_DOMAIN: Final[bytes] = b"chotto-pro-key-v1:"      # chữ ký của vé (token) không dùng làm key được và ngược lại
+PRO_KEY_DOMAIN: Final[bytes] = b"chotto-pro-key-v2:"      # chữ ký của vé (token) không dùng làm key được và ngược lại
+PRO_KEY_VERSION: Final[int] = 2
+# Key cho người duyệt Microsoft Store (mã máy của họ không biết trước): ký với "*" thay mã máy và không có hạn. Chỉ loại
+# không hạn mới được bỏ khóa máy. Ai có key này cũng dùng được Pro: chỉ dán vào "Notes for certification", đừng đăng.
+ANY_PC: Final[str] = "*"
+FOREVER_DAYS: Final[int] = 0xFFFF
 PRO_KEY_FILE: Final[str] = "pro_key.txt"
+PRO_SEEN_FILE: Final[str] = "pro_seen"                   # "<mã key> <ngày muộn nhất đã thấy>": chỉnh lùi đồng hồ không kéo dài hạn
+_EPOCH: Final[datetime.date] = datetime.date(1970, 1, 1)
 PRO_PAUSED_FILE: Final[str] = "pro_paused"               # có file này = đã có key nhưng đang chọn dùng gói Free
 _PRO_KEY_LEN: Final[int] = 112                            # 70 byte = đúng 112 ký tự base32, không có "="
-_KEY_CACHE: dict[str, Any] = {}      # {"key": (đường dẫn, mtime_ns, size), "status": LicenseStatus}
+_KEY_CACHE: dict[str, Any] = {}      # {"key": (đường dẫn, mtime_ns, size), "parsed": _ParsedKey}
 
 
-def check_key(text: str) -> LicenseStatus:
-    """Kiểm một key người dùng dán (bỏ qua khoảng trắng, gạch nối, hoa thường). Không cần mạng, không ném lỗi."""
+def pc_code() -> str:
+    """Mã máy người mua gửi cho người bán (16 ký tự đầu của ``machine_id``, dạng ``XXXX-XXXX-XXXX-XXXX``)."""
+    code = machine_id()[:16].upper()
+    return "-".join(code[i:i + 4] for i in range(0, 16, 4))
+
+
+@dataclass(frozen=True)
+class _ParsedKey:
+    """Phần không đổi theo thời gian của một key: đúng/sai, mã key, ngày dùng được cuối cùng."""
+
+    reason: str            # ok | malformed | signature
+    key_id: str = ""
+    until: datetime.date = _EPOCH
+
+
+def _parse_key(text: str, code: str) -> _ParsedKey:
+    """Đọc và kiểm chữ ký một key cho máy có mã ``code``."""
     if not isinstance(text, str) or len(text) > _MAX_TOKEN:
-        return LicenseStatus(False, "free", 0, 0, "malformed")
-    body = re.sub(r"[\s-]", "", text).upper().removeprefix("CHOTTO")      # payload mở đầu bằng byte 1 nên thân key luôn bắt đầu bằng "A"
+        return _ParsedKey("malformed")
+    body = re.sub(r"[\s-]", "", text).upper().removeprefix("CHOTTO")      # byte đầu < 8 nên thân key luôn bắt đầu bằng "A"
     try:
         raw = base64.b32decode(body) if len(body) == _PRO_KEY_LEN else b""
     except ValueError:
         raw = b""
-    if len(raw) != 70 or raw[0] != 1:
-        return LicenseStatus(False, "free", 0, 0, "malformed")
-    if not _ed25519_verify(_b64u(PRO_KEY_PUBLIC), PRO_KEY_DOMAIN + raw[:6], raw[6:]):
-        return LicenseStatus(False, "free", 0, 0, "signature")
-    return LicenseStatus(True, "pro", 0, 0, "ok")          # expires_at = 0: không có hạn
+    if len(raw) != 70 or raw[0] != PRO_KEY_VERSION:
+        return _ParsedKey("malformed")
+    days = int.from_bytes(raw[1:3], "big")
+    codes = (code, ANY_PC) if days == FOREVER_DAYS else (code,)
+    if not any(_ed25519_verify(_b64u(PRO_KEY_PUBLIC), PRO_KEY_DOMAIN + raw[:6] + c.encode("ascii"), raw[6:]) for c in codes):
+        return _ParsedKey("signature")                                     # key tự chế, hoặc key của máy khác
+    return _ParsedKey("ok", raw[:6].hex(), _EPOCH + datetime.timedelta(days=days))
+
+
+def _seen_day(key_id: str) -> datetime.date:
+    """Ngày muộn nhất đã thấy khi dùng key này (``_EPOCH`` nếu chưa ghi). Ghi theo key: key mới bắt đầu lại từ đầu."""
+    folder = shared_dir()
+    if folder is None:
+        return _EPOCH
+    try:
+        saved_id, day = (folder / PRO_SEEN_FILE).read_text("utf-8").split()
+        return _EPOCH + datetime.timedelta(days=int(day)) if saved_id == key_id else _EPOCH
+    except (OSError, ValueError, OverflowError):
+        return _EPOCH
+
+
+def _today(key_id: str, now: int | None) -> datetime.date:
+    return max(datetime.date.fromtimestamp(time.time() if now is None else now), _seen_day(key_id))
+
+
+def _judge(parsed: _ParsedKey, now: int | None) -> LicenseStatus:
+    """``expires_at`` = 0 giờ ngày kế tiếp ngày dùng được cuối cùng (giờ máy)."""
+    if parsed.reason != "ok":
+        return LicenseStatus(False, "free", 0, 0, parsed.reason)
+    end = int(time.mktime((parsed.until + datetime.timedelta(days=1)).timetuple()))
+    if _today(parsed.key_id, now) > parsed.until:
+        return LicenseStatus(False, "free", 0, end, "expired")
+    return LicenseStatus(True, "pro", 0, end, "ok")
+
+
+def check_key(text: str, now: int | None = None) -> LicenseStatus:
+    """Kiểm một key người dùng dán cho máy này (bỏ qua khoảng trắng, gạch nối, hoa thường). Không cần mạng, không ném lỗi."""
+    return _judge(_parse_key(text, pc_code()), now)
 
 
 @functools.lru_cache(maxsize=1)
@@ -439,8 +496,8 @@ def remove_key() -> None:
             _LOG.warning("Chưa xóa được %s", PRO_PAUSED_FILE, exc_info=True)
 
 
-def key_status() -> LicenseStatus:
-    """Key đang lưu trên máy. Rẻ: chỉ kiểm lại chữ ký khi file đổi."""
+def key_status(now: int | None = None) -> LicenseStatus:
+    """Key đang lưu trên máy. Rẻ: chỉ kiểm lại chữ ký khi file đổi, hạn thì xét mỗi lần."""
     folder = shared_dir()
     if folder is None:
         return _NONE
@@ -451,24 +508,47 @@ def key_status() -> LicenseStatus:
         return _NONE
     stamp = (str(path), info.st_mtime_ns, info.st_size)
     with _LOCK:
-        cached = _KEY_CACHE.get("status")
-        if _KEY_CACHE.get("key") == stamp and isinstance(cached, LicenseStatus):
-            return cached
-    if info.st_size > _MAX_TOKEN:
-        return LicenseStatus(False, "free", 0, 0, "malformed")
-    try:
-        text = path.read_text("utf-8")
-    except UnicodeDecodeError:
-        return LicenseStatus(False, "free", 0, 0, "malformed")
-    except OSError:                                # app khác đang thay file đúng lúc này: giữ kết quả cũ, lượt sau đọc lại
-        same_file = _KEY_CACHE.get("key", ("",))[0] == str(path)
-        return cached if same_file and isinstance(cached, LicenseStatus) else _NONE
-    result = check_key(text)
-    with _LOCK:
-        _KEY_CACHE.update(key=stamp, status=result)
-    if not result.valid:
-        _LOG.info("Key Pro đã lưu không dùng được: %s", result.reason)
+        cached = _KEY_CACHE.get("parsed") if _KEY_CACHE.get("key") == stamp else None
+    if not isinstance(cached, _ParsedKey):
+        if info.st_size > _MAX_TOKEN:
+            return LicenseStatus(False, "free", 0, 0, "malformed")
+        try:
+            cached = _parse_key(path.read_text("utf-8"), pc_code())
+        except UnicodeDecodeError:
+            return LicenseStatus(False, "free", 0, 0, "malformed")
+        except OSError:                            # app khác đang thay file đúng lúc này: giữ kết quả cũ, lượt sau đọc lại
+            old = _KEY_CACHE.get("parsed")
+            same_file = _KEY_CACHE.get("key", ("",))[0] == str(path)
+            return _judge(old, now) if same_file and isinstance(old, _ParsedKey) else _NONE
+        with _LOCK:
+            _KEY_CACHE.update(key=stamp, parsed=cached)
+        if cached.reason != "ok":
+            _LOG.info("Key Pro đã lưu không dùng được: %s", cached.reason)
+    result = _judge(cached, now)
+    if cached.reason == "ok":
+        _remember_day(folder, cached.key_id, now)
     return result
+
+
+def _remember_day(folder: Path, key_id: str, now: int | None) -> None:
+    today = _today(key_id, now)
+    if today <= _seen_day(key_id):
+        return
+    try:
+        atomic_write_text(folder / PRO_SEEN_FILE, f"{key_id} {(today - _EPOCH).days}")
+    except OSError:
+        _LOG.debug("Không ghi được %s", PRO_SEEN_FILE, exc_info=True)
+
+
+def key_info(now: int | None = None) -> dict[str, Any] | None:
+    """Hạn của key đang lưu, cho giao diện: ngày dùng được cuối cùng, số ngày còn lại. ``None`` nếu không có key đúng."""
+    status_now = key_status(now)
+    if not status_now.expires_at:
+        return None
+    until = datetime.date.fromtimestamp(status_now.expires_at - 1)
+    today = datetime.date.fromtimestamp(time.time() if now is None else now)
+    return {"until": until.isoformat(), "days_left": max(0, (until - today).days),
+            "expired": not status_now.valid, "forever": (until - _EPOCH).days == FOREVER_DAYS}
 
 
 # --- gói hiện hành -------------------------------------------------------------------------------------------------
@@ -478,7 +558,7 @@ def get_license_status(now: int | None = None) -> LicenseStatus:
     Chọn Free trong Launcher không cần PIN, nên khi Bảo vệ Gia đình đang bật thì lựa chọn đó không có tác dụng:
     Tầng 2.5 không được tắt lén.
     """
-    key = key_status()
+    key = key_status(now)
     if not key.valid:
         return status(now)
     if paused() and not load_config()["guardian_enabled"]:
@@ -523,7 +603,7 @@ def state_for_ui() -> dict[str, Any]:
     current = get_license_status()
     pro = current.valid and current.tier in PRO_TIERS
     return {**asdict(current), "pro": pro, "sold": SOLD, "ml_locked": ml_locked(),
-            "mascot_locked": custom_mascot_locked(), "has_key": key_status().valid, "paused": paused()}
+            "mascot_locked": custom_mascot_locked(), "has_key": key_status().valid, "paused": paused(), "key": key_info()}
 
 
 # --- chotto-link:// ------------------------------------------------------------------------------------------------

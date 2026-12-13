@@ -58,7 +58,8 @@ class LauncherAPI:
         # would leave "Use Pro" disabled, with no way to take the Free choice back.
         has_key = license.key_status().valid
         pro = not license.paused() if has_key else license.is_pro()
-        return {"tier": "pro" if pro else "free", "has_key": has_key, "profile": self._profiles.get()}
+        return {"tier": "pro" if pro else "free", "has_key": has_key, "key": license.key_info(), "pc_code": license.pc_code(),
+                "profile": self._profiles.get()}
 
     def bootstrap(self) -> dict[str, Any]:
         return {"state": self._state(), "apps": list_apps()}
@@ -73,8 +74,9 @@ class LauncherAPI:
     def activate_key(self, key: str) -> dict[str, Any]:
         """Unlock Pro for every Chotto app on this PC (``chotto/license.py`` keeps the key in the shared folder)."""
         try:
-            ok = license.activate_key(str(key or "")).valid
-            error = "" if ok else "bad_key"
+            result = license.activate_key(str(key or ""))
+            ok = result.valid
+            error = "" if ok else "key_expired" if result.reason == "expired" else "bad_key"
         except OSError:
             ok, error = False, "key_not_saved"
         return self._answer(ok, error)

@@ -523,6 +523,8 @@ body { background: var(--bg); font-family: var(--sans); }
 
     <section data-pane="settings" hidden>
       <h1 class="page-h"><span data-i18n="set.h">Settings</span><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.set">i</span></h1>
+      <!-- Hai cột xếp độc lập: thẻ ngắn không để trống bằng chiều cao thẻ bên cạnh. -->
+      <div class="set-col">
       <div class="group card">
         <h2 class="h2" data-i18n="set.privacy">Privacy</h2>
         <div class="opt"><div><strong data-i18n="set.tier1">Tier 1 · Scam list</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.tier1">i</span></div><span class="always" data-i18n="set.always">Always on</span></div>
@@ -532,6 +534,12 @@ body { background: var(--bg); font-family: var(--sans); }
         <div class="opt"><div><strong data-i18n="set.log">Keep an activity log on this computer</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.logset">i</span></div><button class="switch" role="switch" data-key="log_decisions" aria-checked="false" data-i18n-attr="aria-label:set.log" aria-label="Keep an activity log on this computer"></button></div>
         <div class="opt"><div><strong data-i18n="set.policy">Privacy policy</strong><small data-i18n="set.policySub">What stays on this computer and what is sent online</small></div><button type="button" class="btn btn--secondary" data-site="privacy" data-i18n="set.policyBtn">Read</button></div>
       </div>
+      <div class="group card" id="bgCard" hidden>
+        <h2 class="h2" data-i18n="set.bgH">Background</h2>
+        <div class="opt"><div><strong data-i18n="set.bg">Keep Chotto running in the background</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.bg">i</span><small data-i18n="set.bgSub">Faster warnings and the taskbar mascot. Off: no mascot, and the warning takes a few seconds longer to appear.</small><small class="browser-gone" id="bgNote" data-i18n="set.bgOff" hidden>Background is off: Chotto closes fully when you close this window, and the taskbar mascot stays hidden. Links are still checked.</small></div><button class="switch" role="switch" data-key="agent_enabled" aria-checked="false" data-i18n-attr="aria-label:set.bg" aria-label="Keep Chotto running in the background"></button></div>
+      </div>
+      </div>
+      <div class="set-col">
       <div class="group card" id="planCard" hidden>
         <h2 class="h2" data-i18n="plan.h">Your plan</h2>
         <div class="opt opt--stack"><div><strong id="planName">Free</strong><small id="planSub"></small></div></div>
@@ -550,9 +558,6 @@ body { background: var(--bg); font-family: var(--sans); }
         <div class="opt"><div><strong data-i18n="set.browserPick">Open links in</strong><small data-i18n="set.browserSub">Where “Open anyway” and safe links go</small><small class="browser-gone" id="browserGone" data-i18n="set.browserGone" hidden>The browser you picked is no longer installed, so links open automatically.</small></div>
           <div class="seg buddy-wrap" role="group" id="browserPick" data-i18n-attr="aria-label:set.browserPick" aria-label="Open links in"></div></div>
       </div>
-      <div class="group card" id="bgCard" hidden>
-        <h2 class="h2" data-i18n="set.bgH">Background</h2>
-        <div class="opt"><div><strong data-i18n="set.bg">Keep Chotto running in the background</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.bg">i</span><small data-i18n="set.bgSub">Faster warnings and the taskbar mascot. Off: no mascot, and the warning takes a few seconds longer to appear.</small><small class="browser-gone" id="bgNote" data-i18n="set.bgOff" hidden>Background is off: Chotto closes fully when you close this window, and the taskbar mascot stays hidden. Links are still checked.</small></div><button class="switch" role="switch" data-key="agent_enabled" aria-checked="false" data-i18n-attr="aria-label:set.bg" aria-label="Keep Chotto running in the background"></button></div>
       </div>
       <div class="btn-row">
         <button class="btn btn--secondary" data-action="install" id="setInstall" data-i18n="act.install">Set as link handler</button>

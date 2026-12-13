@@ -1,6 +1,7 @@
 """Unit tests for the standalone Chotto Launcher."""
 from __future__ import annotations
 
+import datetime
 import os
 import tempfile
 import unittest
@@ -146,7 +147,9 @@ class TestBridge(unittest.TestCase):
         from Launcher.main import LauncherAPI
 
         data = LauncherAPI().bootstrap()
-        self.assertEqual(data["state"], {"tier": "free", "has_key": False, "profile": None})
+        state = data["state"]
+        self.assertRegex(state.pop("pc_code"), r"^([0-9A-F]{4}-){3}[0-9A-F]{4}$")
+        self.assertEqual(state, {"tier": "free", "has_key": False, "key": None, "profile": None})
         self.assertIn("chotto-link", [app["app_id"] for app in data["apps"]])
 
     def test_key_unlocks_pro_for_every_app(self) -> None:
@@ -157,7 +160,8 @@ class TestBridge(unittest.TestCase):
         from tools import make_pro_key
 
         pair = generate_keypair()
-        key = make_pro_key.make_key(pair.private_key_b64)
+        until = datetime.date.today() + datetime.timedelta(days=30)
+        key = make_pro_key.make_key(pair.private_key_b64, license.pc_code(), until)
         api = LauncherAPI()
         with mock.patch.object(license, "PRO_KEY_PUBLIC", pair.public_key_b64):
             self.assertEqual(api.activate_key("CHOTTO-sai")["error"], "bad_key")
@@ -194,7 +198,8 @@ class TestBridge(unittest.TestCase):
         api = LauncherAPI()
         with mock.patch.object(license, "PRO_KEY_PUBLIC", pair.public_key_b64), \
                 mock.patch.object(license, "load_config", return_value={**DEFAULTS, "guardian_enabled": True}):
-            api.activate_key(make_pro_key.make_key(pair.private_key_b64))
+            api.activate_key(make_pro_key.make_key(pair.private_key_b64, license.pc_code(),
+                                                   datetime.date.today()))
             self.assertEqual(api.set_plan(False)["state"]["tier"], "free")      # so "Use Pro" stays clickable
             self.assertTrue(license.is_pro())                                   # CHOTTO itself keeps Pro on
             self.assertEqual(api.set_plan(True)["state"]["tier"], "pro")

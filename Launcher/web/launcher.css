@@ -189,6 +189,11 @@ body { background:#000; font-size:12px; }
 .m-plan .m-btn { width:100%; margin-top:16px; min-height:38px; border-radius:8px; }
 .m-profile .m-key-error { font-size:12px; line-height:1.4; color:#b03524; width:100%; text-align:left; }
 .m-key-error:empty { display:none; }
+.m-key-until { margin-top:8px; font-size:12px; font-weight:600; text-align:center; color:#3a404b; }
+.m-key-until.soon { color:#b03524; }
+.m-pc { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; width:min(100%,302px); text-align:left; font-size:12px; color:#5d6472; }
+.m-pc span { width:100%; }
+.m-pc code { flex:1; font-size:15px; font-weight:600; color:#1b1e26; user-select:all; }
 .m-plan-plus { margin-top:18px; font-size:12px; font-weight:600; color:#3a404b; }
 .m-plan ul { list-style:none; padding:0; margin:12px 0 0; display:flex; flex-direction:column; gap:10px; }
 .m-plan-plus + ul { margin-top:10px; }

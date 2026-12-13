@@ -102,6 +102,7 @@
 [data-pane="settings"]:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 [data-pane="settings"] > .page-h, [data-pane="settings"] > .btn-row { grid-column: 1 / -1; }
 [data-pane="settings"] .group { margin: 0; }
+[data-pane="settings"] > .set-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 [data-pane="settings"] > .btn-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
 [data-pane="settings"] > .btn-row .btn { width: auto; padding: 0 22px; }
 [data-pane="settings"] > .btn-row .link-danger { margin: 0 0 0 auto; }

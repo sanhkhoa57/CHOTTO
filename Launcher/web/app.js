@@ -33,12 +33,20 @@ const I18N = {
     err_no_key: "Máy này chưa có key Pro.",
     err_plan_not_saved: "Không đổi được gói. Hãy thử lại.",
     key_label: "Key Pro",
+    pc_label: "Mã máy của bạn",
+    pc_copy: "Chép mã",
+    pc_copied: "Đã chép mã máy.",
+    key_left: "Còn {n} ngày · hết hạn {d}",
+    key_today: "Hết hạn hôm nay ({d})",
+    key_forever: "Không có hạn",
+    key_over: "Key đã hết hạn ngày {d}",
+    err_key_expired: "Key này đã hết hạn. Hãy xin key mới.",
     key_go: "Kích hoạt",
     key_enter: "Nhập key",
     key_title: "Nhập key Pro",
-    key_sub: "Một key mở khóa Pro cho mọi app Chotto trên máy này.",
+    key_sub: "Gửi mã máy bên dưới cho người bán để nhận key. Mỗi key chỉ dùng trên một máy.",
     key_done: "Đã mở khóa Pro cho mọi app Chotto!",
-    err_bad_key: "Key không đúng. Hãy chép trọn key, từ CHOTTO- tới hết.",
+    err_bad_key: "Key không đúng hoặc không dành cho máy này. Hãy chép trọn key, từ CHOTTO- tới hết.",
     err_key_not_saved: "Không lưu được key trên máy này. Hãy thử lại.",
     dev_label: "Nhà phát triển:",
     proto_label: "Giao thức:",
@@ -90,12 +98,20 @@ const I18N = {
     err_no_key: "There is no Pro key on this PC.",
     err_plan_not_saved: "Couldn't switch plans. Please try again.",
     key_label: "Pro key",
+    pc_label: "Your PC code",
+    pc_copy: "Copy code",
+    pc_copied: "PC code copied.",
+    key_left: "{n} days left · expires {d}",
+    key_today: "Expires today ({d})",
+    key_forever: "No expiry",
+    key_over: "Your key expired on {d}",
+    err_key_expired: "That key has expired. Ask for a new one.",
     key_go: "Activate",
     key_enter: "Enter key",
     key_title: "Enter your Pro key",
-    key_sub: "One key unlocks Pro in every Chotto app on this PC.",
+    key_sub: "Send the PC code below to the seller to get a key. Each key works on one PC.",
     key_done: "Pro is unlocked in every Chotto app!",
-    err_bad_key: "That key is not valid. Copy the whole key, from CHOTTO- to the end.",
+    err_bad_key: "That key is not valid or is for another PC. Copy the whole key, from CHOTTO- to the end.",
     err_key_not_saved: "Couldn't save the key on this PC. Please try again.",
     dev_label: "Developer:",
     proto_label: "Protocol:",
@@ -536,6 +552,7 @@ function renderModal() {
           <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${cur ? "disabled" : appState.has_key ? `data-use="${p.tier}"` : "data-enter-key"}>
             ${t(cur ? "current_plan" : !appState.has_key ? "key_enter" : pro ? "use_pro" : "use_free")}
           </button>
+          ${pro ? keyExpiry() : ""}
           ${L("plus") ? `<p class="m-plan-plus">${L("plus")}</p>` : ""}
           <ul>${list.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join("")}</ul>
         </div>`;
@@ -552,6 +569,15 @@ function renderModal() {
   }
 }
 
+/** Dòng hạn key dưới nút của thẻ Pro. */
+function keyExpiry() {
+  const k = appState.key;
+  if (!k) return "";
+  const d = k.until.split("-").reverse().join("/");
+  const text = t(k.forever ? "key_forever" : k.expired ? "key_over" : k.days_left ? "key_left" : "key_today").replace("{n}", k.days_left).replace("{d}", d);
+  return `<p class="m-key-until ${!k.forever && (k.expired || k.days_left <= 3) ? "soon" : ""}">${esc(text)}</p>`;
+}
+
 /** Popup nhập key hoặc hỏi lại trước khi gỡ key. */
 function renderKeyDialog(body) {
   const enter = keyDialog === "enter";
@@ -559,6 +585,8 @@ function renderKeyDialog(body) {
     <form class="m-profile" id="m-key-form">
       <h3>${t(enter ? "key_title" : "key_remove_title")}</h3>
       <p class="muted">${t(enter ? "key_sub" : "key_remove_sub")}</p>
+      ${enter ? `<div class="m-pc"><span>${t("pc_label")}</span><code id="m-pc-code">${esc(appState.pc_code)}</code>
+        <button class="m-btn" id="m-pc-copy" type="button">${t("pc_copy")}</button></div>` : ""}
       ${enter ? `<label class="m-field"><span>${t("key_label")}</span>
         <input id="m-key" type="text" maxlength="400" autocomplete="off" spellcheck="false" placeholder="CHOTTO-…" aria-describedby="m-key-error" /></label>` : ""}
       <p class="m-key-error" id="m-key-error" role="alert"></p>
@@ -571,6 +599,10 @@ function renderKeyDialog(body) {
   const error = document.getElementById("m-key-error");
   const back = () => { keyDialog = ""; renderModal(); };
   document.getElementById("m-key-cancel").addEventListener("click", back);
+  document.getElementById("m-pc-copy")?.addEventListener("click", () => {
+    getSelection().selectAllChildren(document.getElementById("m-pc-code"));
+    if (document.execCommand("copy")) showToast(t("pc_copied"));
+  });
   document.getElementById("m-key-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (go.disabled) return;

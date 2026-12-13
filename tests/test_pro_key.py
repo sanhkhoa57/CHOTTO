@@ -1,5 +1,6 @@
 """Key Pro: tạo bằng ``tools/make_pro_key.py``, người dùng dán vào Chotto Launcher, kiểm ngoại tuyến (``chotto/license.py``)."""
 import contextlib
+import datetime
 import io
 import os
 import sys
@@ -23,7 +24,18 @@ from Launcher.license_crypto import generate_keypair, sign_token  # noqa: E402
 
 STORE = identity.WIN_STORE_PUBLISHER_ID
 PAIR = generate_keypair()
-KEY = make_pro_key.make_key(PAIR.private_key_b64)
+TODAY = datetime.date.today()
+
+
+def key_for(days: int = 30, code: str | None = None, private: str = PAIR.private_key_b64) -> str:
+    return make_pro_key.make_key(private, code or license.pc_code(), TODAY + datetime.timedelta(days=days))
+
+
+def day(offset: int) -> int:
+    return int(datetime.datetime.combine(TODAY + datetime.timedelta(days=offset), datetime.time(12)).timestamp())
+
+
+KEY = key_for()
 
 
 class Isolated(unittest.TestCase):
@@ -45,7 +57,6 @@ class KeyTests(Isolated):
         self.assertFalse(license.gate(cfg)["ml_enabled"])
         self.assertTrue(license.activate_key(f"  {KEY}\n").valid)
         self.assertTrue(license.is_pro())
-        self.assertTrue(license.is_pro(0))                           # không có hạn, đồng hồ sai cũng không mất
         self.assertTrue(license.gate(cfg)["ml_enabled"])
         self.assertFalse(license.custom_mascot_locked())
         state = license.state_for_ui()
@@ -61,7 +72,7 @@ class KeyTests(Isolated):
             self.assertTrue(license.check_key(text).valid, text)
 
     def test_bad_keys_are_refused_and_not_stored(self) -> None:
-        other = make_pro_key.make_key(generate_keypair().private_key_b64)
+        other = key_for(private=generate_keypair().private_key_b64)
         ticket = sign_token(user_id="u", tier="pro", machine_id=license.machine_id(), expires_at=2**40,
                             private_key_b64=PAIR.private_key_b64, issued_at=1)
         changed = KEY[:12] + ("A" if KEY[12] != "A" else "B") + KEY[13:]
@@ -120,8 +131,49 @@ class KeyTests(Isolated):
     def test_signature_is_checked_once_per_file(self) -> None:
         license.activate_key(KEY)
         self.assertTrue(license.is_pro())
-        with mock.patch.object(license, "check_key", side_effect=AssertionError("kiểm lại")):
+        with mock.patch.object(license, "_ed25519_verify", side_effect=AssertionError("kiểm lại")):
             self.assertTrue(license.is_pro())
+
+    def test_key_of_another_pc_is_refused(self) -> None:
+        self.assertEqual(license.activate_key(key_for(code="0000-1111-2222-3333")).reason, "signature")
+        self.assertFalse(self.path.exists())
+        license.activate_key(KEY)
+        license._KEY_CACHE.clear()
+        with mock.patch.object(license, "machine_id", return_value="f" * 32):     # chép pro_key.txt sang máy khác
+            self.assertFalse(license.is_pro())
+
+    def test_key_runs_to_the_end_of_its_last_day(self) -> None:
+        license.activate_key(KEY)
+        self.assertEqual(license.key_info(), {"until": (TODAY + datetime.timedelta(days=30)).isoformat(),
+                                              "days_left": 30, "expired": False, "forever": False})
+        self.assertTrue(license.is_pro(day(30)))
+        self.assertFalse(license.is_pro(day(31)))
+        self.assertEqual(license.key_info(day(31))["expired"], True)  # type: ignore[index]
+
+    def test_turning_the_clock_back_does_not_revive_a_key(self) -> None:
+        license.activate_key(KEY)
+        self.assertFalse(license.is_pro(day(31)))
+        self.assertFalse(license.is_pro())                            # đã thấy ngày 31: không sống lại
+        license.activate_key(KEY)
+        self.assertFalse(license.is_pro())                            # nhập lại cũng không
+        self.assertTrue(license.activate_key(key_for(60)).valid)      # key mới thì dùng được
+        self.assertTrue(license.is_pro())
+
+    def test_review_key_works_on_any_pc_and_never_expires(self) -> None:
+        forever = datetime.date(1970, 1, 1) + datetime.timedelta(days=license.FOREVER_DAYS)
+        key = make_pro_key.make_key(PAIR.private_key_b64, license.ANY_PC, forever)
+        with mock.patch.object(license, "machine_id", return_value="a" * 32):
+            self.assertTrue(license.activate_key(key).valid)
+            self.assertTrue(license.is_pro(day(5000)))
+            self.assertTrue(license.key_info()["forever"])            # type: ignore[index]
+
+    def test_dated_key_cannot_be_for_every_pc(self) -> None:
+        key = make_pro_key.make_key(PAIR.private_key_b64, license.ANY_PC, TODAY + datetime.timedelta(days=30))
+        self.assertEqual(license.check_key(key).reason, "signature")
+
+    def test_expired_key_is_not_stored(self) -> None:
+        self.assertEqual(license.activate_key(key_for(-1)).reason, "expired")
+        self.assertFalse(self.path.exists())
 
     def test_old_google_ticket_still_counts(self) -> None:
         ticket = license.LicenseStatus(True, "pro", 1, 2, "ok")
@@ -144,18 +196,24 @@ class ToolTests(Isolated):
             return make_pro_key.main(list(args), self.dir), out.getvalue()
 
     def test_init_once_then_make_keys(self) -> None:
-        self.assertEqual(self.run_tool("x")[0], 2)                   # chưa có khóa ký
-        code, out = self.run_tool("--init")
-        self.assertEqual(code, 0)
+        code = license.pc_code()
+        self.assertEqual(self.run_tool(code)[0], 2)                  # chưa có khóa ký
+        status, out = self.run_tool("--init")
+        self.assertEqual(status, 0)
         self.assertNotIn((self.dir / "pro_key.env").read_text("utf-8").strip().split("=", 1)[1], out)
         self.assertEqual(self.run_tool("--init")[0], 2)              # không bao giờ đè khóa cũ
-        self.assertEqual(self.run_tool("x")[0], 1)                   # app đang chứa khóa công khai khác
+        self.assertEqual(self.run_tool(code)[0], 1)                  # app đang chứa khóa công khai khác
+        self.assertEqual(self.run_tool("sai-ma")[0], 2)
         with mock.patch.object(license, "PRO_KEY_PUBLIC", out.split('"')[1]):
-            code, out = self.run_tool("An", "-n", "2")
-            keys = out.split()
-            self.assertEqual((code, len(set(keys))), (0, 2))
-            self.assertTrue(all(license.check_key(k).valid for k in keys))
-        self.assertIn(keys[0], (self.dir / "pro_keys.csv").read_text("utf-8-sig"))
+            status, out = self.run_tool(code.lower().replace("-", ""), "An", "--days", "7")
+            key = out.split()[0]
+            self.assertEqual(status, 0)
+            self.assertTrue(license.check_key(key).valid)
+            self.assertFalse(license.check_key(key, day(8)).valid)
+            status, out = self.run_tool("--review")
+            self.assertEqual(status, 0)
+            self.assertTrue(license.check_key(out.split()[0], day(9000)).valid)
+        self.assertIn(key, (self.dir / "pro_keys.csv").read_text("utf-8-sig"))
 
 
 class PlaceTests(unittest.TestCase):
