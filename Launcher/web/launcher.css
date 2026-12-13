@@ -115,8 +115,8 @@ body { background:#000; font-size:12px; }
 .m-btn:focus-visible,.m-tab:focus-visible { outline:2px solid #1d6ae5; outline-offset:3px; }
 @media (max-width:600px) { .m-tab { padding:8px; } .m-plans { gap:10px; } .m-plan { padding:14px; } }
 /* Tài khoản: chưa đăng nhập = chỉ thẻ Google; đăng nhập rồi = tạo hồ sơ; xong mới có tab. */
-.modal-box[data-step="login"], .modal-box[data-step="profile"] { width:440px; }
-.modal-box[data-step="login"] .modal-head, .modal-box[data-step="profile"] .modal-head { justify-content:flex-end; border-bottom:0; padding-bottom:0; }
+.modal-box[data-step="login"], .modal-box[data-step="profile"], .modal-box[data-step="key"] { width:440px; }
+.modal-box[data-step="login"] .modal-head, .modal-box[data-step="profile"] .modal-head, .modal-box[data-step="key"] .modal-head { justify-content:flex-end; border-bottom:0; padding-bottom:0; }
 .m-signin, .m-profile { display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:4px 18px 22px; }
 .m-signin-logo { width:72px; height:72px; object-fit:contain; border-radius:14px; background:#fff; padding:8px; }
 .m-signin h3, .m-profile h3 { font-size:20px; font-weight:600; margin-top:6px; }
@@ -144,7 +144,7 @@ body { background:#000; font-size:12px; }
 /* Đã đăng nhập: bố cục dọc kiểu Discord, mục bên trái, nội dung bên phải. */
 .modal-side[hidden] { display:none; }
 .modal-main { flex:1; min-width:0; display:flex; flex-direction:column; min-height:0; }
-.modal-box[data-step="login"] .modal-title, .modal-box[data-step="profile"] .modal-title { display:none; }
+.modal-box[data-step="login"] .modal-title, .modal-box[data-step="profile"] .modal-title, .modal-box[data-step="key"] .modal-title { display:none; }
 .modal-box[data-step="tabs"] { flex-direction:row; width:min(880px,94%); max-width:none; height:min(560px,88%); max-height:none; }
 .modal-side { width:210px; flex-shrink:0; display:flex; flex-direction:column; gap:2px; padding:14px 10px; background:#e9edf1; border-right:1px solid #1b1e2612; overflow-y:auto; }
 .m-side-me { display:flex; align-items:center; gap:10px; padding:4px 8px 14px; margin-bottom:6px; border-bottom:1px solid #1b1e2612; }
@@ -179,17 +179,16 @@ body { background:#000; font-size:12px; }
 .m-btn:active:not(:disabled) { transform:scale(.97); }
 .m-lead { font-size:13px; color:#5d6472; margin-bottom:14px; }
 /* Thẻ gói: tên, câu dành cho ai, giá, nút, rồi danh sách (cách các trang gói AI hay ghi). */
-.m-plans { align-items:start; }
+.m-plans { align-items:stretch; }
 .m-plan { display:flex; flex-direction:column; padding:20px; border:1px solid #1b1e261f; border-radius:12px; background:#f6f7f9; }
 .m-plan.current { border-color:#d9a400; }
 .m-plan-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .m-plan-name { font-size:20px; font-weight:600; color:#1b1e26; }
 .m-plan-cur { font-size:12px; font-weight:600; color:#946c00; }
 .m-plan-tag { margin-top:4px; font-size:13px; color:#5d6472; }
-.m-plan-price { display:flex; align-items:baseline; gap:8px; margin:18px 0 14px; }
-.m-plan-price strong { font-size:28px; font-weight:600; letter-spacing:-0.02em; color:#1b1e26; }
-.m-plan-price span { font-size:12px; color:#5d6472; }
-.m-plan .m-btn { width:100%; min-height:38px; border-radius:8px; }
+.m-plan .m-btn { width:100%; margin-top:16px; min-height:38px; border-radius:8px; }
+.m-profile .m-key-error { font-size:12px; line-height:1.4; color:#b03524; width:100%; text-align:left; }
+.m-key-error:empty { display:none; }
 .m-plan-plus { margin-top:18px; font-size:12px; font-weight:600; color:#3a404b; }
 .m-plan ul { list-style:none; padding:0; margin:12px 0 0; display:flex; flex-direction:column; gap:10px; }
 .m-plan-plus + ul { margin-top:10px; }

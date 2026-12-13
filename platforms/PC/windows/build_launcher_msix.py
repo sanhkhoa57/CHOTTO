@@ -1,7 +1,6 @@
 """Dựng gói MSIX của Chotto Launcher (x64).
 
     python platforms/PC/windows/build_launcher_msix.py --sign [--inno]      # cài thử
-    (nộp Store: lệnh đầy đủ ở msix/STORE_SUBMISSION.md; đòi PRO_ADDON_STORE_ID đã điền trong Launcher/store_iap.py)
 
 Kết quả: ``dist/ChottoLauncher-<phiên bản>-x64.msix``, gói ký để cài thử thì thêm đuôi ``-test`` (không đè lên gói nộp Store).
 ``--inno`` dựng thêm ``dist/ChottoLauncher-Setup-<phiên bản>.exe``. Dùng chung công cụ với ``build_msix.py`` (Windows SDK, chứng chỉ tự ký
@@ -26,7 +25,6 @@ import build_msix as common  # noqa: E402  (run, sdk_tool, check_architecture, s
 ROOT = common.ROOT
 sys.path.insert(0, str(ROOT))
 
-from Launcher import store_iap  # noqa: E402
 
 WORK = ROOT / "build" / "launcher-msix"
 STAGE = WORK / "stage"
@@ -136,9 +134,6 @@ def main() -> int:
     parser.add_argument("--skip-build", action="store_true", help=f"dùng lại build/launcher-msix/dist/{EXE}")
     parser.add_argument("--inno", action="store_true", help="dựng thêm bộ cài Inno (launcher.iss) từ cùng bản dựng")
     args = parser.parse_args()
-    if not args.sign and not store_iap.PRO_ADDON_STORE_ID:
-        sys.exit("Gói nộp Store cần Store ID của add-on Pro: điền PRO_ADDON_STORE_ID trong Launcher/store_iap.py")
-
     app = WORK / "dist" / EXE if args.skip_build else build_app()
     if not (app / "_internal" / "web" / "index.html").is_file():
         sys.exit("Bản dựng thiếu giao diện (_internal/web/index.html)")

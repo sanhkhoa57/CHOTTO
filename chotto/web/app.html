@@ -340,7 +340,7 @@ body { background: var(--bg); font-family: var(--sans); }
     <div class="tb-strip pywebview-drag-region"></div>
     <span class="app-tile" aria-hidden="true"><span class="mark"><i></i><i></i></span></span>
     <div class="app-id">
-      <div class="app-row"><button type="button" class="app-name" id="appMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="appMenu"><span>Chotto</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="tb-plan" id="tbPlan" tabindex="0" role="note" data-i18n-attr="title:tip.plan" title="">Free</span></div>
+      <div class="app-row"><button type="button" class="app-name" id="appMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="appMenu"><span>Chotto</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="tb-plan" id="tbPlan" tabindex="0" role="button">Free</span></div>
       <span class="tb-status" id="tbStatus" data-i18n="guard.on">Protected</span>
       <div class="app-menu" id="appMenu" hidden>
         <div class="app-menu-row"><span data-i18n="set.darkTheme">Dark mode</span>
@@ -508,6 +508,7 @@ body { background: var(--bg); font-family: var(--sans); }
           <div class="seg" role="group" id="buddyKind" data-i18n-attr="aria-label:buddy.kind" aria-label="Character">
             <button data-v="chotto" aria-pressed="true">Chotto</button><button data-v="custom" aria-pressed="false" data-i18n="buddy.kindCustom">Your own</button>
           </div></div>
+        <p class="buddy-note" id="buddyPro" data-i18n="buddy.pro" hidden>The custom character is part of the Pro plan.</p>
         <div class="buddy-own" id="buddyOwn" hidden>
           <p class="buddy-note" data-i18n="buddy.ownNote">Pick 4 PNG images with the background removed. The running image should face left.</p>
           <div class="buddy-stage buddy-slots" id="buddySlots" role="group" data-i18n-attr="aria-label:buddy.kindCustom" aria-label="Your own"></div>
@@ -530,6 +531,10 @@ body { background: var(--bg); font-family: var(--sans); }
         <div class="opt"><div><strong data-i18n="set.tier3">Look up domain age online</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.tier3">i</span></div><button class="switch" role="switch" data-key="tier3_enabled" aria-checked="false" data-i18n-attr="aria-label:set.tier3" aria-label="Look up domain age online"></button></div>
         <div class="opt"><div><strong data-i18n="set.log">Keep an activity log on this computer</strong><span class="tip" tabindex="0" role="note" data-i18n-tip="tip.logset">i</span></div><button class="switch" role="switch" data-key="log_decisions" aria-checked="false" data-i18n-attr="aria-label:set.log" aria-label="Keep an activity log on this computer"></button></div>
         <div class="opt"><div><strong data-i18n="set.policy">Privacy policy</strong><small data-i18n="set.policySub">What stays on this computer and what is sent online</small></div><button type="button" class="btn btn--secondary" data-site="privacy" data-i18n="set.policyBtn">Read</button></div>
+      </div>
+      <div class="group card" id="planCard" hidden>
+        <h2 class="h2" data-i18n="plan.h">Your plan</h2>
+        <div class="opt opt--stack"><div><strong id="planName">Free</strong><small id="planSub"></small></div></div>
       </div>
       <div class="group card">
         <h2 class="h2" data-i18n="set.suspicious">When a link looks suspicious</h2>

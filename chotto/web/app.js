@@ -264,6 +264,7 @@
   // Gói Free: Tầng 2.5 tắt (máy không chạy nó) và nút bị khóa xám; dòng #mlPro + chú thích "i" giải thích vì sao.
   function licenseRender(s) {
     const lic = s.license || { pro: true, sold: true, ml_locked: false };
+    buddyOwnUI();                                                // nhân vật tự tạo khóa/mở theo gói
     const ml = $('.switch[data-key="ml_enabled"]');
     if (lic.ml_locked) ml.setAttribute("aria-checked", "false");
     ml.disabled = lic.ml_locked;
@@ -276,7 +277,17 @@
     plan.textContent = t(lic.pro ? "set.planPro" : "set.planFree");
     plan.classList.toggle("pro", !!lic.pro);
     plan.hidden = !lic.sold;
+    plan.title = t("tip.plan");
+    $("#planCard").hidden = !lic.sold;
+    $("#planName").textContent = t(lic.pro ? "set.planPro" : "set.planFree");
+    $("#planSub").textContent = t(lic.pro ? (lic.paused ? "plan.guardSub" : "plan.proSub") : lic.has_key ? "plan.pausedSub" : "plan.freeSub");
   }
+  function goPlan() {
+    tab("settings");
+    $("#planCard").scrollIntoView({ block: "center" });
+  }
+  $("#tbPlan").addEventListener("click", goPlan);
+  $("#tbPlan").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goPlan(); } });
 
   // Đưa các nút gạt về đúng cấu hình đã lưu. Hộp PIN mở lâu thì lượt làm mới định kỳ có thể đã vẽ lại nút theo cấu hình CŨ
   // trong lúc chờ, nên lưu xong phải vẽ lại, không thì nút kẹt ở trạng thái cũ (đã gặp với "Chạy ngầm" khi Guardian bật).
@@ -594,8 +605,12 @@
   }
   // ---------- nhân vật tự tạo: 4 ảnh tách nền (chotto/mascot/custom.py), bật bằng mascot_custom ----------
   function buddyOwnUI() {
-    const kind = state && state.settings.mascot_custom ? "custom" : "chotto";
+    const locked = !!(state && state.license && state.license.mascot_locked);     // gói Free: chỉ nhân vật Chotto
+    const kind = state && state.settings.mascot_custom && !locked ? "custom" : "chotto";
     segMark("#buddyKind", kind);
+    const own = $('#buddyKind [data-v="custom"]');
+    own.disabled = locked;
+    $("#buddyPro").hidden = !locked;
     $(".buddy-look").dataset.kind = kind;
     $("#buddyOwn").hidden = kind !== "custom";
     const slots = $("#buddySlots");
@@ -626,7 +641,7 @@
   }
   $$("#buddyKind button").forEach((b) => b.addEventListener("click", () => {
     const on = b.dataset.v === "custom";
-    if (!state || Boolean(state.settings.mascot_custom) === on) return;
+    if (!state || Boolean(state.settings.mascot_custom) === on || (on && state.license && state.license.mascot_locked)) return;
     state.settings.mascot_custom = on;
     BUDDY.msg = ""; BUDDY.err = false;
     buddyOwnUI();
@@ -961,7 +976,7 @@
     default_handler: !location.search.includes("off"), blacklist_text: location.search.includes("vi") ? "Danh sách lừa đảo cập nhật lúc 07:42 hôm nay" : "Scam list updated at 07:42 today",
     guardian: { has_pin: location.search.includes("guard"), locked_for: 0 },
     ml_available: !location.search.includes("noml"),
-    license: { pro: !location.search.includes("free"), ml_locked: location.search.includes("free"), sold: !location.search.includes("nosale") },
+    license: { pro: !location.search.includes("free"), has_key: !location.search.includes("free"), ml_locked: location.search.includes("free"), mascot_locked: location.search.includes("free"), sold: !location.search.includes("nosale") },
     background_toggle: true,
     settings: { browser_pick: location.search.includes("gone") ? "Vivaldi" : "", guardian_enabled: location.search.includes("guard"), guardian_warn_policy: "pin", guardian_contact: "", agent_enabled: !location.search.includes("nobg"), tier3_enabled: true, ml_enabled: true, ai_advice: true, log_decisions: true, unknown_source_policy: "forward", friction_seconds: 5,
       ui_language: location.search.includes("vi") ? "vi" : "en",

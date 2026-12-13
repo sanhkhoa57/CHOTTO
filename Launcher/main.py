@@ -11,7 +11,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from Launcher.backend import StoreBackend
+from chotto import license
 from Launcher.license_crypto import launcher_data_dir
 from Launcher.profile import ProfileStore
 from Launcher.registry import launch_app, list_apps
@@ -47,36 +47,58 @@ class LauncherAPI:
     """JavaScript bridge exposed to the pywebview frontend."""
 
     def __init__(self) -> None:
-        self._backend = StoreBackend()
         self._profiles = ProfileStore()
         self._window: Any = None
 
     def bind_window(self, window: Any) -> None:
         self._window = window
 
-    def _done(self, res: dict[str, Any]) -> dict[str, Any]:
-        res["state"]["profile"] = self._profiles.get()
-        res["apps"] = list_apps()
-        return res
+    def _state(self) -> dict[str, Any]:
+        # With a key, show the plan picked here. CHOTTO alone decides that Family Protection overrides Free: showing that here
+        # would leave "Use Pro" disabled, with no way to take the Free choice back.
+        has_key = license.key_status().valid
+        pro = not license.paused() if has_key else license.is_pro()
+        return {"tier": "pro" if pro else "free", "has_key": has_key, "profile": self._profiles.get()}
 
     def bootstrap(self) -> dict[str, Any]:
-        """First paint: never waits for the Store (the page calls ``sync`` right after)."""
-        return self._done({"state": self._backend.get_state()})
-
-    def sync(self) -> dict[str, Any]:
-        return self._done(self._backend.sync())
-
-    def buy_pro(self) -> dict[str, Any]:
-        return self._done(self._backend.purchase(self._window))
-
-    def set_plan(self, use_pro: bool) -> dict[str, Any]:
-        return self._done(self._backend.set_plan(bool(use_pro)))
+        return {"state": self._state(), "apps": list_apps()}
 
     def save_profile(self, nickname: str, avatar: str) -> dict[str, Any]:
-        res: dict[str, Any] = {"ok": True, "state": self._backend.get_state()}
-        if self._profiles.save(nickname, avatar) is None:
-            res.update(ok=False, error="bad_profile")
-        return self._done(res)
+        ok = self._profiles.save(nickname, avatar) is not None
+        res: dict[str, Any] = {"ok": ok, **self.bootstrap()}
+        if not ok:
+            res["error"] = "bad_profile"
+        return res
+
+    def activate_key(self, key: str) -> dict[str, Any]:
+        """Unlock Pro for every Chotto app on this PC (``chotto/license.py`` keeps the key in the shared folder)."""
+        try:
+            ok = license.activate_key(str(key or "")).valid
+            error = "" if ok else "bad_key"
+        except OSError:
+            ok, error = False, "key_not_saved"
+        return self._answer(ok, error)
+
+    def set_plan(self, use_pro: bool) -> dict[str, Any]:
+        """With a key on this PC: run every Chotto app on Pro or on Free. The key stays."""
+        try:
+            return self._answer(license.set_plan(bool(use_pro)), "no_key")
+        except OSError:
+            return self._answer(False, "plan_not_saved")
+
+    def remove_key(self) -> dict[str, Any]:
+        """Take the key off this PC: every Chotto app goes back to Free."""
+        try:
+            license.remove_key()
+        except OSError:
+            return self._answer(False, "key_not_removed")
+        return self._answer(True, "")
+
+    def _answer(self, ok: bool, error: str) -> dict[str, Any]:
+        res: dict[str, Any] = {"ok": ok, **self.bootstrap()}
+        if not ok:
+            res["error"] = error
+        return res
 
     def launch_app(self, app_id: str) -> dict[str, Any]:
         return launch_app(app_id)

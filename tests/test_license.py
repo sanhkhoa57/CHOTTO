@@ -159,7 +159,20 @@ class StoreTests(unittest.TestCase):
         with mock.patch.object(license, "SOLD", False):              # macOS, Linux
             self.assertTrue(license.gate(dict(DEFAULTS))["ml_enabled"])
             state = license.state_for_ui()
-        self.assertEqual((state["pro"], state["sold"], state["ml_locked"]), (False, False, False))
+        self.assertEqual((state["pro"], state["sold"], state["ml_locked"], state["mascot_locked"]), (False, False, False, False))
+
+    def test_custom_character_needs_pro(self) -> None:
+        from chotto.webhost import AppApi
+
+        host = mock.Mock()
+        api = AppApi(host)
+        with mock.patch.object(license, "SOLD", True), mock.patch.object(license, "is_pro", return_value=False):
+            self.assertTrue(license.custom_mascot_locked())
+            self.assertFalse(api.save({"mascot_custom": True})["ok"])
+            self.assertEqual(api.mascot_custom_pick(0), {"ok": False, "error": "pro_only"})
+            host.ask_open_path.assert_not_called()
+        with mock.patch.object(license, "SOLD", True), mock.patch.object(license, "is_pro", return_value=True):
+            self.assertFalse(license.custom_mascot_locked())
 
 
 class LinkTests(unittest.TestCase):

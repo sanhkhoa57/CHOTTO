@@ -412,6 +412,23 @@ class TaskbarMascotFailSafeTest(unittest.TestCase):
         m._hide = lambda: (calls.append("hide"), setattr(m, "_enabled", False))  # type: ignore[method-assign,assignment]
         return m, calls
 
+    def test_custom_character_follows_the_plan(self) -> None:
+        m, _ = self._start_with(mascot_custom=True)
+        drawn: list[Any] = []
+        pro = [False]
+        with patch.object(mascot.taskbar.license, "SOLD", True), \
+                patch.object(mascot.taskbar.license, "is_pro", side_effect=lambda: pro[0]), \
+                patch.object(mascot.taskbar.custom, "stamp", return_value=(1, 2, 3, 4)), \
+                patch.object(m, "_render_async", side_effect=drawn.append):
+            m._apply_config(force=True)
+            self.assertNotEqual(m._colors[0], "custom")              # gói Free: vẫn là Chotto
+            pro[0] = True
+            m._apply_config()                                        # mua Pro, config.json không đổi
+            self.assertEqual(drawn[-1], ("custom", 1, 2, 3, 4))
+            pro[0] = False
+            m._apply_config()                                        # hoàn tiền / chuyển về Free
+            self.assertNotEqual(m._colors[0], "custom")
+
     def test_startup_zalo_follows_zalo_process(self) -> None:
         m, calls = self._start_with(mascot_enabled=True, mascot_startup="zalo")
         running = [False]

@@ -1,11 +1,10 @@
-"""Gói bản quyền (Free/Pro) do Chotto Launcher cấp: đọc và kiểm NGOẠI TUYẾN, và khóa tính năng Pro.
+"""Gói bản quyền (Free/Pro): kiểm NGOẠI TUYẾN, và khóa tính năng Pro.
 
 Hai nguồn, có MỘT cái hợp lệ là Pro (``is_pro``):
 
-1. Chứng nhận Pro (``entitlement``): người dùng mua đứt trên Microsoft Store, Launcher ghi ``pro_entitlement.json`` vào thư
-   mục dùng chung của nhà phát hành. Module này CHỈ ĐỌC file đó (bên ghi: ``Launcher/entitlement.py``). Không có hạn.
-   File mã hóa DPAPI + gắn mã máy nên chép sang máy/tài khoản Windows khác là vô dụng; KHÔNG chống được người cố ý tự
-   tạo file (mã nguồn công khai, không có máy chủ ký), chấp nhận có chủ ý.
+1. Key Pro (``key_status``): người dùng dán vào Chotto Launcher > Gói. Có chữ ký của người bán, không có hạn, lưu trong
+   thư mục dùng chung nên mọi app Chotto trên máy cùng nhận. Key KHÔNG gắn với máy (không có máy chủ đếm máy): người
+   mua đưa key cho người khác thì vẫn dùng được, chấp nhận có chủ ý.
 2. Vé đăng nhập Google (``status``), bản thử nghiệm cũ: còn nhận tới khi vé tự hết hạn (≤ 7 ngày).
 
 Vé (token) = ``<payload b64url>.<chữ ký b64url>``, ký Ed25519 bằng khóa bí mật của máy chủ bản quyền; byte y hệt
@@ -17,7 +16,7 @@ Vé hỏng KHÔNG BAO GIỜ tắt bảo vệ: chỉ tính năng Pro bị khóa.
 Launcher gửi vé sang bằng ``chotto-link://sync?token=…`` và gỡ bằng ``chotto-link://deactivate?mid=<mã máy>`` (``handle_link``,
 gọi từ ``main.py`` TRƯỚC nhánh http/https). Vé lưu ở ``data_dir()/license.json``, KHÔNG nằm trong ``config.json``.
 
-Tính năng Pro hiện có: Tầng 2.5 (``gate``), CHỈ trên Windows: hệ điều hành khác không bán Pro nên không khóa gì (``SOLD``).
+Tính năng Pro hiện có: Tầng 2.5 (``gate``) và nhân vật tự tạo (``custom_mascot_locked``), CHỈ trên Windows: hệ điều hành khác không bán Pro nên không khóa gì (``SOLD``).
 Lõi thẩm định (``engine``…) không import module này: lớp dịch vụ/giao diện
 gọi ``gate(cfg)`` trước khi dựng ``Engine`` (``tests/test_architecture.py`` khóa ranh giới này).
 """
@@ -31,22 +30,23 @@ import json
 import logging
 import os
 import platform
+import re
 import sys
 import threading
 import time
 import urllib.parse
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Final, TypeVar
 
-from .config import atomic_write_text, data_dir, file_lock
+from .config import atomic_write_text, data_dir, file_lock, load_config
 from .identity import LINK_SCHEME, WIN_SHARED_FOLDER, WIN_STORE_PUBLISHER_ID
-from .platforms import dpapi
 
-__all__ = ["PUBLIC_KEY", "LicenseStatus", "entitlement", "gate", "get_license_status", "handle_link", "is_pro",
-           "machine_id", "ml_locked", "mock_allowed", "package_publisher_id", "shared_dir", "status", "verify"]
+__all__ = ["PUBLIC_KEY", "LicenseStatus", "activate_key", "check_key", "gate", "get_license_status", "handle_link", "is_pro",
+           "machine_id", "ml_locked", "custom_mascot_locked", "key_status",
+           "package_publisher_id", "paused", "remove_key", "set_plan", "shared_dir", "status", "verify"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -163,7 +163,7 @@ class LicenseStatus:
     tier: str
     issued_at: int
     expires_at: int
-    reason: str            # ok | none | malformed | signature | payload | machine | expired | clock | sealed | mock
+    reason: str            # ok | none | malformed | signature | payload | machine | expired | clock | stale
 
 
 _NONE = LicenseStatus(False, "free", 0, 0, "none")
@@ -303,15 +303,32 @@ def _touch_last_seen(token: str, current: int) -> None:
         _LOG.debug("Không ghi được last_seen", exc_info=True)
 
 
-# --- chứng nhận Pro mua trên Microsoft Store (chỉ đọc) -------------------------------------------------------------
-# Định dạng dùng chung với bên ghi (Launcher/entitlement.py): {"v": 1, "data": base64(DPAPI(JSON bên trong))}.
-# JSON bên trong: product, mid (mã máy), source ("store" | "mock"), addon (Store ID), iat.
-ENTITLEMENT_FILE: Final[str] = "pro_entitlement.json"
-ENTITLEMENT_VERSION: Final[int] = 1
-ENTITLEMENT_PRODUCT: Final[str] = "chotto-pro"
-ENTITLEMENT_ENTROPY: Final[bytes] = b"CHOTTO pro entitlement v1"
-_MAX_ENTITLEMENT: Final[int] = 16 * 1024
-_ENT_CACHE: dict[str, Any] = {}      # {"key": (đường dẫn, mtime_ns, size), "status": LicenseStatus}
+# --- key Pro ---------------------------------------------------------------------------------------------------------
+# Key = "CHOTTO-" + base32(payload 6 byte + chữ ký Ed25519 64 byte); payload = 1 byte phiên bản + 5 byte mã key. Người bán
+# ký bằng tools/make_pro_key.py. File lưu chính cái key, mỗi tiến trình tự kiểm lại chữ ký nên không tự chế được file này.
+PRO_KEY_PUBLIC: Final[str] = "9ZUNwhdHuS-f4IWZ6SWoC80U9jTmwKYHeSlGeOVPkGI"
+PRO_KEY_PREFIX: Final[str] = "CHOTTO-"
+PRO_KEY_DOMAIN: Final[bytes] = b"chotto-pro-key-v1:"      # chữ ký của vé (token) không dùng làm key được và ngược lại
+PRO_KEY_FILE: Final[str] = "pro_key.txt"
+PRO_PAUSED_FILE: Final[str] = "pro_paused"               # có file này = đã có key nhưng đang chọn dùng gói Free
+_PRO_KEY_LEN: Final[int] = 112                            # 70 byte = đúng 112 ký tự base32, không có "="
+_KEY_CACHE: dict[str, Any] = {}      # {"key": (đường dẫn, mtime_ns, size), "status": LicenseStatus}
+
+
+def check_key(text: str) -> LicenseStatus:
+    """Kiểm một key người dùng dán (bỏ qua khoảng trắng, gạch nối, hoa thường). Không cần mạng, không ném lỗi."""
+    if not isinstance(text, str) or len(text) > _MAX_TOKEN:
+        return LicenseStatus(False, "free", 0, 0, "malformed")
+    body = re.sub(r"[\s-]", "", text).upper().removeprefix("CHOTTO")      # payload mở đầu bằng byte 1 nên thân key luôn bắt đầu bằng "A"
+    try:
+        raw = base64.b32decode(body) if len(body) == _PRO_KEY_LEN else b""
+    except ValueError:
+        raw = b""
+    if len(raw) != 70 or raw[0] != 1:
+        return LicenseStatus(False, "free", 0, 0, "malformed")
+    if not _ed25519_verify(_b64u(PRO_KEY_PUBLIC), PRO_KEY_DOMAIN + raw[:6], raw[6:]):
+        return LicenseStatus(False, "free", 0, 0, "signature")
+    return LicenseStatus(True, "pro", 0, 0, "ok")          # expires_at = 0: không có hạn
 
 
 @functools.lru_cache(maxsize=1)
@@ -341,95 +358,132 @@ def shared_dir() -> Path | None:
     thư mục và Windows không chuyển hướng đọc/ghi ở đây.
     """
     override = os.environ.get("CHOTTO_DATA_DIR")
-    if override:                                   # kiểm thử: không bao giờ đụng chứng nhận thật của người dùng
+    if override:                                   # kiểm thử: không bao giờ đụng key thật của người dùng
         return Path(override) / WIN_SHARED_FOLDER
     local = os.environ.get("LOCALAPPDATA")
     if sys.platform != "win32" or not local:
         return None
     publisher = package_publisher_id()
     if publisher is None and getattr(sys, "frozen", False):
-        publisher = WIN_STORE_PUBLISHER_ID         # CHOTTO cài bằng .exe: Launcher chỉ bán qua Store nên đọc chỗ của bản Store
+        publisher = WIN_STORE_PUBLISHER_ID         # bản cài .exe dùng chung chỗ với bản Store
     if publisher is None:
         return Path(local) / WIN_SHARED_FOLDER     # chạy mã nguồn
     return Path(local) / "Publishers" / publisher / WIN_SHARED_FOLDER
 
 
-def mock_allowed() -> bool:
-    """Có nhận chứng nhận giả lập không: chỉ khi chạy mã nguồn hoặc trong gói thử, KHÔNG BAO GIỜ ở bản phát hành."""
-    publisher = package_publisher_id()
-    if publisher is None:
-        return not getattr(sys, "frozen", False)
-    return publisher != WIN_STORE_PUBLISHER_ID
+def _retry(action: Callable[[], None]) -> None:
+    """Tiến trình khác đang đọc file đúng lúc này thì Windows chặn thay/xóa trong vài mili giây."""
+    for attempt in range(6):
+        try:
+            action()
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.05)
 
 
-def _check_entitlement(raw: bytes) -> LicenseStatus:
-    """Kiểm nội dung ``pro_entitlement.json``. Không ném lỗi."""
-    def bad(reason: str) -> LicenseStatus:
-        return LicenseStatus(False, "free", 0, 0, reason)
+def activate_key(text: str) -> LicenseStatus:
+    """Kiểm rồi lưu key cho mọi app Chotto trên máy này. Key sai thì không ghi gì.
 
-    try:
-        outer = json.loads(raw.decode("utf-8"))
-        if not isinstance(outer, dict) or outer.get("v") != ENTITLEMENT_VERSION:
-            return bad("malformed")
-        sealed = base64.b64decode(outer["data"], validate=True)
-    except (ValueError, KeyError, TypeError):
-        return bad("malformed")
-    try:
-        inner = json.loads(dpapi.unprotect(sealed, ENTITLEMENT_ENTROPY).decode("utf-8"))
-    except OSError:
-        return bad("sealed")                       # máy khác, tài khoản Windows khác, hoặc bị sửa
-    except ValueError:
-        return bad("payload")
-    if not isinstance(inner, dict) or inner.get("product") != ENTITLEMENT_PRODUCT or not _int(inner.get("iat")):
-        return bad("payload")
-    if inner.get("mid") != machine_id():
-        return bad("machine")
-    if inner.get("source") == "mock":
-        if not mock_allowed():
-            return bad("mock")
-    elif inner.get("source") != "store":
-        return bad("payload")
-    if inner.get("paused") is True:                # đã mua nhưng người dùng chọn dùng gói Free (Launcher > Gói)
-        return LicenseStatus(True, "free", _int(inner["iat"]), 0, "paused")
-    return LicenseStatus(True, "pro", _int(inner["iat"]), 0, "ok")       # expires_at = 0: mua đứt, không có hạn
+    Raises:
+        OSError: Không ghi được file, hoặc không phải Windows.
+    """
+    result = check_key(text)
+    if result.valid:
+        folder = shared_dir()
+        if folder is None:
+            raise OSError("không có thư mục dùng chung trên hệ điều hành này")
+        path = folder / PRO_KEY_FILE
+        _retry(lambda: atomic_write_text(path, text.strip()))
+        _retry(lambda: (folder / PRO_PAUSED_FILE).unlink(missing_ok=True))       # vừa nhập key là muốn dùng Pro
+    return result
 
 
-def entitlement() -> LicenseStatus:
-    """Chứng nhận Pro trong thư mục dùng chung. Rẻ: chỉ giải mã lại khi file đổi."""
+def paused() -> bool:
+    """Người dùng có đang chọn gói Free trong Chotto Launcher dù máy đã có key Pro không."""
+    folder = shared_dir()
+    return folder is not None and (folder / PRO_PAUSED_FILE).exists()
+
+
+def set_plan(use_pro: bool) -> bool:
+    """Máy đã có key: chọn dùng Pro hay Free cho mọi app Chotto (key vẫn giữ). ``False`` nếu chưa có key.
+
+    Raises:
+        OSError: Không ghi được lựa chọn.
+    """
+    folder = shared_dir()
+    if folder is None or not key_status().valid:
+        return False
+    path = folder / PRO_PAUSED_FILE
+    if use_pro:
+        _retry(lambda: path.unlink(missing_ok=True))
+    else:
+        _retry(lambda: atomic_write_text(path, "1"))
+    return True
+
+
+def remove_key() -> None:
+    """Gỡ key khỏi máy này (không có thì thôi).
+
+    Raises:
+        OSError: File còn đó mà không xóa được.
+    """
+    folder = shared_dir()
+    if folder is not None:
+        path = folder / PRO_KEY_FILE
+        _retry(lambda: path.unlink(missing_ok=True))
+        try:
+            _retry(lambda: (folder / PRO_PAUSED_FILE).unlink(missing_ok=True))
+        except OSError:                            # key đã gỡ xong; dấu "chọn Free" còn sót thì lần nhập key sau xóa
+            _LOG.warning("Chưa xóa được %s", PRO_PAUSED_FILE, exc_info=True)
+
+
+def key_status() -> LicenseStatus:
+    """Key đang lưu trên máy. Rẻ: chỉ kiểm lại chữ ký khi file đổi."""
     folder = shared_dir()
     if folder is None:
         return _NONE
-    path = folder / ENTITLEMENT_FILE
+    path = folder / PRO_KEY_FILE
     try:
         info = os.stat(path)
     except OSError:
         return _NONE
-    key = (str(path), info.st_mtime_ns, info.st_size)
+    stamp = (str(path), info.st_mtime_ns, info.st_size)
     with _LOCK:
-        cached = _ENT_CACHE.get("status")
-        if _ENT_CACHE.get("key") == key and isinstance(cached, LicenseStatus):
+        cached = _KEY_CACHE.get("status")
+        if _KEY_CACHE.get("key") == stamp and isinstance(cached, LicenseStatus):
             return cached
-    if info.st_size > _MAX_ENTITLEMENT:
+    if info.st_size > _MAX_TOKEN:
         return LicenseStatus(False, "free", 0, 0, "malformed")
     try:
-        raw = path.read_bytes()
-    except OSError:                                # Launcher đang thay file đúng lúc này: giữ kết quả cũ, lượt sau đọc lại
-        same_file = _ENT_CACHE.get("key", ("",))[0] == str(path)
+        text = path.read_text("utf-8")
+    except UnicodeDecodeError:
+        return LicenseStatus(False, "free", 0, 0, "malformed")
+    except OSError:                                # app khác đang thay file đúng lúc này: giữ kết quả cũ, lượt sau đọc lại
+        same_file = _KEY_CACHE.get("key", ("",))[0] == str(path)
         return cached if same_file and isinstance(cached, LicenseStatus) else _NONE
-    result = _check_entitlement(raw)
-    if result.reason != "sealed":                  # DPAPI có thể lỗi nhất thời: không nhớ kết quả này
-        with _LOCK:
-            _ENT_CACHE.update(key=key, status=result)
+    result = check_key(text)
+    with _LOCK:
+        _KEY_CACHE.update(key=stamp, status=result)
     if not result.valid:
-        _LOG.info("Chứng nhận Pro không dùng được: %s", result.reason)
+        _LOG.info("Key Pro đã lưu không dùng được: %s", result.reason)
     return result
 
 
 # --- gói hiện hành -------------------------------------------------------------------------------------------------
 def get_license_status(now: int | None = None) -> LicenseStatus:
-    """Gói hiện hành: chứng nhận Pro (mua trên Store) trước, không có thì tới vé đăng nhập Google còn hạn."""
-    bought = entitlement()
-    return bought if bought.valid else status(now)
+    """Gói hiện hành: key Pro trước, không có thì tới vé đăng nhập Google còn hạn.
+
+    Chọn Free trong Launcher không cần PIN, nên khi Bảo vệ Gia đình đang bật thì lựa chọn đó không có tác dụng:
+    Tầng 2.5 không được tắt lén.
+    """
+    key = key_status()
+    if not key.valid:
+        return status(now)
+    if paused() and not load_config()["guardian_enabled"]:
+        return LicenseStatus(True, "free", 0, 0, "paused")
+    return key
 
 
 def is_pro(now: int | None = None) -> bool:
@@ -438,13 +492,18 @@ def is_pro(now: int | None = None) -> bool:
     return current.valid and current.tier in PRO_TIERS
 
 
-#: Có bán gói Pro trên hệ điều hành này không. Launcher chỉ có cho Windows; nơi khác mọi tính năng mở sẵn (chốt 2026-12-12).
+#: Có bán gói Pro trên hệ điều hành này không. Pro chỉ có cho Windows; nơi khác mọi tính năng mở sẵn (chốt 2026-12-12).
 SOLD: bool = sys.platform == "win32"
 
 
 def ml_locked() -> bool:
     """Tầng 2.5 có đang bị khóa vì gói Free không."""
     return SOLD and not is_pro()
+
+
+def custom_mascot_locked() -> bool:
+    """Nhân vật tự tạo (Cài đặt > Nhân vật) có đang bị khóa vì gói Free không."""
+    return ml_locked()
 
 
 _C = TypeVar("_C", bound=Mapping[str, Any])
@@ -463,7 +522,8 @@ def state_for_ui() -> dict[str, Any]:
     """Dữ liệu gói cho cửa sổ ứng dụng."""
     current = get_license_status()
     pro = current.valid and current.tier in PRO_TIERS
-    return {**asdict(current), "pro": pro, "sold": SOLD, "ml_locked": ml_locked()}
+    return {**asdict(current), "pro": pro, "sold": SOLD, "ml_locked": ml_locked(),
+            "mascot_locked": custom_mascot_locked(), "has_key": key_status().valid, "paused": paused()}
 
 
 # --- chotto-link:// ------------------------------------------------------------------------------------------------

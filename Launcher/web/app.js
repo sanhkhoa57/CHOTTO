@@ -20,21 +20,26 @@ const I18N = {
     tab_plans: "Gói",
     privacy_link: "Chính sách quyền riêng tư",
     current_plan: "Gói hiện tại",
-    plan_to_pro: "Mua Pro",
     use_pro: "Dùng Pro",
     use_free: "Dùng Free",
-    plan_switched_pro: "Đang dùng Pro.",
-    plan_switched_free: "Đang dùng Free. Pro vẫn là của bạn, bật lại bất cứ lúc nào.",
-    err_not_owned: "Tài khoản này chưa mua Pro.",
-    free_included: "Có sẵn trong Pro",
-    price_once: "Mua một lần",
-    price_once_note: "dùng vĩnh viễn",
-    price_once_full: "mua một lần",
-    price_owned: "Đã mua",
-    price_soon: "Sắp mở bán",
-    restore: "Đã mua rồi? Kiểm tra lại",
-    restore_none: "Tài khoản Microsoft này chưa mua Pro.",
-    pro_thanks: "Đã mở khóa Pro. Cảm ơn bạn!",
+    switched_pro: "Đang dùng Pro.",
+    switched_free: "Đang dùng Free. Key vẫn còn, đổi lại lúc nào cũng được.",
+    key_remove: "Gỡ key khỏi máy này",
+    key_remove_title: "Gỡ key Pro?",
+    key_remove_sub: "Mọi app Chotto trên máy này sẽ về gói Free. Muốn dùng lại Pro thì phải nhập lại key.",
+    key_remove_go: "Gỡ key",
+    key_removed: "Đã gỡ key.",
+    err_key_not_removed: "Không gỡ được key. Hãy thử lại.",
+    err_no_key: "Máy này chưa có key Pro.",
+    err_plan_not_saved: "Không đổi được gói. Hãy thử lại.",
+    key_label: "Key Pro",
+    key_go: "Kích hoạt",
+    key_enter: "Nhập key",
+    key_title: "Nhập key Pro",
+    key_sub: "Một key mở khóa Pro cho mọi app Chotto trên máy này.",
+    key_done: "Đã mở khóa Pro cho mọi app Chotto!",
+    err_bad_key: "Key không đúng. Hãy chép trọn key, từ CHOTTO- tới hết.",
+    err_key_not_saved: "Không lưu được key trên máy này. Hãy thử lại.",
     dev_label: "Nhà phát triển:",
     proto_label: "Giao thức:",
     profile_edit: "Sửa hồ sơ",
@@ -50,11 +55,6 @@ const I18N = {
     edit: "Sửa",
     plan_label: "Gói",
     plan_change: "Đổi gói",
-    err_offline: "Không kết nối được Microsoft Store. Kiểm tra mạng.",
-    err_store_error: "Microsoft Store đang lỗi, thử lại sau.",
-    err_not_on_sale: "Pro chưa mở bán.",
-    err_not_from_store: "Chỉ bản cài từ Microsoft Store mới mua được Pro.",
-    err_grant_failed: "Chưa lưu được quyền Pro trên máy này. Hãy mở lại Launcher.",
   },
   en: {
     library: "Library",
@@ -77,21 +77,26 @@ const I18N = {
     tab_plans: "Plans",
     privacy_link: "Privacy policy",
     current_plan: "Current plan",
-    plan_to_pro: "Buy Pro",
     use_pro: "Use Pro",
     use_free: "Use Free",
-    plan_switched_pro: "Now using Pro.",
-    plan_switched_free: "Now using Free. Pro is still yours, switch back any time.",
-    err_not_owned: "This account has not bought Pro.",
-    free_included: "Included in Pro",
-    price_once: "One-time",
-    price_once_note: "yours forever",
-    price_once_full: "one-time purchase",
-    price_owned: "Owned",
-    price_soon: "Coming soon",
-    restore: "Already bought it? Check again",
-    restore_none: "This Microsoft account has not bought Pro.",
-    pro_thanks: "Pro is unlocked. Thank you!",
+    switched_pro: "Now using Pro.",
+    switched_free: "Now using Free. Your key stays, switch back any time.",
+    key_remove: "Remove key from this PC",
+    key_remove_title: "Remove the Pro key?",
+    key_remove_sub: "Every Chotto app on this PC goes back to Free. You will need the key to use Pro again.",
+    key_remove_go: "Remove key",
+    key_removed: "Key removed.",
+    err_key_not_removed: "Couldn't remove the key. Please try again.",
+    err_no_key: "There is no Pro key on this PC.",
+    err_plan_not_saved: "Couldn't switch plans. Please try again.",
+    key_label: "Pro key",
+    key_go: "Activate",
+    key_enter: "Enter key",
+    key_title: "Enter your Pro key",
+    key_sub: "One key unlocks Pro in every Chotto app on this PC.",
+    key_done: "Pro is unlocked in every Chotto app!",
+    err_bad_key: "That key is not valid. Copy the whole key, from CHOTTO- to the end.",
+    err_key_not_saved: "Couldn't save the key on this PC. Please try again.",
     dev_label: "Developer:",
     proto_label: "Protocol:",
     profile_edit: "Edit profile",
@@ -107,11 +112,6 @@ const I18N = {
     edit: "Edit",
     plan_label: "Plan",
     plan_change: "Change plan",
-    err_offline: "Cannot reach the Microsoft Store. Check your connection.",
-    err_store_error: "Microsoft Store error, please try again later.",
-    err_not_on_sale: "Pro is not on sale yet.",
-    err_not_from_store: "Pro can only be bought in the Microsoft Store version of the Launcher.",
-    err_grant_failed: "Could not save Pro on this PC. Please reopen the Launcher.",
   },
 };
 
@@ -165,11 +165,10 @@ const FEATURE_ICONS = [
 ];
 
 const PLANS = [
-  // Đúng với bản thật: Free chỉ khóa Tầng 2.5; Guardian không khóa. Giá Pro lấy từ Microsoft Store (planPrice).
+  // Đúng với bản thật: Free chỉ khóa Tầng 2.5; Guardian không khóa. Pro mở bằng key nhập ngay ở đây, mọi app Chotto trên máy cùng nhận.
   {
     tier: "free",
     name: "Free",
-    price_vi: "0đ", price_en: "Free",
     tag_vi: "Chặn link lừa đảo quen mặt", tag_en: "Block known scam links",
     vi: [
       "Kiểm mọi link bấm trong Zalo",
@@ -191,10 +190,12 @@ const PLANS = [
     plus_vi: "Mọi thứ trong Free, thêm:", plus_en: "Everything in Free, plus:",
     vi: [
       "AI chấm link trên máy (Tầng 2.5): bắt trang lừa đảo chưa có trong danh sách đen",
+      "Nhân vật taskbar tự tạo từ 4 ảnh của bạn",
       "Mở khóa Pro cho mọi app Chotto",
     ],
     en: [
       "On-device AI link scoring (Tier 2.5) catches scams no list has yet",
+      "Your own taskbar character from 4 images",
       "Pro in every Chotto app",
     ],
   },
@@ -211,7 +212,7 @@ let currentBgUrl = "";
 let modalOpen = false;
 let modalTab = "account";
 let editingProfile = false;
-let buying = false;
+let keyDialog = "";      // popup key: "enter" | "remove" | ""
 
 // Phải khớp AVATARS trong Launcher/profile.py.
 const AVATARS = [
@@ -264,13 +265,6 @@ function profile() {
   return appState.profile || { nickname: t("guest"), avatar: AVATARS[0][0] };
 }
 
-/** [giá, chú thích] của gói Pro. */
-function planPrice() {
-  if (appState.owned) return [t("price_owned"), t("price_once_note")];
-  if (appState.price) return [appState.price, t("price_once_full")];
-  return appState.on_sale ? [t("price_once"), t("price_once_note")] : [t("price_soon"), ""];
-}
-
 function openModal(tab = "account") {
   modalTab = tab;
   modalOpen = true;
@@ -281,6 +275,7 @@ function openModal(tab = "account") {
 function closeModal() {
   modalOpen = false;
   editingProfile = false;
+  keyDialog = "";
   document.getElementById("modal-backdrop").classList.remove("open");
 }
 
@@ -418,8 +413,8 @@ function render() {
   storeGallery.classList.toggle("single", !isStoreApp);
   window.launcherGallery.mount(storeGallery, shots, app?.app_id, lang, openImageViewer);
 
-  // Đang sửa hồ sơ thì không vẽ lại: câu trả lời muộn của Store sẽ xóa mất chữ đang gõ.
-  if (modalOpen && !editingProfile) renderModal();
+  // Đang sửa hồ sơ hay nhập key thì không vẽ lại, kẻo mất chữ đang gõ.
+  if (modalOpen && !editingProfile && !keyDialog) renderModal();
 }
 
 let imageViewerTrigger = null;
@@ -448,11 +443,13 @@ function renderModal() {
   });
   const body = document.getElementById("modal-body");
 
-  const step = editingProfile ? "profile" : "tabs";
+  const step = editingProfile ? "profile" : keyDialog ? "key" : "tabs";
   document.getElementById("modal-box").dataset.step = step;
   document.getElementById("modal-tabs").hidden = step !== "tabs";
-  // Sửa hồ sơ đã có nút Hủy, không cần dấu X.
-  document.getElementById("modal-close-btn").hidden = step === "profile";
+  // Popup đã có nút Hủy, không cần dấu X.
+  document.getElementById("modal-close-btn").hidden = step !== "tabs";
+
+  if (step === "key") { renderKeyDialog(body); return; }
 
   if (step === "profile") {
     const cur = profile();
@@ -525,56 +522,90 @@ function renderModal() {
     body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editingProfile = true; renderModal(); }));
     body.querySelector("[data-goto]").addEventListener("click", () => { modalTab = "plans"; renderModal(); });
   } else if (modalTab === "plans") {
-    const owned = appState.owned, usingPro = appState.tier === "pro";
+    const usingPro = appState.tier === "pro";
     body.innerHTML = `<div class="m-plans">${PLANS.map((p) => {
       const pro = p.tier === "pro", cur = pro === usingPro;
-      const switchable = owned && !cur;   // bought: either plan can be picked
       const L = (k) => p[`${k}_${lang}`];
       const list = lang === "vi" ? p.vi : p.en;
-      const [price, note] = pro ? planPrice() : [L("price"), ""];
       return `
         <div class="m-plan ${cur ? "current" : ""}">
           <div class="m-plan-top">
             <div class="m-plan-name">${p.name}</div>
           </div>
           <p class="m-plan-tag">${L("tag")}</p>
-          <div class="m-plan-price"><strong>${esc(price)}</strong>${note ? `<span>${note}</span>` : ""}</div>
-          <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${switchable ? `data-use="${pro ? "pro" : "free"}"` : pro && !cur ? `id="m-buy" ${buying ? "disabled" : ""}` : "disabled"}>
-            ${cur ? t("current_plan") : switchable ? t(pro ? "use_pro" : "use_free") : pro ? t("plan_to_pro") : t("free_included")}
+          <button class="m-btn ${pro && !cur ? "primary" : ""}" type="button" ${cur ? "disabled" : appState.has_key ? `data-use="${p.tier}"` : "data-enter-key"}>
+            ${t(cur ? "current_plan" : !appState.has_key ? "key_enter" : pro ? "use_pro" : "use_free")}
           </button>
           ${L("plus") ? `<p class="m-plan-plus">${L("plus")}</p>` : ""}
           <ul>${list.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join("")}</ul>
         </div>`;
-    }).join("")}</div>${owned ? "" : `<button class="m-link" id="m-restore" type="button">${t("restore")}</button>`}`;
-    body.querySelectorAll("[data-use]").forEach((b) => b.addEventListener("click", async () => {
-      b.disabled = true;
-      const usePro = b.dataset.use === "pro";
+    }).join("")}</div>${appState.has_key ? `<button class="m-link danger" id="m-key-remove" type="button">${t("key_remove")}</button>` : ""}`;
+    body.querySelector("[data-enter-key]")?.addEventListener("click", () => { keyDialog = "enter"; renderModal(); });
+    body.querySelector("#m-key-remove")?.addEventListener("click", () => { keyDialog = "remove"; renderModal(); });
+    body.querySelector("[data-use]")?.addEventListener("click", async (event) => {      // đã có key: đổi qua lại hai gói
+      const usePro = event.currentTarget.dataset.use === "pro";
+      event.currentTarget.disabled = true;
       const res = await window.pywebview.api.set_plan(usePro);
       applyResponse(res);
-      if (res.ok) showToast(t(usePro ? "plan_switched_pro" : "plan_switched_free"));
-    }));
-    document.getElementById("m-buy")?.addEventListener("click", async () => {
-      buying = true;
-      renderModal();
-      let res;
-      try { res = await window.pywebview.api.buy_pro(); } finally { buying = false; render(); }
-      applyResponse(res);
-      if (res.ok) showToast(t("pro_thanks"));
-    });
-    document.getElementById("m-restore")?.addEventListener("click", async (e) => {
-      e.currentTarget.disabled = true;
-      const res = await window.pywebview.api.sync();
-      applyResponse(res);
-      if (res.ok) showToast(t(res.state.owned ? "pro_thanks" : "restore_none"), !res.state.owned);
+      if (res.ok) showToast(t(usePro ? "switched_pro" : "switched_free"));
     });
   }
+}
+
+/** Popup nhập key hoặc hỏi lại trước khi gỡ key. */
+function renderKeyDialog(body) {
+  const enter = keyDialog === "enter";
+  body.innerHTML = `
+    <form class="m-profile" id="m-key-form">
+      <h3>${t(enter ? "key_title" : "key_remove_title")}</h3>
+      <p class="muted">${t(enter ? "key_sub" : "key_remove_sub")}</p>
+      ${enter ? `<label class="m-field"><span>${t("key_label")}</span>
+        <input id="m-key" type="text" maxlength="400" autocomplete="off" spellcheck="false" placeholder="CHOTTO-…" aria-describedby="m-key-error" /></label>` : ""}
+      <p class="m-key-error" id="m-key-error" role="alert"></p>
+      <div class="m-actions">
+        <button class="m-btn" id="m-key-cancel" type="button">${t("cancel")}</button>
+        <button class="m-btn ${enter ? "primary" : "danger"}" id="m-key-go" type="submit">${t(enter ? "key_go" : "key_remove_go")}</button>
+      </div>
+    </form>`;
+  const input = document.getElementById("m-key"), go = document.getElementById("m-key-go");
+  const error = document.getElementById("m-key-error");
+  const back = () => { keyDialog = ""; renderModal(); };
+  document.getElementById("m-key-cancel").addEventListener("click", back);
+  document.getElementById("m-key-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (go.disabled) return;
+    if (enter && !input.value.trim()) { input.focus(); return; }
+    go.disabled = true;
+    error.textContent = "";
+    let res;
+    try {
+      res = await (enter ? window.pywebview.api.activate_key(input.value) : window.pywebview.api.remove_key());
+    } catch {
+      res = { ok: false, error: enter ? "key_not_saved" : "key_not_removed" };
+    }
+    go.disabled = false;
+    if (!res.ok) {                                 // giữ popup và key đang gõ để sửa
+      if (res.state) { appState = res.state; render(); }
+      error.textContent = t(`err_${res.error}`);
+      input?.focus();
+      return;
+    }
+    if (go.isConnected) keyDialog = "";            // đóng popup giữa chừng rồi thì thôi
+    applyResponse(res);
+    showToast(t(enter ? "key_done" : "key_removed"));
+  });
+  (input || document.getElementById("m-key-cancel")).focus();
+}
+
+async function openApp(appId) {
+  const res = await window.pywebview.api.launch_app(appId);
+  if (!res.ok) showToast(res.error || "Failed", true);
 }
 
 function applyResponse(res) {
   if (res.state) appState = res.state;
   if (res.apps) appCatalog = res.apps;
-  // cancelled = người dùng tự đóng hộp thoại mua: không phải lỗi.
-  if (res.ok === false && res.error && res.error !== "cancelled") {
+  if (res.ok === false && res.error) {
     const key = `err_${res.error}`;
     showToast(t(key) === key ? res.error : t(key), true);
   }
@@ -634,24 +665,17 @@ document.getElementById("modal-backdrop").addEventListener("click", (e) => {
 document.getElementById("main-cta-btn").addEventListener("click", async () => {
   const app = getSelectedApp();
   if (!app || app.coming_soon) return;
-  const res = await window.pywebview.api.launch_app(app.app_id);
-  if (!res.ok) showToast(res.error || "Failed", true);
+  openApp(app.app_id);
 });
 
-// Cài/gỡ app ở Microsoft Store rồi quay lại: cập nhật nút "Tải về" / "Mở app".
+// Cài/gỡ app rồi quay lại, hoặc gói đổi: cập nhật nút "Tải về" / "Mở app" và gói đang dùng.
 window.addEventListener("focus", async () => {
   if (!appState) return;
-  const { apps } = await window.pywebview.api.bootstrap();
-  if (JSON.stringify(apps) === JSON.stringify(appCatalog)) return;
-  appCatalog = apps;
-  render();
+  const data = await window.pywebview.api.bootstrap();
+  if (JSON.stringify(data) === JSON.stringify({ state: appState, apps: appCatalog })) return;
+  applyResponse(data);
 });
 
 window.addEventListener("pywebviewready", async () => {
-  const data = await window.pywebview.api.bootstrap();
-  appState = data.state;
-  appCatalog = data.apps;
-  render();
-  // Hỏi Microsoft Store ở nền; mất mạng hay Store lỗi thì giữ gói đang có, không báo.
-  applyResponse({ ...(await window.pywebview.api.sync()), ok: true });
+  applyResponse(await window.pywebview.api.bootstrap());
 });

@@ -18,12 +18,23 @@
     const firstCounter = document.querySelector('.gallery-counter').textContent;
     const mediaQuery = window.matchMedia;
     window.matchMedia = query => query.includes('prefers-reduced-motion') ? {matches:true} : mediaQuery(query);
+    // Decoding takes real time while --virtual-time-budget fast-forwards the clock: waitFor would give up before it ends.
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async () => {};
     document.querySelector('.gallery-arrow.next').click();
     await waitFor(() => document.querySelector('.gallery-counter').textContent !== firstCounter);
+    HTMLImageElement.prototype.decode = decode;
     window.matchMedia = mediaQuery;
     assert(document.querySelectorAll('.gallery-featured img').length === 1, 'next slide settles on one image');
     document.querySelector('[data-modal-tab="plans"]').click();
-    assert(document.querySelectorAll('.m-plan').length === 2 && document.querySelectorAll('#m-buy').length === 1, 'plans offer Free and Pro, only Pro can be bought');
+    const plans = [...document.querySelectorAll('.m-plan')];
+    assert(plans.length === 2 && plans[0].offsetHeight === plans[1].offsetHeight, 'plans show Free and Pro as equal cards');
+    const buttons = plans.map(p => p.querySelector('.m-btn').offsetTop);
+    assert(buttons[0] === buttons[1], 'both plan buttons sit on the same line');
+    document.querySelector('[data-enter-key]').click();
+    assert(document.querySelectorAll('#m-key-form input').length === 1, 'Pro opens the key popup');
+    document.getElementById('m-key-cancel').click();
+    assert(document.querySelectorAll('.m-plan').length === 2, 'cancel returns to the plans');
     const details = document.querySelector(".detail-grid").getBoundingClientRect();
     const action = document.querySelector(".action-bar").getBoundingClientRect();
     const title = document.querySelector(".hero-logo-title").getBoundingClientRect();

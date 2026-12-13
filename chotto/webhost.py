@@ -65,7 +65,7 @@ _SITE_PAGES: Final[Mapping[str, str]] = {
     # Báo cáo câu trả lời AI không phù hợp (chính sách Store 11.16).
     "report": f"{REPO_URL}/issues/new?labels=ai-report&title=%5BAI+report%5D+",
 }
-_CONFIG_POLL_S: Final[float] = 1.0          # nhịp xem config.json khi có màn cảnh báo mở
+_CONFIG_POLL_S: Final[float] = 1.0         # nhịp xem config.json khi có màn cảnh báo mở
 _UNLOCK_SLACK_S: Final[float] = 0.25          # bù độ trễ hiển thị của đồng hồ đếm ngược phía JavaScript
 _MAX_CHECK_URL: Final[int] = 4096
 
@@ -446,6 +446,8 @@ class AppApi:
         clean = {key: values[key] for key in SETTINGS_KEYS if isinstance(values, dict) and key in values}
         if clean.get("ml_enabled") is True and license.ml_locked():
             return {"ok": False, "error": _msg(lang, "pro_only")}       # gói Free: nút Tầng 2.5 bị khóa, không bật được
+        if clean.get("mascot_custom") is True and license.custom_mascot_locked():
+            return {"ok": False, "error": _msg(lang, "pro_mascot")}     # gói Free: nhân vật tự tạo cũng khóa
         current = load_config()
         wanted = validate_config({**current, **clean})       # so sau khi kiểm tra: giá trị rác không được lọt chốt
         if wanted["guardian_enabled"] and not current["guardian_enabled"] and (not guardian.has_pin() or guardian.is_corrupt()):
@@ -521,6 +523,8 @@ class AppApi:
 
         if not isinstance(pose, int) or not 0 <= pose < 4:
             return {"ok": False, "error": "failed"}
+        if license.custom_mascot_locked():
+            return {"ok": False, "error": "pro_only"}
         path = self._host.ask_open_path(("Images (*.png;*.webp)",))
         if not path:
             return {"ok": False, "cancel": True}

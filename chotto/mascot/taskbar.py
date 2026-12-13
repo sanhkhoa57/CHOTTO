@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+from .. import license
 from ..config import MASCOT_DEFAULT_COLORS, MASCOT_FPS_RANGE, config_stamp, data_dir, load_config
 from ..identity import REPO_URL
 from ..platforms import any_process_running, is_default_handler, open_in_real_browser
@@ -190,6 +191,7 @@ class TaskbarMascot:
         self._colors: tuple[str, ...] = tuple(MASCOT_DEFAULT_COLORS)
         self._lang = "en"
         self._stamp: tuple[int, int] | None = None
+        self._pro: bool | None = None
         self._window: Any = None
         self._canvas: Any = None
         self._surface: Any = None                           # ``overlay.Surface`` (Win32 layered / Tk trong suốt trên macOS)
@@ -303,17 +305,19 @@ class TaskbarMascot:
 
     def _apply_config(self, force: bool = False) -> None:
         stamp = config_stamp()
-        if not force and stamp == self._stamp and not self._reload.is_set():
+        pro = license.is_pro()                                # mua/hoàn Pro đổi nhân vật tự tạo mà không đổi config.json
+        if not force and stamp == self._stamp and pro == self._pro and not self._reload.is_set():
             return
         self._reload.clear()
         self._stamp = stamp
+        self._pro = pro
         cfg = load_config()
         self._lang = cfg["ui_language"]
         speech.set_language(self._lang)
         self._pinned = bool(cfg["mascot_pinned"])
         self._pos = float(cfg["mascot_pos"])
         colors = normalize_colors(cfg["mascot_colors"])
-        made = custom.stamp() if cfg["mascot_custom"] else None
+        made = custom.stamp() if cfg["mascot_custom"] and not license.custom_mascot_locked() else None   # gói Free: vẫn là Chotto
         if made is not None:
             colors = ("custom", *made)                            # nhân vật tự tạo: khóa theo dấu thay đổi của 4 ảnh, không tô màu
         if colors != self._colors or self._poses is None:

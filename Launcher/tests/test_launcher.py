@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 
 from Launcher.license_crypto import (
     generate_keypair,
@@ -10,6 +12,7 @@ from Launcher.license_crypto import (
     sign_token,
     verify_token,
 )
+from Launcher.profile import ProfileStore
 from Launcher.registry import list_apps
 
 
@@ -126,6 +129,91 @@ class TestRegistry(unittest.TestCase):
                 mock.patch("os.startfile", side_effect=[OSError("no app"), None]) as start:
             self.assertEqual(registry.launch_app("chotto-link"), {"ok": True, "launched": "store_app"})
         self.assertIn("9NG5N5HX0JZK", start.call_args.args[0])
+
+
+class TestBridge(unittest.TestCase):
+    def setUp(self) -> None:
+        from unittest import mock
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        patcher = mock.patch.dict(os.environ, {"CHOTTO_DATA_DIR": tmp.name, "CHOTTO_LAUNCHER_DATA_DIR": tmp.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_bootstrap_without_pro(self) -> None:
+        from Launcher.main import LauncherAPI
+
+        data = LauncherAPI().bootstrap()
+        self.assertEqual(data["state"], {"tier": "free", "has_key": False, "profile": None})
+        self.assertIn("chotto-link", [app["app_id"] for app in data["apps"]])
+
+    def test_key_unlocks_pro_for_every_app(self) -> None:
+        from unittest import mock
+
+        from chotto import license
+        from Launcher.main import LauncherAPI
+        from tools import make_pro_key
+
+        pair = generate_keypair()
+        key = make_pro_key.make_key(pair.private_key_b64)
+        api = LauncherAPI()
+        with mock.patch.object(license, "PRO_KEY_PUBLIC", pair.public_key_b64):
+            self.assertEqual(api.activate_key("CHOTTO-sai")["error"], "bad_key")
+            self.assertEqual(api.bootstrap()["state"]["tier"], "free")
+            with mock.patch.object(license, "atomic_write_text", side_effect=OSError("full")):
+                self.assertEqual(api.activate_key(key)["error"], "key_not_saved")
+            res = api.activate_key(f" {key}\n")
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["state"]["tier"], "pro")
+            self.assertNotIn(key, repr(res))
+            self.assertTrue(license.is_pro())          # what CHOTTO asks, from the same shared folder
+            for use_pro in (False, True, False):
+                state = api.set_plan(use_pro)["state"]
+                self.assertEqual((state["tier"], state["has_key"]), ("pro" if use_pro else "free", True))
+                self.assertEqual(license.is_pro(), use_pro)
+            self.assertEqual(api.activate_key(key)["state"]["tier"], "pro")      # typing a key again means Pro
+            with mock.patch.object(license, "atomic_write_text", side_effect=OSError("full")):
+                self.assertEqual(api.set_plan(False)["error"], "plan_not_saved")
+            with mock.patch.object(license, "remove_key", side_effect=OSError("busy")):
+                self.assertEqual(api.remove_key()["error"], "key_not_removed")
+            state = api.remove_key()["state"]
+            self.assertEqual((state["tier"], state["has_key"]), ("free", False))
+            self.assertEqual(api.set_plan(True)["error"], "no_key")
+
+    def test_free_choice_can_be_taken_back_while_guardian_is_on(self) -> None:
+        from unittest import mock
+
+        from chotto import license
+        from chotto.config import DEFAULTS
+        from Launcher.main import LauncherAPI
+        from tools import make_pro_key
+
+        pair = generate_keypair()
+        api = LauncherAPI()
+        with mock.patch.object(license, "PRO_KEY_PUBLIC", pair.public_key_b64), \
+                mock.patch.object(license, "load_config", return_value={**DEFAULTS, "guardian_enabled": True}):
+            api.activate_key(make_pro_key.make_key(pair.private_key_b64))
+            self.assertEqual(api.set_plan(False)["state"]["tier"], "free")      # so "Use Pro" stays clickable
+            self.assertTrue(license.is_pro())                                   # CHOTTO itself keeps Pro on
+            self.assertEqual(api.set_plan(True)["state"]["tier"], "pro")
+            self.assertFalse(license.paused())
+
+    def test_profile_needs_no_account(self) -> None:
+        from Launcher.main import LauncherAPI
+
+        api = LauncherAPI()
+        self.assertEqual(api.save_profile("  ", "mascot")["error"], "bad_profile")
+        self.assertEqual(api.save_profile(" An  Nhiên ", "mascot")["state"]["profile"],
+                         {"nickname": "An Nhiên", "avatar": "mascot"})
+
+    def test_profile_of_the_old_google_account_is_kept(self) -> None:
+        (self.dir / "profile.json").write_text('{"u-123": {"nickname": "Khoa", "avatar": "security"}}', "utf-8")
+        profiles = ProfileStore(self.dir)
+        self.assertEqual(profiles.get(), {"nickname": "Khoa", "avatar": "security"})
+        profiles.save("K", "mascot")
+        self.assertNotIn("u-123", (self.dir / "profile.json").read_text("utf-8"))
 
 
 if __name__ == "__main__":
