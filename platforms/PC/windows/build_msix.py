@@ -59,6 +59,7 @@ def package_path(name: str, ver: str, test: bool) -> Path:
 
 def build_app() -> Path:
     run(PY, ROOT / "tools" / "fetch_llama_engine.py")
+    run(PY, ROOT / "tools" / "build_blacklist_snapshot.py")   # cài xong chặn được ngay, không chờ tải danh sách đen
     run(PY, ROOT / "tools" / "make_icon.py", "msix")
     run(PY, "-m", "PyInstaller", "--noconfirm", "--clean", "--noconsole", "--onedir", "--name", "CHOTTO",
         "--icon", HERE / "chotto.ico",
@@ -67,6 +68,7 @@ def build_app() -> Path:
         "--add-data", f"{ROOT / 'chotto' / 'web'};chotto/web",
         "--add-data", f"{ROOT / 'chotto' / 'mascot' / 'assets'};chotto/mascot/assets",
         "--add-data", f"{ROOT / 'build' / 'vendor' / 'llama_engine'};llama_engine",
+        "--add-data", f"{ROOT / 'build' / 'vendor' / 'blacklist_snapshot'};chotto/data/blacklist_snapshot",
         "--hidden-import", "chotto.ml.npmodel",   # Tầng 2.5: numpy + model trong chotto/data/ml (nạp lười)
         "--collect-all", "webview", ROOT / "main.py")
     return WORK / "dist" / "CHOTTO"
@@ -199,6 +201,8 @@ def main() -> int:
     app = WORK / "dist" / "CHOTTO" if args.skip_build else build_app()
     if not (app / "_internal" / "llama_engine" / "llama-server.exe").is_file():
         sys.exit("Bản dựng thiếu engine AI Local (_internal/llama_engine)")
+    if not (app / "_internal" / "chotto" / "data" / "blacklist_snapshot" / "blacklist.fp").is_file():
+        sys.exit("Bản dựng thiếu danh sách đen dựng sẵn (_internal/chotto/data/blacklist_snapshot)")
     stage(app, args, ver)
     check_architecture(STAGE)
     runtimes = STAGE / "_internal" / "webview" / "lib" / "runtimes"

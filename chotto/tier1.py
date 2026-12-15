@@ -25,6 +25,7 @@ import io
 import json
 import logging
 import os
+import shutil
 import sqlite3
 import struct
 import sys
@@ -68,6 +69,8 @@ _DEFAULT_MIN_ENTRIES: Final[int] = 1
 _SHRINK_GUARD_RATIO: Final[float] = 0.5
 _SHRINK_GUARD_MIN_EXISTING: Final[int] = 1000
 _FIRST_RETRY_S: Final[float] = 300.0   # chưa từng cập nhật được (cài mới, chưa có mạng): thử lại sau 5 phút, không phải 1 giờ
+# Bản dựng sẵn đóng trong bộ cài (``tools/build_blacklist_snapshot.py``): ``<resource>/data/blacklist_snapshot/blacklist.{db,fp}``.
+_SNAPSHOT_DIR: Final[str] = "blacklist_snapshot"
 
 LogFn = Callable[[str], None]
 
@@ -266,7 +269,7 @@ class Blacklist:
     """Danh sách đen cục bộ: tra cứu trong RAM (micro-giây), không giữ file nào mở giữa các lần tra."""
 
     def __init__(self) -> None:
-        """Mở danh sách đen trong thư mục dữ liệu; dựng từ dữ liệu khởi tạo nếu chưa có.
+        """Mở danh sách đen trong thư mục dữ liệu; chưa có thì chép bản dựng sẵn của bộ cài, không có nữa thì dựng từ seed.
 
         Raises:
             BlacklistError: Không dựng được danh sách lần đầu.
@@ -280,7 +283,7 @@ class Blacklist:
         self._checked = False
         if not self.db_path.exists():
             with _file_lock(self.lock_path):
-                if not self.db_path.exists():
+                if not self.db_path.exists() and not self._install_snapshot():
                     self._rebuild_locked(self.read_seed(), protected=())
         with contextlib.suppress(OSError):
             (directory / "blacklist.bloom").unlink()      # file của bản ≤ 1.2, không còn dùng
@@ -422,6 +425,46 @@ class Blacklist:
             return 0
 
     # ---------- xây dựng / cập nhật ----------
+    def _install_snapshot(self) -> bool:
+        """Cài mới: chép danh sách đen dựng sẵn trong bộ cài để chặn được ngay; người gọi phải giữ khóa file.
+
+        Không có bản này thì phải chờ tải + dựng (~1,5 phút) mới có Tầng 1. Bản chép chỉ dùng tới lần tự cập nhật đầu
+        tiên: ``last_update_success`` vẫn là None nên agent vẫn tải bản mới sau 10 giây như trước.
+
+        Returns:
+            ``True`` nếu đã có ``blacklist.db``; ``False`` (thiếu, hỏng, lệch phiên bản) thì người gọi dựng từ seed.
+        """
+        source = resource_path("data", _SNAPSHOT_DIR)
+        src_db, src_fp = source / "blacklist.db", source / "blacklist.fp"
+        if not src_db.is_file() or not src_fp.is_file():
+            return False
+        token = uuid.uuid4().hex
+        tmp_db = self.db_path.with_name(f"{self.db_path.name}.{token}.tmp")
+        tmp_fp = self.fp_path.with_name(f"{self.fp_path.name}.{token}.tmp")
+        try:
+            shutil.copyfile(src_db, tmp_db)
+            shutil.copyfile(src_fp, tmp_fp)
+            with contextlib.closing(sqlite3.connect(tmp_db, timeout=5.0)) as con:
+                meta = {str(k): str(v) for k, v in con.execute("SELECT key, value FROM meta")}
+                rows = con.execute("SELECT count(*) FROM bl").fetchone()[0]
+            if meta.get("schema_version") != _SCHEMA_VERSION or str(rows) != meta.get("entry_count"):
+                raise ValueError("bản dựng sẵn khác phiên bản hoặc thiếu mục")
+            fingerprints = Fingerprints.load(tmp_fp.read_bytes())       # kiểm độ dài + checksum
+            if fingerprints.key_digest.hex() != meta.get("keys_sha256"):
+                raise ValueError("dấu vân tay lệch với cơ sở dữ liệu")
+            # Thay DB trước (như _rebuild_locked): thay dấu vân tay lỗi thì _open tự dựng lại từ DB.
+            _replace_with_retry(tmp_db, self.db_path)
+            _replace_with_retry(tmp_fp, self.fp_path)
+        except (OSError, ValueError, sqlite3.Error, BlacklistError):
+            _LOG.warning("Không dùng được danh sách đen dựng sẵn, dựng từ dữ liệu khởi tạo", exc_info=True)
+            return self.db_path.exists()
+        finally:
+            for leftover in (tmp_db, tmp_fp):
+                with contextlib.suppress(OSError):
+                    leftover.unlink()
+        _LOG.info("Đã nạp danh sách đen dựng sẵn: %d mục (dựng lúc %s)", rows, meta.get("built_at", "?"))
+        return True
+
     @staticmethod
     def read_seed() -> list[str]:
         """Đọc danh sách đen khởi tạo đóng gói kèm; lỗi đọc trả về danh sách rỗng."""

@@ -20,6 +20,9 @@ if not exist platforms\PC\windows\chotto.ico (
 REM AI Local: engine llama-server ghim sẵn (Store cấm tải file .exe lúc chạy): build\vendor\llama_engine
 %PY% tools\fetch_llama_engine.py
 if errorlevel 1 exit /b 1
+REM Danh sách đen dựng sẵn (cài xong chặn được ngay, không chờ tải): build\vendor\blacklist_snapshot
+%PY% tools\build_blacklist_snapshot.py
+if errorlevel 1 exit /b 1
 for /f "delims=" %%v in ('%PY% -c "import chotto; print(chotto.__version__)"') do set "VERSION=%%v"
 REM chotto\mascot\assets: sprite + mask nhân vật taskbar. chotto\web: giao diện HTML (HTML/CSS/JS + font). --collect-all webview: pywebview và WebView2 loader.
 %PY% -m PyInstaller --noconfirm --clean --noconsole --onedir --name CHOTTO --icon platforms\PC\windows\chotto.ico ^
@@ -27,6 +30,7 @@ REM chotto\mascot\assets: sprite + mask nhân vật taskbar. chotto\web: giao di
     --add-data "chotto\web;chotto\web" ^
     --add-data "chotto\mascot\assets;chotto\mascot\assets" ^
     --add-data "build\vendor\llama_engine;llama_engine" ^
+    --add-data "build\vendor\blacklist_snapshot;chotto\data\blacklist_snapshot" ^
     --hidden-import chotto.ml.npmodel ^
     --collect-all webview ^
     main.py

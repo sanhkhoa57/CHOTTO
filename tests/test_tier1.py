@@ -8,7 +8,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from chotto.tier1 import Blacklist, Fingerprints, entry_keys, update_due, update_from_sources
+from chotto.tier1 import Blacklist, Fingerprints, entry_keys, last_update_success, update_due, update_from_sources
 
 
 class Tier1Tests(unittest.TestCase):
@@ -202,6 +202,105 @@ class Tier1Tests(unittest.TestCase):
         state.write_text('{"last_attempt": 1000000, "last_success": 900000}', "utf-8")
         self.assertFalse(update_due(now=1_000_000 + 301))              # đã có danh sách: vẫn chờ 1 giờ
         self.assertTrue(update_due(now=1_000_000 + 3601))
+
+
+class SnapshotTests(unittest.TestCase):
+    """Bộ cài kèm danh sách đen dựng sẵn: cài mới chép sang và chặn được ngay, hỏng thì dựng từ seed như cũ."""
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.data_path, self.resources = root / "data", root / "res"
+        self.data_path.mkdir()
+        self.snapshot = self.resources / "data" / "blacklist_snapshot"
+        self.snapshot.mkdir(parents=True)
+        builder = root / "builder"                              # dựng snapshot như tools/build_blacklist_snapshot.py
+        builder.mkdir()
+        with patch("chotto.tier1.data_dir", return_value=builder):
+            Blacklist().rebuild(["snapshot-phish.example", "other.example/login"])
+        for name in ("blacklist.db", "blacklist.fp"):
+            (self.snapshot / name).write_bytes((builder / name).read_bytes())
+        (self.resources / "data" / "blacklist.seed.txt").write_text("seed-phish.example\n", "utf-8")
+        for p in (patch("chotto.tier1.data_dir", return_value=self.data_path),
+                  patch("chotto.tier1.resource_path", side_effect=lambda *parts: self.resources.joinpath(*parts))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_fresh_install_uses_snapshot_and_still_updates_soon(self):
+        blacklist = Blacklist()
+        self.assertTrue(blacklist.contains("snapshot-phish.example"))
+        self.assertTrue(blacklist.contains("other.example", "/login/x"))
+        self.assertTrue(blacklist.contains("a.snapshot-phish.example"))
+        self.assertEqual(blacklist.count(), 2)
+        self.assertIsNone(last_update_success())                  # agent vẫn tải bản mới sau 10 giây
+        self.assertTrue(update_due())
+        self.assertEqual(sorted(p.name for p in self.data_path.glob("*.tmp")), [])
+
+    def test_existing_blacklist_is_never_replaced_by_snapshot(self):
+        with patch("chotto.tier1.resource_path", side_effect=lambda *parts: self.resources / "missing"):
+            Blacklist().rebuild(["mine.example"])
+        blacklist = Blacklist()
+        self.assertTrue(blacklist.contains("mine.example"))
+        self.assertFalse(blacklist.contains("snapshot-phish.example"))
+
+    def test_update_replaces_snapshot_contents(self):
+        Blacklist()
+        Blacklist().rebuild(["fresh.example"])
+        blacklist = Blacklist()
+        self.assertTrue(blacklist.contains("fresh.example"))
+        self.assertFalse(blacklist.contains("snapshot-phish.example"))
+
+    def test_broken_snapshot_falls_back_to_seed(self):
+        cases = {
+            "corrupt_fp": lambda: (self.snapshot / "blacklist.fp").write_bytes(b"invalid"),
+            "missing_fp": lambda: (self.snapshot / "blacklist.fp").unlink(),
+            "corrupt_db": lambda: (self.snapshot / "blacklist.db").write_bytes(b"not sqlite" * 100),
+            "wrong_schema": lambda: self._set_meta("schema_version", "1"),
+            "wrong_count": lambda: self._set_meta("entry_count", "3"),
+            "digest_mismatch": lambda: self._set_meta("keys_sha256", "00" * 32),
+        }
+        originals = {n: (self.snapshot / n).read_bytes() for n in ("blacklist.db", "blacklist.fp")}
+        for name, breaker in cases.items():
+            with self.subTest(name):
+                for n, raw in originals.items():
+                    (self.snapshot / n).write_bytes(raw)
+                for leftover in self.data_path.iterdir():
+                    leftover.unlink()
+                breaker()
+                blacklist = Blacklist()
+                self.assertTrue(blacklist.db_path.exists())
+                self.assertFalse(blacklist.contains("snapshot-phish.example"))
+                self.assertTrue(blacklist.contains("seed-phish.example"))      # lùi về seed như bản cũ, không rỗng
+                self.assertEqual(sorted(p.name for p in self.data_path.glob("*.tmp")), [])
+
+    def test_fingerprint_replace_failure_keeps_snapshot_database(self):
+        import chotto.tier1 as tier1
+
+        real = tier1._replace_with_retry
+        calls = []
+
+        def flaky(source, target):
+            calls.append(target.name)
+            if target.name == "blacklist.fp":
+                raise tier1.BlacklistError("đang bị khóa")
+            real(source, target)
+
+        with patch("chotto.tier1._replace_with_retry", side_effect=flaky):
+            Blacklist()
+        self.assertEqual(calls, ["blacklist.db", "blacklist.fp"])
+        self.assertFalse((self.data_path / "blacklist.fp").exists())
+        self.assertEqual(sorted(p.name for p in self.data_path.glob("*.tmp")), [])
+        blacklist = Blacklist()                                  # dấu vân tay dựng lại từ DB của bản dựng sẵn
+        self.assertTrue(blacklist.contains("snapshot-phish.example"))
+        self.assertFalse(blacklist.contains("seed-phish.example"))
+
+    def _set_meta(self, key, value):
+        with contextlib.closing(sqlite3.connect(self.snapshot / "blacklist.db")) as con, con:
+            con.execute("UPDATE meta SET value=? WHERE key=?", (value, key))
+
 
 if __name__ == "__main__":
     unittest.main()

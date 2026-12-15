@@ -19,6 +19,21 @@
 9. **Vercel:** đặt `COMMUNITY_ADMIN_KEY` (chuỗi ngẫu nhiên ≥ 24 ký tự) để xem/xóa tin bị báo cáo:
    `GET /api/community-chat?flagged` và `DELETE /api/community-chat?id=<id>` với header `Authorization: Bearer <key>`.
 
+## CHOTTO 1.6.3 (2026-12-15): danh sách đen đóng sẵn trong gói
+
+Sửa lỗ hổng: cài mới thì ~1,5 phút đầu chưa có danh sách đen (người dùng bấm link lừa đảo `facebookpaylinks.serveuser.com`
+trong Zalo đúng lúc đó, bị chấm An toàn). Gói nay kèm bản dựng sẵn (`tools/build_blacklist_snapshot.py`, +9 MB), app tự tải
+bản mới sau 10 giây như cũ. Chỉ cập nhật gói, KHÔNG đổi Description, privacy, độ tuổi, khai báo dữ liệu, ghi chú duyệt.
+Partner Center > CHOTTO > Start update > Packages (tải `dist/CHOTTO-1.6.3-x64.msix`, gỡ gói 1.6.2) > Store listings
+(What's new, mỗi ngôn ngữ) > Submit.
+
+**What's new**
+Protection now works the moment Chotto is installed: the scam-link list ships with the app instead of downloading in
+the first minutes. Chotto still downloads the latest list right after installation and every day.
+
+Có gì mới: Chotto bảo vệ ngay khi vừa cài xong: danh sách link lừa đảo có sẵn trong ứng dụng, không phải chờ tải trong
+những phút đầu. Chotto vẫn tải danh sách mới nhất ngay sau khi cài và mỗi ngày.
+
 ## Bản cập nhật Pro bằng key (CHOTTO 1.6.2 + Chotto Launcher 1.1.0, 2026-12-13)
 
 App **không có nút mua**, chỉ có ô nhập key trong Launcher. Key bán ngoài app. KHÔNG tick "thanh toán bên thứ ba" (đây là cách
@@ -37,10 +52,10 @@ Có gì mới: Gói Pro nay mở bằng key. Không cần tài khoản hay đăn
 
 **Description** (thêm vào cuối mô tả)
 Chotto Pro is optional paid content, unlocked with a license key obtained from the publisher outside the app (contact
-chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key. There is no automatic renewal.
+chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key. There is no automatic renewal. This is a trial sale running for about one week; keys already sold keep working until their expiry date.
 
 Chotto Pro là phần trả phí tùy chọn, mở bằng key nhận từ nhà phát hành bên ngoài ứng dụng (liên hệ
-chotto.support@gmail.com). Giá: 2.000đ cho 30 ngày, mỗi key dùng trên một máy. Không tự động gia hạn.
+chotto.support@gmail.com). Giá: 2.000đ cho 30 ngày, mỗi key dùng trên một máy. Không tự động gia hạn. Đây là đợt bán thử khoảng 1 tuần; key đã bán vẫn dùng được tới hết hạn.
 
 **Notes for certification**
 1. No account or sign-in. The app contains no purchase button and takes no payment.
@@ -73,11 +88,11 @@ Có gì mới:
 **Description** (thêm vào cuối mô tả bên dưới)
 Chotto Pro (optional, paid) adds the on-device AI link analyzer and your own taskbar character. It is unlocked with a
 license key entered in the Chotto Launcher app; the key is obtained from the publisher outside the app (contact
-chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key, no automatic renewal.
+chotto.support@gmail.com). Price: 2,000 VND per 30 days, one PC per key, no automatic renewal. This is a trial sale running for about one week; keys already sold keep working until their expiry date.
 
 Chotto Pro (tùy chọn, trả phí) thêm bộ phân tích link bằng AI trên máy và nhân vật taskbar tự tạo. Mở bằng key nhập trong
 app Chotto Launcher; key nhận từ nhà phát hành bên ngoài ứng dụng (liên hệ chotto.support@gmail.com). Giá: 2.000đ cho 30
-ngày, mỗi key một máy, không tự động gia hạn.
+ngày, mỗi key một máy, không tự động gia hạn. Đây là đợt bán thử khoảng 1 tuần; key đã bán vẫn dùng được tới hết hạn.
 
 **Notes for certification** (dán các mục 1-7 ở "Bản nháp" bên dưới, rồi thêm)
 8. Chotto Pro: CHOTTO itself has no purchase button and no key field. Install "Chotto Launcher" from the Store

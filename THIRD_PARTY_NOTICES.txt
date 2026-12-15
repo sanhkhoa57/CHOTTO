@@ -39,11 +39,16 @@ Data
 Public Suffix List          Mozilla Public License 2.0               https://publicsuffix.org/
 Unicode confusables (subset) Unicode License v3                      https://www.unicode.org/reports/tr39/
 
-Blacklist sources (downloaded at runtime, not bundled except a small seed list)
-------------------------------------------------------------------------------
+Blacklist sources (downloaded at runtime; the Windows build also bundles a snapshot)
+-----------------------------------------------------------------------------------
 Phishing.Database           MIT                                      https://github.com/Phishing-Database/Phishing.Database
 malware-filter phishing    CC BY-SA 4.0                             https://gitlab.com/malware-filter/phishing-filter
   (aggregates OpenPhish, PhishTank and IPThreat feeds)
+The Windows build ships a merged, filtered snapshot of these lists in
+_internal/chotto/data/blacklist_snapshot so protection works right after installation;
+CHOTTO replaces it with a fresh download within minutes. That snapshot is shared under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); its NOTICE.txt lists the
+changes made and LICENSE-Phishing.Database.txt holds the MIT license text.
 
 Downloaded only when the user turns on Local AI (not bundled)
 -------------------------------------------------------------
