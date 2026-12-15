@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>CHOTTO Keygen</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1b1e26; --soft: #565d6b; --line: #d9dce2;
+    --yellow: #ffd000; --yellow-hover: #f2c500; --ok: #12703b; --bad: #b3261e;
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); padding: 18px; }
+  ::selection { background: #ffe98a; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  header img { width: 64px; height: 64px; border-radius: 10px; background: #fff; border: 1px solid var(--line); padding: 2px; object-fit: contain; }
+  h1 { font-size: 19px; letter-spacing: -.01em; line-height: 1.2; }
+  .keystate { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft); }
+  .keystate i { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+  .keystate.ready i { background: var(--ok); }
+  .link { margin-left: auto; align-self: flex-start; background: none; border: 0; color: var(--soft); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+  section + section { margin-top: 12px; }
+  h2 { font-size: 16px; margin-bottom: 6px; }
+  p { color: var(--soft); }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .field { margin-bottom: 14px; }
+  input { width: 100%; height: 40px; padding: 0 12px; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; caret-color: var(--ink); }
+  input::placeholder { color: #6b7280; }
+  #code { font-size: 18px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; height: 46px; }
+  input[aria-invalid="true"] { border-color: var(--bad); }
+  .hint { font-size: 12.5px; color: var(--soft); margin-top: 5px; min-height: 18px; }
+  .hint.ok { color: var(--ok); }
+  .hint.bad { color: var(--bad); }
+
+  .days { display: flex; gap: 6px; }
+  .days input { width: 84px; text-align: center; margin-left: auto; font-variant-numeric: tabular-nums; }
+  .chip { height: 40px; padding: 0 14px; }
+
+  button { font: inherit; }
+  .btn, .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 6px; font-weight: 600; cursor: pointer;
+    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease; }
+  .btn { height: 44px; width: 100%; }
+  .btn:active, .chip:active { transform: scale(.97); }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .primary { background: var(--yellow); border-color: var(--yellow); }
+  .primary:disabled { background: #eceef1; border-color: #eceef1; color: #6b7280; cursor: default; transform: none; }
+  @media (hover: hover) {
+    .btn:not(.primary):hover, .chip:not([aria-pressed="true"]):hover { border-color: #aab0bb; }
+    .primary:not(:disabled):hover { background: var(--yellow-hover); }
+    .link:hover { color: var(--ink); }
+  }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  #key { display: block; width: 100%; resize: none; border: 0; border-radius: 6px; background: var(--bg); color: var(--ink); padding: 10px 12px; font: 13px/1.55 Consolas, monospace; word-break: break-all; margin: 10px 0; }
+  #result { margin-top: 12px; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  @starting-style { #result { opacity: 0; transform: translateY(8px); } }
+  #message { color: var(--bad); margin-top: 10px; }
+  #message:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <img src="__LOGO__" alt="">
+    <div>
+      <h1>CHOTTO Keygen</h1>
+      <div class="keystate" id="keystate"><i></i><span>Đang kiểm tra khóa…</span></div>
+    </div>
+    <button class="link" id="change" type="button" hidden>Đổi file khóa</button>
+  </header>
+
+  <section id="setup" hidden>
+    <h2>Nạp khóa ký để bắt đầu</h2>
+    <p style="margin-bottom:16px">Chọn file <b>pro_key.env</b> do chủ CHOTTO đưa. Chỉ làm một lần trên máy này.</p>
+    <button class="btn primary" id="pick" type="button">Chọn file khóa</button>
+  </section>
+
+  <form id="form" hidden autocomplete="off">
+    <section>
+      <div class="field">
+        <label for="code">Mã máy của khách</label>
+        <input id="code" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" maxlength="40">
+        <div class="hint" id="codehint" aria-live="polite">Khách xem ở Chotto Launcher, mục Gói, Nhập key.</div>
+      </div>
+      <div class="field">
+        <label for="note">Tên khách (không bắt buộc)</label>
+        <input id="note" placeholder="Ví dụ: chị Lan" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="days">Số ngày dùng được</label>
+        <div class="days">
+          <button class="chip" type="button" data-days="7">7 ngày</button>
+          <button class="chip" type="button" data-days="30">30 ngày</button>
+          <button class="chip" type="button" data-days="90">90 ngày</button>
+          <input id="days" inputmode="numeric" value="30" maxlength="3">
+        </div>
+        <div class="hint" id="until" aria-live="polite"></div>
+      </div>
+      <button class="btn primary" id="make" type="submit" disabled>Tạo key</button>
+    </section>
+  </form>
+
+  <section id="result" hidden>
+    <h2>Key của khách</h2>
+    <p id="meta"></p>
+    <textarea id="key" rows="4" readonly aria-label="Key Pro"></textarea>
+    <button class="btn" id="copy" type="button">Chép key</button>
+  </section>
+
+  <p id="message" role="alert"></p>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const chips = [...document.querySelectorAll(".chip")];
+  let ready = false, copyTimer;
+
+  const cleanCode = () => $("code").value.replace(/[\s-]/g, "").toUpperCase();
+  const days = () => /^\d+$/.test($("days").value) ? Number($("days").value) : 0;
+
+  function check() {
+    const code = cleanCode(), n = days(), hex = /^[0-9A-F]*$/.test(code);
+    const codeOk = hex && code.length === 16, daysOk = n >= 1 && n <= 366;
+    const hint = $("codehint");
+    const bad = !hex || code.length > 16;
+    hint.textContent = !code ? "Khách xem ở Chotto Launcher, mục Gói, Nhập key."
+      : !hex ? "Mã chỉ gồm số và chữ A đến F." : code.length > 16 ? "Dài quá, mã có đúng 16 ký tự."
+      : codeOk ? "Đủ 16 ký tự." : `Còn thiếu ${16 - code.length} ký tự.`;
+    hint.className = "hint" + (bad ? " bad" : codeOk ? " ok" : "");
+    $("code").setAttribute("aria-invalid", bad);
+    $("days").setAttribute("aria-invalid", !daysOk);
+    chips.forEach((c) => c.setAttribute("aria-pressed", Number(c.dataset.days) === n));
+    const end = new Date(); end.setDate(end.getDate() + n);
+    $("until").textContent = daysOk ? `Dùng tới hết ngày ${end.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })}.`
+      : "Nhập từ 1 tới 366 ngày.";
+    $("until").className = "hint" + (daysOk ? "" : " bad");
+    $("make").disabled = !(codeOk && daysOk);
+  }
+
+  // Đổi mã máy/số ngày thì key đang hiện không còn khớp: giấu đi để khỏi chép nhầm cho khách khác.
+  function changed() { $("result").hidden = true; $("message").textContent = ""; check(); }
+
+  function setReady(value) {
+    ready = value;
+    $("keystate").classList.toggle("ready", value);
+    $("keystate").lastElementChild.textContent = value ? "Đã nạp khóa ký" : "Chưa có khóa ký";
+    $("setup").hidden = value; $("form").hidden = !value; $("change").hidden = !value;
+    if (value) $("code").focus();
+  }
+
+  async function pick() {
+    const r = await pywebview.api.pick();
+    $("message").textContent = r.error || "";
+    setReady(r.ready);
+  }
+
+  $("code").addEventListener("input", (e) => {
+    const code = cleanCode();
+    if (/^[0-9A-F]{0,16}$/.test(code) && e.inputType !== "deleteContentBackward")
+      $("code").value = (code.match(/.{1,4}/g) || []).join("-");
+    changed();
+  });
+  $("days").addEventListener("input", changed);
+  chips.forEach((c) => c.addEventListener("click", () => { $("days").value = c.dataset.days; changed(); }));
+  $("pick").addEventListener("click", pick);
+  $("change").addEventListener("click", pick);
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if ($("make").disabled) return;
+    $("make").disabled = true;
+    const r = await pywebview.api.create($("code").value, $("note").value, days());
+    check();
+    $("message").textContent = r.error || "";
+    if (r.error) return;
+    $("key").value = r.key;
+    $("meta").textContent = `Máy ${r.code}, dùng tới hết ngày ${r.until}.`;
+    $("copy").textContent = "Chép key";
+    $("result").hidden = false;
+    $("result").scrollIntoView({ block: "nearest" });
+    $("copy").focus({ preventScroll: true });
+  });
+
+  $("copy").addEventListener("click", () => {
+    $("key").select();
+    const ok = document.execCommand("copy");
+    getSelection().removeAllRanges();
+    $("copy").textContent = ok ? "Đã chép" : "Không chép được, hãy bôi đen rồi Ctrl+C";
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => ($("copy").textContent = "Chép key"), 1600);
+  });
+
+  check();
+  addEventListener("pywebviewready", async () => setReady((await pywebview.api.state()).ready));
+</script>
+</body>
+</html>
