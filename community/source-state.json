@@ -1,16 +1,16 @@
 {
  "Phishing.Database": {
-  "changed": 1797006224,
-  "count": 392408,
-  "hash": "6498a6cc590bd239eb477ea70cf02e01966398e67a87109aa1bcb8cda9e56f3d",
+  "changed": 1797575626,
+  "count": 392527,
+  "hash": "c0beac4f7b9e026dbab9e344d926506735418dbb1a6dbe36b94065adfeb5779d",
   "ok": 1,
-  "updated": 1796927428
+  "updated": 1797561027
  },
  "malware-filter": {
-  "changed": 1797491843,
-  "count": 15697,
-  "hash": "23d1d731c2606b2a38eeffde7dfc7b48e19fe812487c3ff7302361bf1f1e1a60",
+  "changed": 1797575626,
+  "count": 15785,
+  "hash": "bde0063e1278db16f8a9693b842151d3fcd2f21d857beec4b1aa3f1499a714e1",
   "ok": 1,
-  "updated": 1797465814
+  "updated": 1797552155
  }
 }
