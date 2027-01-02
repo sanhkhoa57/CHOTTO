@@ -7,10 +7,10 @@
   "updated": 1797755429
  },
  "malware-filter": {
-  "changed": 1798791393,
-  "count": 14174,
-  "hash": "38fbbdbdb0b84edc0751693ec1a105634620f15ad7ebe0d56668af8a99cc28b2",
+  "changed": 1798875876,
+  "count": 14116,
+  "hash": "f17d1cb1fbefd0d4105496aa331daab7579e310ee1f423317c0f0673ec6ec0cb",
   "ok": 1,
-  "updated": 1798761751
+  "updated": 1798848197
  }
 }
